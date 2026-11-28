@@ -35,7 +35,6 @@ tokens, webhooks, and an audit log. Source lives in `apps/server/`.
 | Assistant API keys and tokens in Settings | No | No | Yes |
 | Tokens for remote connections | No | No | Yes |
 | Values of secret global variables | No, shown empty | Yes | Yes |
-| Secret values typed into a workflow | No, shown empty | Yes | Yes |
 
 ::: warning Give the Editor role only to people you trust
 An editor can write and run workflows, and a workflow can read secret variables and any file Core

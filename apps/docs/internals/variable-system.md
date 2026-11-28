@@ -54,7 +54,7 @@ variables:
 
   - name: credentials
     type: object
-    secret: true         # masked in UI and logs
+    secret: true         # masked in UI and logs; never holds a value in the workflow
     required: true       # must be provided at runtime
 ```
 

@@ -5,7 +5,7 @@ import type { CoreIpcClient } from '../ipc/CoreIpcClient.js';
 import { TaskOwnershipService } from '../ownership/TaskOwnershipService.js';
 import { PipelineAuditService, type TriggerType } from '../audit/PipelineAuditService.js';
 import { hasPermission } from '../auth/Permissions.js';
-import { withoutCredentialSettings, withoutSecretValues, withoutWrittenInSecrets } from './hideSecrets.js';
+import { withoutCredentialSettings, withoutSecretValues } from './hideSecrets.js';
 import { authorizeCancel } from './cancelAuthorization.js';
 import { authorizeAppCommand, visibleAppWorkflows } from './appAuthorization.js';
 import { authorizeDecision, visibleApprovals, visibleHistory, type PendingApprovalItem } from './approvalAuthorization.js';
@@ -91,7 +91,8 @@ const ADMIN_ONLY_COMMANDS = new Set([
   'agentRunList',
 ]);
 
-const SECRET_BEARING_ANSWERS = new Set(['onSettingsList', 'onVariableList', 'onTaskDetail', 'onTaskRevisionDetail']);
+// Workflow sources aren't here: a workflow never holds a secret's value (Core refuses one).
+const SECRET_BEARING_ANSWERS = new Set(['onSettingsList', 'onVariableList']);
 
 // Response events forwarded from Core to WS clients (must match CoreIpcClient CORE_EVENTS)
 const ALL_CORE_EVENTS = [
@@ -687,8 +688,8 @@ export class WsGateway {
 
   /**
    * Answers that can hold a secret go to whoever asked and nobody else, with what their role
-   * may not see taken out. Editors keep variable values and workflow sources: they edit them,
-   * and a workflow they write can read them anyway.
+   * may not see taken out. Editors keep variable values: they edit them, and a workflow they
+   * write can read them anyway.
    */
   private routeHidingSecrets(event: string, data: any): void {
     const correlationId = data?.correlationId;
@@ -703,9 +704,6 @@ export class WsGateway {
     }
     if (answer && user.role === 'viewer') {
       if (event === 'onVariableList' && Array.isArray(answer)) answer = withoutSecretValues(answer);
-      if ((event === 'onTaskDetail' || event === 'onTaskRevisionDetail') && answer.source) {
-        answer = { ...answer, source: withoutWrittenInSecrets(answer.source) };
-      }
     }
     ws.send(JSON.stringify({ event, ...data, data: answer }));
   }

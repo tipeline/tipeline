@@ -8,6 +8,8 @@ import { generateIdentifier } from '@tipeline/utils';
 import { ProjectMembership, parseProjects, projectsSubquery } from '@/database/services/ProjectMembership';
 import { AlertService } from '@/database/services/AlertService';
 import { sourceHash } from '@utils/workflowFingerprint';
+import { ValidationFormatError } from '@utils/errors';
+import { writtenInSecretNames, writtenInSecretsMessage } from '@tipeline/schemas';
 
 const TASK_TAGS_SUBQUERY = `(
   SELECT COALESCE(json_group_array(tag.label), '[]')
@@ -41,7 +43,18 @@ type HubInstallData = LocalInstallData & {
 };
 
 export class TaskService {
+  /**
+   * The last line against a secret's value being stored in a workflow, whichever way the
+   * source arrives (an edit, a file, the hub, a backup): see writtenInSecretNames.
+   */
+  private static assertNoSecretValues(source: string | null | undefined) {
+    if (!source) return;
+    const names = writtenInSecretNames(JSON.parse(source));
+    if (names.length) throw new ValidationFormatError(writtenInSecretsMessage(names));
+  }
+
   static async install(data: LocalInstallData) {
+    TaskService.assertNoSecretValues(data.source);
     const record = await TaskModel.query().insert({
       identifier: generateIdentifier(),
       name: data.name,
@@ -112,6 +125,7 @@ export class TaskService {
   }
 
   static async installFromHub(data: HubInstallData) {
+    TaskService.assertNoSecretValues(data.source);
     const record = await TaskModel.transaction(async (trx) => {
       const task = await TaskModel.query(trx).insert({
         identifier: generateIdentifier(),
@@ -300,6 +314,7 @@ export class TaskService {
    * on the link row.
    */
   static async markSynced(identifier: string, hubVersion: string, source: string) {
+    TaskService.assertNoSecretValues(source);
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
 
@@ -409,6 +424,7 @@ export class TaskService {
     origin: RevisionOrigin = 'edit',
     options: { restoredFrom?: number } = {}
   ) {
+    TaskService.assertNoSecretValues(source);
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
 
@@ -454,6 +470,7 @@ export class TaskService {
       fileFingerprint?: string;
     }
   ) {
+    TaskService.assertNoSecretValues(data.source);
     const before = await TaskModel.query().findOne({ identifier });
     if (!before) return null;
     const metadata = data.fileFingerprint

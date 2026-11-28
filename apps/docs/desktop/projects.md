@@ -66,7 +66,7 @@ A restored workflow or app comes back in the projects it was in that still exist
 - the workflows they use that aren't in the project,
 - the global variables they reference.
 
-Secret values are left out unless you tick **Include secret values** — they're then written
+Secret global variables' values are left out unless you tick **Include secret values** — they're then written
 in plain text, so keep that file safe. Schedules and run history aren't included.
 
 To bring a project into another Tipeline, click **Import** on the **Projects** page and pick

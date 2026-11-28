@@ -1,6 +1,13 @@
 import { ValidationFormatError } from '@utils/errors';
 import type { ZodTypeAny } from 'zod';
-import { coreValidations, getValidation, isCacheableAction, uncacheableSteps } from '@tipeline/schemas';
+import {
+  coreValidations,
+  getValidation,
+  isCacheableAction,
+  uncacheableSteps,
+  writtenInSecretNames,
+  writtenInSecretsMessage,
+} from '@tipeline/schemas';
 import { PluginSchemaRegistry } from '@/plugin/PluginSchemaRegistry';
 import { readableValidationError } from '@utils/readableError';
 import { isPluginActionCacheable } from '@/plugin/PluginCacheableRegistry';
@@ -8,9 +15,12 @@ import { ActionFactory } from '@action/ActionFactory';
 
 export class TaskValidator {
   /**
-   * Validate the entire task structure (outer object)
+   * Validate the entire task structure (outer object). A definition can't hold secret values;
+   * `runInputs` is for a workflow about to run, whose variables already hold what the run was
+   * given (a secret passed in among them).
    */
-  static validateFormat(data: unknown) {
+  static validateFormat(data: unknown, options: { runInputs?: boolean } = {}) {
+    if (!options.runInputs) TaskValidator.assertNoWrittenInSecrets(data);
     try {
       // Use the validate method which throws on error
       const task = coreValidations.taskObject.validations.task.creation.validate(data);
@@ -62,6 +72,12 @@ export class TaskValidator {
       // Re-throw if it's not a Zod error
       throw error;
     }
+  }
+
+  /** Refuses a workflow that writes a secret variable's value into itself. */
+  static assertNoWrittenInSecrets(data: unknown) {
+    const names = writtenInSecretNames(data);
+    if (names.length) throw new ValidationFormatError(writtenInSecretsMessage(names));
   }
 
   /**

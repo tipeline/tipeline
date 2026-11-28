@@ -1,7 +1,6 @@
 import { HUB_CHECK_INTERVAL_SETTING, HUB_CHECK_INTERVALS, HubPoller, isHubCheckInterval } from '@engine/HubPoller';
 import { RUN_KEEP_DAYS_SETTING, RunHistoryPurger } from '@engine/RunHistoryPurger';
 import { assertNoLocalFiles } from '@utils/localFileReferences';
-import { redactSecretValues } from '@utils/secretBox';
 import { assertRunVariables } from '@utils/assertPropsVisibility';
 import os from 'node:os';
 import nodePath from 'path';
@@ -754,13 +753,11 @@ export default class Core {
     return record;
   }
 
-  /** Writes a workflow's YAML to `targetPath`; a folder gets `<workflow-name>.yml` inside it. */
-  /** Secret values stay out of the file unless `includeSecrets`. */
-  static async taskExport(
-    identifier: string,
-    targetPath: string,
-    includeSecrets: boolean = false
-  ): Promise<{ path: string; secretsRedacted: number }> {
+  /**
+   * Writes a workflow's YAML to `targetPath`; a folder gets `<workflow-name>.yml` inside it.
+   * A workflow holds no secret values (they're global secrets), so there's nothing to leave out.
+   */
+  static async taskExport(identifier: string, targetPath: string): Promise<{ path: string }> {
     const record = await TaskService.getByIdentifier(identifier);
     if (!record) throw new Error(`Workflow "${identifier}" not found`);
     if (!record.source) throw new Error(`Workflow "${identifier}" has no source to export`);
@@ -771,47 +768,38 @@ export default class Core {
         ? nodePath.join(targetPath, `${fileSlug(record.name, 'workflow')}.yml`)
         : targetPath;
 
-    // Exports to the yml file
-    const exported = includeSecrets ? { source: parsedSource, count: 0 } : redactSecretValues(parsedSource);
-    Parser.exportToFile(path, exported.source);
-    return { path, secretsRedacted: exported.count };
+    Parser.exportToFile(path, parsedSource);
+    return { path };
   }
 
   /** For a client on another machine: the file itself, since a path here would mean nothing there. */
-  static async taskExportContent(identifier: string, includeSecrets: boolean = false) {
+  static async taskExportContent(identifier: string) {
     const record = await TaskService.getByIdentifier(identifier);
     if (!record) throw new Error(`Workflow "${identifier}" not found`);
     if (!record.source) throw new Error(`Workflow "${identifier}" has no source to export`);
-    const source = JSON.parse(record.source);
-    const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
     return {
-      content: Parser.exportToString(exported.source),
+      content: Parser.exportToString(JSON.parse(record.source)),
       fileName: `${fileSlug(record.name, 'workflow')}.yml`,
-      secretsRedacted: exported.count,
     };
   }
 
   /** Same for every workflow: the zip itself, base64 encoded. */
-  static async taskExportAllContent(includeSecrets: boolean = false) {
+  static async taskExportAllContent() {
     const folder = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tipeline-export-'));
     try {
       const zip = nodePath.join(folder, 'workflows.zip');
-      const { count, secretsRedacted } = await Core.taskExportAll(zip, includeSecrets);
-      return { zipBase64: fs.readFileSync(zip).toString('base64'), count, secretsRedacted };
+      const { count } = await Core.taskExportAll(zip);
+      return { zipBase64: fs.readFileSync(zip).toString('base64'), count };
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }
   }
 
-  static async taskExportAll(
-    targetPath: string,
-    includeSecrets: boolean = false
-  ): Promise<{ count: number; secretsRedacted: number }> {
+  static async taskExportAll(targetPath: string): Promise<{ count: number }> {
     const tasks = await TaskService.getAllWithSource();
     const exportable = tasks.filter((t) => t.source);
     if (exportable.length === 0) throw new Error('No workflows with exportable source found');
     const fileNames = readableFileNames(exportable, 'workflow');
-    let secretsRedacted = 0;
 
     fs.mkdirSync(nodePath.dirname(targetPath), { recursive: true });
 
@@ -825,16 +813,13 @@ export default class Core {
       archive.pipe(outStream);
 
       for (const task of exportable) {
-        const source = JSON.parse(task.source!);
-        const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
-        secretsRedacted += exported.count;
-        archive.append(Parser.exportToString(exported.source), { name: `${fileNames.get(task.identifier)}.yml` });
+        archive.append(Parser.exportToString(JSON.parse(task.source!)), { name: `${fileNames.get(task.identifier)}.yml` });
       }
 
       archive.finalize();
     });
 
-    return { count: exportable.length, secretsRedacted };
+    return { count: exportable.length };
   }
 
   /**
@@ -869,7 +854,7 @@ export default class Core {
       for (const ref of Object.values<{ identifier: string }>(refs)) {
         if (workflows.has(ref.identifier)) continue;
         const task = await TaskService.getByIdentifier(ref.identifier);
-        if (task?.source) workflows.set(ref.identifier, { name: task.name, yaml: Parser.exportToString(redactSecretValues(JSON.parse(task.source)).source) });
+        if (task?.source) workflows.set(ref.identifier, { name: task.name, yaml: Parser.exportToString(JSON.parse(task.source)) });
       }
 
       const meta = { name: record.name, description: record.description, author: record.author, version: record.version };
