@@ -578,10 +578,6 @@ export default class CommandService {
     );
   }
 
-  private static secretsNote(count: number | undefined) {
-    if (count) Printer.printMessage(`${plural(count, 'secret value')} left out. Add --include-secrets to write them in plain text.`);
-  }
-
   /**
    * An --output path made absolute. One ending in a slash names a folder: it's created when
    * missing, so the file goes inside it rather than being written under the folder's name.
@@ -592,14 +588,13 @@ export default class CommandService {
     return resolved;
   }
 
-  static async taskExport(identifier: string, options: { output?: string; includeSecrets?: boolean }) {
+  static async taskExport(identifier: string, options: { output?: string }) {
     // Without --output, Core names the file after the workflow in the current folder.
     const targetPath = CommandService.outputPath(options.output ?? '.');
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(correlationId, {
       identifier,
       targetPath,
-      ...(options.includeSecrets ? { includeSecrets: true } : {}),
     });
     CommandService.connectAndHandle(
       'taskExport',
@@ -615,7 +610,6 @@ export default class CommandService {
               fs.writeFileSync(written, response.data.content);
             }
             Printer.printMessage(`Workflow exported to: ${written}`);
-            CommandService.secretsNote(response.data?.secretsRedacted);
           } else {
             Printer.printError(response.error ?? 'Unknown error');
           }
@@ -630,7 +624,7 @@ export default class CommandService {
     );
   }
 
-  static async taskExportAll(options: { output?: string; includeSecrets?: boolean }) {
+  static async taskExportAll(options: { output?: string }) {
     const defaultName = `tipeline-workflows-export-${Date.now()}.zip`;
     const outputPath = CommandService.outputPath(options.output ?? defaultName);
     const targetPath =
@@ -640,7 +634,6 @@ export default class CommandService {
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(correlationId, {
       targetPath,
-      ...(options.includeSecrets ? { includeSecrets: true } : {}),
     });
     CommandService.connectAndHandle(
       'taskExportAll',
@@ -650,7 +643,6 @@ export default class CommandService {
           if (response?.success) {
             if (response.data.zipBase64) fs.writeFileSync(targetPath, Buffer.from(response.data.zipBase64, 'base64'));
             Printer.printMessage(`Exported ${response.data.count} workflow(s) to: ${targetPath}`);
-            CommandService.secretsNote(response.data.secretsRedacted);
           } else {
             Printer.printError(response.error ?? 'Unknown error');
           }

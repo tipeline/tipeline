@@ -355,6 +355,37 @@ describe('BackupService.restore', () => {
     expect(snap.apps.map((a: any) => [a.identifier, a.projects])).toEqual([['app-board', ['p-old']]]);
   });
 
+  it('moves a secret an older backup wrote into a workflow to a global secret', async () => {
+    const target = await zip(tmpZip(), {
+      'tasks/keys.yml': Parser.exportToString({
+        name: 'Keys',
+        pipeline: {
+          variables: [
+            { name: 'apiKey', type: 'string', secret: true, value: 's3cret' },
+            { name: 'token', type: 'string', secret: true, value: 'tok-1' },
+          ],
+          actions: [],
+        },
+      }),
+      'globals.yml': Parser.exportToString({ variables: [{ name: 'apiKey', type: 'string', value: 's3cret', secret: true, readonly: false }] }),
+      'manifest.json': JSON.stringify({ version: 3, tasks: [{ identifier: 'wf-keys', name: 'Keys', version: '1.0.0', file: 'tasks/keys.yml' }] }),
+    });
+    await wipe();
+    await BackupService.restore(target);
+
+    const source = JSON.parse((await knex('task').where({ identifier: 'wf-keys' }).first()).source);
+    expect(source.pipeline.variables).toEqual([
+      // The backup's own global holds the same value: used, not copied.
+      { name: 'apiKey', type: 'string', secret: true, valueFromGlobal: 'apiKey' },
+      { name: 'token', type: 'string', secret: true, valueFromGlobal: 'token' },
+    ]);
+    expect(await knex('global_variable').where({ name: 'apiKey' })).toHaveLength(1);
+    const token = await knex('global_variable').where({ name: 'token' }).first();
+    expect(token.secret).toBe(1);
+    expect(JSON.parse(unseal(token.value))).toBe('tok-1');
+    expect(JSON.stringify(await knex('task_revision').select('source'))).not.toMatch(/s3cret|tok-1/);
+  });
+
   it('restores a version 1 backup (workflows and variables only)', async () => {
     const target = await zip(tmpZip(), {
       'tasks/wf-old.yml': Parser.exportToString({ name: 'Old one', description: 'From v1', version: '0.9.0', tags: ['legacy'], pipeline: { actions: [] } }),

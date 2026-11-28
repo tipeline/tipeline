@@ -316,8 +316,9 @@ tipeline workflow run monitor.yaml \
 
 ## Environment Variables
 
-Keep credentials out of the workflow itself. A variable can take its default value from a
-global variable or from the environment:
+Keep credentials out of the workflow itself: a `secret: true` variable can't hold its value
+(see [Secret variables never hold their value](/workflows/variables#secret-variables-never-hold-their-value)).
+A variable can take its default value from a global variable or from the environment:
 
 ```yaml
 variables:

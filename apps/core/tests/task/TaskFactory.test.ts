@@ -15,6 +15,7 @@ vi.mock('@utils/Parser', () => ({
 vi.mock('@validation/TaskValidation', () => ({
   TaskValidator: {
     validateFormat: vi.fn(),
+    assertNoWrittenInSecrets: vi.fn(),
   },
 }));
 
@@ -140,7 +141,8 @@ describe('TaskFactory', () => {
 
       const task = await TaskFactory.fromSource(fixture, 'source-id', 'corr-source');
 
-      expect(TaskValidator.validateFormat).toHaveBeenCalledWith(fixture);
+      // Run time: the run's own values are in the source, so it's checked as run inputs.
+      expect(TaskValidator.validateFormat).toHaveBeenCalledWith(fixture, { runInputs: true });
       expect(task.getName()).toBe('Source Task');
       expect(task.getIdentifier()).toBe('source-id');
       expect(task.getCorrelationId()).toBe('corr-source');

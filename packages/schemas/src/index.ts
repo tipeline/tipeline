@@ -309,6 +309,7 @@ export const validations = {
 export const flatValidations = getFlatValidations();
 
 export { taskSchema, actionShapeSchema } from './Task';
+export { holdsWrittenInSecret, writtenInSecretNames, writtenInSecretsMessage } from './Variable';
 export { hubSchema, hubCreationSchema, hubUpdateSchema } from './Hub';
 export { projectSchema, projectCreationSchema, projectUpdateSchema } from './Project';
 export { tagLabelSchema, tagCreationSchema, tagRenameSchema, normalizeTagLabel, normalizeTagLabels } from './Tag';

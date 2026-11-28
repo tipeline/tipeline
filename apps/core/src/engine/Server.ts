@@ -42,6 +42,7 @@ import { TrashPurger } from '@engine/TrashPurger';
 import { ApprovalTimeoutService } from '@engine/ApprovalTimeoutService';
 import Core from '@engine/Core';
 import { sealExistingSecrets } from '@database/services/SecretSweep';
+import { moveExistingSecretsOutOfWorkflows } from '@database/services/SecretsOutOfWorkflows';
 
 const WS_PORT = parseInt(process.env.TIPELINE_WS_PORT ?? '4000', 10);
 const MCP_PORT = parseInt(process.env.TIPELINE_MCP_PORT ?? '4002', 10);
@@ -102,6 +103,13 @@ process.on('uncaughtException', (err: Error, origin: string) => {
     await initializeDatabase();
     fs.rmSync(newerDatabaseMarker(), { force: true });
     await sealExistingSecrets().catch((err) => logSync('ERROR', 'Could not seal existing secrets:', err));
+    await moveExistingSecretsOutOfWorkflows()
+      .then((moved) => {
+        for (const m of moved) {
+          logSync('LOG', `Secret "${m.variable}" of "${m.workflow}" moved out of the workflow into the global secret "${m.global}"${m.reused ? ' (already there)' : ''}`);
+        }
+      })
+      .catch((err) => logSync('ERROR', 'Could not move secrets out of workflows:', err));
     await DatabaseManager.enableAutoVacuum();
     await Core.init();
     const tz = await SettingsService.get('timezone');

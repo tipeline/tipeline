@@ -107,15 +107,6 @@ describe('WsGateway messages sent right away', () => {
 });
 
 describe('WsGateway keeps credentials from those who may not see them', () => {
-  const SECRET_SOURCE = {
-    name: 'wf',
-    pipeline: {
-      variables: [
-        { name: 'pw', type: 'string', secret: true, value: 'hunter2' },
-        { name: 'open', type: 'string', value: 'hello' },
-      ],
-    },
-  };
   const VARIABLES = [
     { name: 'apiKey', secret: 1, value: 'global-secret' },
     { name: 'region', secret: 0, value: 'eu' },
@@ -156,21 +147,6 @@ describe('WsGateway keeps credentials from those who may not see them', () => {
       { name: 'region', secret: 0, value: 'eu' },
     ]);
     expect((await ask('tok-editor', 'variableList')).data).toEqual(VARIABLES);
-  });
-
-  it('blanks secrets typed into a workflow for a viewer, in the workflow and its versions', async () => {
-    core.answers.taskDetail = { identifier: 'wf', source: JSON.stringify(SECRET_SOURCE) };
-    core.answers.taskRevisionDetail = { id: 1, source: JSON.stringify(SECRET_SOURCE) };
-
-    const detail = await ask('tok-viewer', 'taskDetail', { identifier: 'wf' });
-    expect(detail.data.source).not.toContain('hunter2');
-    expect(detail.data.source).toContain('hello');
-
-    const revision = await ask('tok-viewer', 'taskRevisionDetail', { identifier: 'wf' });
-    expect(JSON.stringify(revision.data)).not.toContain('hunter2');
-
-    const editor = await ask('tok-editor', 'taskDetail', { identifier: 'wf' });
-    expect(editor.data.source).toContain('hunter2');
   });
 
   it('only answers the one who asked', async () => {
