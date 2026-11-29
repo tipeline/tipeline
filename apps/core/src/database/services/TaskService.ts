@@ -8,6 +8,7 @@ import { generateIdentifier } from '@tipeline/utils';
 import { ProjectMembership, parseProjects, projectsSubquery } from '@/database/services/ProjectMembership';
 import { AlertService } from '@/database/services/AlertService';
 import { sourceHash } from '@utils/workflowFingerprint';
+import { openSourceSecrets } from '@utils/secretBox';
 
 const TASK_TAGS_SUBQUERY = `(
   SELECT COALESCE(json_group_array(tag.label), '[]')
@@ -84,7 +85,8 @@ export class TaskService {
         createdAt: row.created_at as string,
         fileFingerprint: metadata?.fileFingerprint as string | undefined,
         // null: not installed from a file (made in the builder, by the assistant, a copy, ...).
-        edited: installedSourceHash ? sourceHash(row.source ?? '') !== installedSourceHash : null,
+        // Read straight from the table: the secrets are sealed there (see the Task model).
+        edited: installedSourceHash ? sourceHash(openSourceSecrets(row.source) ?? '') !== installedSourceHash : null,
       };
     });
   }
@@ -249,6 +251,8 @@ export class TaskService {
     return row
       ? {
           ...row,
+          // Read straight from the table: the secrets are sealed there (see the Task model).
+          source: openSourceSecrets(row.source),
           tags: JSON.parse(row.tags),
           projects: parseProjects(row.projects),
           metadata: row.metadata ? JSON.parse(row.metadata) : row.metadata,
@@ -263,11 +267,12 @@ export class TaskService {
 
   static async getByHubRef(hubId: string, hubTaskIdentifier: string) {
     const knex = TaskModel.knex();
-    return await knex('task')
+    const row = await knex('task')
       .innerJoin('task_hub_link as thl', 'thl.task_id', 'task.id')
       .where({ 'thl.hub_id': hubId, 'thl.hub_task_identifier': hubTaskIdentifier })
       .select('task.*', 'thl.hub_id', 'thl.hub_task_identifier', 'thl.hub_version', 'thl.hub_status', 'thl.auto_update')
       .first();
+    return row ? { ...row, source: openSourceSecrets(row.source) } : row;
   }
 
   /** Every task installed from a given hub — used to detect ones whose catalog entry disappeared. */

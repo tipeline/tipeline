@@ -171,8 +171,16 @@ A value passed in when the run starts (a run form, `--var`, an app) wins over th
 - **Global secrets** are encrypted in the database, and so are the secret values a run keeps,
   including any variable a step copied a secret into. A run that can still resume keeps them
   encrypted; a run that completes erases them.
+- **Run history** keeps each step's input, result and error with secrets replaced by
+  `[REDACTED]`: a secret variable's value, and a global secret's, also one a step reads
+  straight with `{{ _global.NAME }}`. The run page, apps, the CLI and Server viewers see the
+  same. History saved before this was masked once, the first time Core started with it, for
+  every secret it still knew; a secret changed since then can't be recognised.
 - **Assistant API keys, hub tokens and remote tokens** are encrypted in the database the same way.
-- **Exports and backups** leave secret values out unless you ask for them.
+- **A value written into a workflow** (`value:` on a secret variable) is encrypted in the
+  database, in the workflow and its saved versions; the workflow uses it as usual.
+- **Exports and backups** leave secret values out unless you ask for them: the variable is
+  there with an empty value, for whoever uses the file to fill in their own.
 - A token a workflow saves to a file (some OAuth examples use `~/Tipeline/.tokens/token.json`) stays
   as that workflow wrote it. Keep tokens in a secret global variable instead.
 - **On a Tipeline Server**, viewers see secret values as empty, and only admins can read API keys and
@@ -180,8 +188,6 @@ A value passed in when the run starts (a run form, `--var`, an app) wins over th
 - The key is in `~/.tipeline/.database/secret.key`. It protects the database when it's copied on its
   own, not from someone who can read your whole home folder. Back it up along with the database:
   without it, encrypted values can't be read and have to be set again.
-- A value **written into the workflow** (`value:` on a secret variable) stays readable in the saved
-  workflow, so prefer `valueFromGlobal` or `valueFromEnv`.
 
 ## Overriding variables when you run
 

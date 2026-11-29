@@ -3,10 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { Pipeline } from '@/database/models/Pipeline';
 import { SettingsService, isCredentialSetting } from '@database/services/SettingsService';
-import { REDACTED_JSON, isSealed, redactSecretValues, seal } from '@utils/secretBox';
+import { REDACTED_JSON, isSealed, redactSecretValues, seal, sealSourceSecrets } from '@utils/secretBox';
 
 const DONE_KEY = 'secrets_sealed_v1';
 const CREDENTIALS_DONE_KEY = 'credentials_sealed_v1';
+const WORKFLOW_SECRETS_DONE_KEY = 'workflow_secrets_sealed_v1';
 
 /** Core used to log its API token on every start. */
 function scrubTokenFromLogs() {
@@ -25,14 +26,57 @@ function scrubTokenFromLogs() {
  * Each part runs once, for data written before it was encrypted. Secrets: global secrets, the
  * secret values of past runs, and the token in old logs; finished runs lose them, ones that can
  * still resume keep them sealed. Credentials: API keys and tokens in settings, hubs and remotes.
+ * Workflows: the values written into their secret variables, in workflows, their saved
+ * versions and the Trash.
  */
 export async function sealExistingSecrets(): Promise<void> {
-  const changed = (await sealRunSecrets()) + (await sealCredentials());
+  const changed = (await sealRunSecrets()) + (await sealCredentials()) + (await sealWorkflowSecrets());
   // Overwritten rows stay readable in the file's free pages and write-ahead log until both are rewritten.
   if (changed) {
     await Pipeline.knex().raw('VACUUM');
     await Pipeline.knex().raw('PRAGMA wal_checkpoint(TRUNCATE)');
   }
+}
+
+/** What the Task and TaskRevision models now seal on write, for rows written before they did. */
+async function sealWorkflowSecrets(): Promise<number> {
+  if (await SettingsService.get(WORKFLOW_SECRETS_DONE_KEY)) return 0;
+  let changed = 0;
+  await Pipeline.knex().transaction(async (trx) => {
+    for (const table of ['task', 'task_revision']) {
+      for (const row of await trx(table).select('id', 'source')) {
+        const sealed = sealSourceSecrets(row.source);
+        if (sealed === row.source) continue;
+        await trx(table).where({ id: row.id }).update({ source: sealed });
+        changed++;
+      }
+    }
+    // A trashed workflow is a snapshot of its row and versions, restored as it is.
+    for (const item of await trx('trash_item').where({ kind: 'task' }).select('id', 'data')) {
+      let data: any;
+      try {
+        data = JSON.parse(item.data);
+      } catch {
+        continue;
+      }
+      let touched = false;
+      const sealIn = (holder: any) => {
+        if (typeof holder?.source !== 'string') return;
+        const sealed = sealSourceSecrets(holder.source);
+        if (sealed !== holder.source) {
+          holder.source = sealed;
+          touched = true;
+        }
+      };
+      sealIn(data?.row);
+      for (const revision of data?.revisions ?? []) sealIn(revision);
+      if (!touched) continue;
+      await trx('trash_item').where({ id: item.id }).update({ data: JSON.stringify(data) });
+      changed++;
+    }
+  });
+  await SettingsService.set(WORKFLOW_SECRETS_DONE_KEY, '1');
+  return changed;
 }
 
 async function sealCredentials(): Promise<number> {

@@ -1,4 +1,4 @@
-import { redactSecretValues, seal, unseal } from '@utils/secretBox';
+import { openSourceSecrets, redactSecretValues, seal, sealSourceSecrets, unseal } from '@utils/secretBox';
 import fs from 'fs';
 import nodePath from 'path';
 import archiver from 'archiver';
@@ -241,7 +241,8 @@ export class BackupService {
     const taskFiles = readableFileNames(rows.tasks, 'workflow');
     const tasks: TaskEntry[] = [];
     for (const row of rows.tasks) {
-      const source = parseJson(row.source);
+      // Read straight from the table, where secret values are sealed (see the Task model).
+      const source = parseJson(openSourceSecrets(row.source));
       if (!source) continue;
       const file = `tasks/${taskFiles.get(row.identifier)}.yml`;
       const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
@@ -600,7 +601,8 @@ export class BackupService {
           version: t.version ?? null,
           platform: t.platform ?? null,
           metadata: metadata ? JSON.stringify(metadata) : null,
-          source: JSON.stringify(t.source),
+          // Written straight to the table: secret values sealed, as the Task model does.
+          source: sealSourceSecrets(JSON.stringify(t.source)),
         };
         let id: number;
         if (existing) {
@@ -611,7 +613,8 @@ export class BackupService {
           [id] = await trx('task').insert({ identifier: t.identifier, ...data });
           result.tasks.added++;
         }
-        await TaskRevisionService.record(existing ?? { id }, data.source, 'backup', { trx });
+        // The plain source: the revision model seals it, and compares it with the last one.
+        await TaskRevisionService.record(existing ?? { id }, JSON.stringify(t.source), 'backup', { trx });
         await this.setTags(trx, id, t.tags ?? []);
         await joinProjects('task', id, t);
       }

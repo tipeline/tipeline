@@ -79,7 +79,6 @@ import {
 } from '@/components/ui/select';
 import { beautifyObjectName } from '@/components/ui/auto-form/utils';
 import { PLATFORM_ANY, PLATFORM_OPTIONS, platformToSave } from '@/composables/useNewItemDefaults';
-import { dump } from 'js-yaml';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { projectIdsOf, setProjects } from '@/utils/projectAssign';
 import ProjectSelect from '@/components/project/ProjectSelect.vue';
@@ -286,15 +285,22 @@ async function confirmDuplicate() {
   }
 }
 
+// Core writes the file, as for the CLI: secret values are left empty, for whoever uses it to
+// fill in their own (the source this page holds has them, for the editor).
 async function exportTask() {
   if (!task.value?.source) return;
-  const parsed = JSON.parse(task.value.source);
-  const yaml = dump(parsed, { lineWidth: -1 });
-  await window.ipcRenderer.invoke('dialog:save-file', {
-    defaultPath: `${fileSlug(task.value.name, 'workflow')}.yml`,
-    content: yaml,
+  const exported = await invokeCore<{ content: string; fileName: string; secretsRedacted?: number }>(SEND.TASK_EXPORT, {
+    identifier: task.value.identifier,
+    returnContent: true,
+  });
+  const saved = await window.ipcRenderer.invoke('dialog:save-file', {
+    defaultPath: exported.fileName ?? `${fileSlug(task.value.name, 'workflow')}.yml`,
+    content: exported.content,
     filters: [{ name: 'YAML Files', extensions: ['yml', 'yaml'] }],
   });
+  if (saved?.success && exported.secretsRedacted) {
+    toast.info(t('tasks.exportSecretsLeftOut', { count: exported.secretsRedacted }, exported.secretsRedacted));
+  }
 }
 
 useKeyboardShortcuts([

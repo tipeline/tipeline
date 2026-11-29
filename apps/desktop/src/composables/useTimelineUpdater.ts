@@ -146,6 +146,8 @@ export function updateTimelineWithEvents(
           action.result = cloneEventData(event.data.result);
           // Served from the result cache instead of running.
           action.cached = !!event.data.cached;
+          // Has `cache:` but its result held a secret, so it wasn't cached (it runs every time).
+          action.cacheSkipped = event.data.cacheSkipped ?? undefined;
           delete action.error;
         }
         action.finished_at = new Date(event.timestamp).toISOString();

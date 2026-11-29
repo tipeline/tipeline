@@ -231,8 +231,9 @@ export function useTaskSource(identifier: string, task: Ref<Task | null>) {
 
   function startExecution(stepMode: boolean) {
     clearSubRuns();
+    // A workflow may have no variables at all (no `variables:` in its YAML).
     const data = transformVariablesToValues(
-      JSON.parse(JSON.stringify(parsedSource.value.pipeline.variables))
+      JSON.parse(JSON.stringify(parsedSource.value.pipeline.variables ?? []))
     );
     parsedSourceDebug.value = JSON.parse(JSON.stringify(parsedSource.value));
     isPaused.value = false;

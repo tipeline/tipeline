@@ -91,3 +91,40 @@ export function redactSecretValues<T>(source: T, placeholder = ''): { source: T;
     count,
   };
 }
+
+/**
+ * A workflow source (JSON text) with each secret variable's written-in value sealed, for the
+ * table: the workflow keeps its secrets, the database file doesn't show them. Already sealed
+ * values and empty ones stay as they are. Not JSON (or no variables): unchanged.
+ */
+export function sealSourceSecrets(source: string | null | undefined): string | null | undefined {
+  return mapSecretValues(source, (value) =>
+    isSealed(value) || value === undefined || value === null || value === '' ? value : seal(JSON.stringify(value))
+  );
+}
+
+/** The reverse of sealSourceSecrets: what the rest of Core works with. A value that can't be read (lost key) is null. */
+export function openSourceSecrets(source: string | null | undefined): string | null | undefined {
+  return mapSecretValues(source, (value) => (isSealed(value) ? JSON.parse(unseal(value)) : value));
+}
+
+function mapSecretValues(source: string | null | undefined, map: (value: unknown) => unknown) {
+  if (!source || !source.includes('"secret"')) return source;
+  let parsed: any;
+  try {
+    parsed = JSON.parse(source);
+  } catch {
+    return source;
+  }
+  const variables = parsed?.pipeline?.variables;
+  if (!Array.isArray(variables)) return source;
+  let changed = false;
+  const next = variables.map((variable: any) => {
+    if (!variable?.secret || !('value' in variable)) return variable;
+    const value = map(variable.value);
+    if (value === variable.value) return variable;
+    changed = true;
+    return { ...variable, value };
+  });
+  return changed ? JSON.stringify({ ...parsed, pipeline: { ...parsed.pipeline, variables: next } }) : source;
+}

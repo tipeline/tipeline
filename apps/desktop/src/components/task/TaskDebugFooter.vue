@@ -36,6 +36,7 @@ const logEntries = computed(() =>
       label = event.data?.name ?? 'action';
       // Served from the result cache: the step didn't run.
       if (event.data?.cached) label += ` (${t('cache.cachedBadge').toLowerCase()})`;
+      if (event.data?.cacheSkipped === 'secret') label += ` (${t('cache.notCachedSecret')})`;
       const parts: string[] = [];
       const params = event.data?.params;
       if (params !== null && params !== undefined && Object.keys(params).length > 0) {

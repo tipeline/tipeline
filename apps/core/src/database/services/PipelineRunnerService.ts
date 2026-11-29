@@ -62,7 +62,7 @@ export class PipelineRunnerService {
         task_id: task.id,
         identifier: generateIdentifier(),
         status: 'completed',
-        source: task.source,
+        source: PipelineRunnerService.snapshotSource(task.source),
         started_at: now,
         finished_at: now,
         metadata: {

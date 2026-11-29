@@ -355,6 +355,26 @@ describe('BackupService.restore', () => {
     expect(snap.apps.map((a: any) => [a.identifier, a.projects])).toEqual([['app-board', ['p-old']]]);
   });
 
+  it('keeps a secret written into a workflow sealed, and in the backup only when asked', async () => {
+    const source = { name: 'Keys', pipeline: { variables: [{ name: 'pw', type: 'string', secret: true, value: 'hunter2' }], actions: [] } };
+    const [id] = await knex('task').insert({ identifier: 'wf-keys', name: 'Keys', version: '1.0.0', source: JSON.stringify(source) });
+    const fileOf = async (includeSecrets: boolean) => {
+      const target = tmpZip();
+      await BackupService.create(target, includeSecrets);
+      const files = await decompress(target);
+      return { target, yml: files.find((f) => f.path.startsWith('tasks/') && f.data.toString().includes('name: Keys'))!.data.toString() };
+    };
+    expect((await fileOf(false)).yml).not.toContain('hunter2');
+    const { target, yml } = await fileOf(true);
+    expect(yml).toContain('hunter2');
+
+    await knex('task').where({ id }).delete();
+    await BackupService.restore(target);
+    const row = await knex('task').where({ identifier: 'wf-keys' }).first();
+    expect(row.source).not.toContain('hunter2');
+    expect(JSON.parse(unseal(JSON.parse(row.source).pipeline.variables[0].value))).toBe('hunter2');
+  });
+
   it('restores a version 1 backup (workflows and variables only)', async () => {
     const target = await zip(tmpZip(), {
       'tasks/wf-old.yml': Parser.exportToString({ name: 'Old one', description: 'From v1', version: '0.9.0', tags: ['legacy'], pipeline: { actions: [] } }),

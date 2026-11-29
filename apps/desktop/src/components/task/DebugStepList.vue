@@ -194,6 +194,13 @@ const COLUMNS = '14px 24px 18px minmax(0, 1fr) auto 72px';
           >
             {{ t('cache.cachedBadge') }}
           </span>
+          <span
+            v-if="row.action.cacheSkipped === 'secret'"
+            class="shrink-0 self-center rounded border border-amber-500/30 bg-amber-500/10 px-1 text-[9.5px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-300"
+            :title="t('cache.notCachedSecretTitle')"
+          >
+            {{ t('cache.notCachedBadge') }}
+          </span>
         </span>
         <span
           v-if="result(row.action)"

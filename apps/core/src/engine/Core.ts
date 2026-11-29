@@ -387,6 +387,11 @@ export default class Core {
       throw new Error(`task.validationFailed\n${actionTypeErrors.join('\n')}`);
     }
 
+    // Steps typed or pasted in the code view come without identifiers; the ones they have are kept.
+    if (validatedTask.pipeline?.actions) {
+      validatedTask.pipeline.actions = this.addActionsIdentifiersIfMissing(validatedTask.pipeline.actions);
+    }
+
     return await TaskService.updateSource(identifier, JSON.stringify(validatedTask));
   }
 
@@ -1180,21 +1185,26 @@ export default class Core {
 
   /**
    * Like addActionsIdentifiers but preserves existing identifiers — only assigns new ones
-   * to actions that don't already have one. Used by taskReload to keep stable action references.
+   * to actions that don't already have one. Used by taskReload and saves to keep stable
+   * action references (run history, breakpoints). An empty identifier counts as missing, and
+   * so does one a step before it in the workflow already has (a pasted copy): a run keys its
+   * steps by identifier, and two the same collide.
    */
-  private static addActionsIdentifiersIfMissing(actions: any[]): any[] {
+  private static addActionsIdentifiersIfMissing(actions: any[], seen = new Set<string>()): any[] {
     if (!Array.isArray(actions)) return actions;
 
     return actions.map((action) => {
+      const kept = typeof action?.identifier === 'string' && action.identifier !== '' && !seen.has(action.identifier);
       const actionWithId = {
         ...action,
-        identifier: action.identifier ?? generateIdentifier(),
+        identifier: kept ? action.identifier : generateIdentifier(),
       };
+      seen.add(actionWithId.identifier);
 
       if (actionWithId.params?.actions && Array.isArray(actionWithId.params.actions)) {
         actionWithId.params = {
           ...actionWithId.params,
-          actions: this.addActionsIdentifiersIfMissing(actionWithId.params.actions),
+          actions: this.addActionsIdentifiersIfMissing(actionWithId.params.actions, seen),
         };
       }
 
@@ -1335,6 +1345,13 @@ export default class Core {
   static async pipelineDetail(pipelineIdentifier: string) {
     const pipeline = await PipelineService.getByIdentifierWithActions(pipelineIdentifier);
     if (!pipeline) return pipeline;
+    // Steps with `cache:` whose result held a secret, so it wasn't cached (see Block).
+    const skipped = (pipeline as any).metadata?.cacheSkipped;
+    if (Array.isArray(skipped) && Array.isArray((pipeline as any).actions)) {
+      for (const action of (pipeline as any).actions) {
+        if (skipped.includes(action.identifier)) action.cacheSkipped = 'secret';
+      }
+    }
     return Object.assign(pipeline, {
       variables: await Core.pipelineVariableValues(pipeline),
       // The runs its sub-workflow steps started, for the run page to nest and link them.
