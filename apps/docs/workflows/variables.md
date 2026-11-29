@@ -166,35 +166,21 @@ pipeline:
 
 A value passed in when the run starts (a run form, `--var`, an app) wins over these defaults.
 
-### Secret variables never hold their value
-
-A workflow travels: its versions, the Trash, exports, the hub and the assistant all carry it. So a
-variable marked `secret: true` can't have its value written in. It gets it from one of these:
-
-- **A global secret**, with `valueFromGlobal` (or read it straight in a step with
-  `{{ _global.NAME }}`). Global secrets are stored encrypted. In the Desktop, ticking **Secret**
-  on a workflow variable replaces the value field with **Where the value comes from**, where you
-  pick a global secret or create one on the spot.
-- **The environment**, with `valueFromEnv`.
-- **The run**: a run form, an app, a schedule, a parent workflow, the assistant or `--var` gives
-  it when the run starts. Tick **Required** so a run without it stops before the first step.
-
-A workflow that writes a secret's value in is refused when it's saved, installed (from a file or
-the hub) or run from a file, with a message saying which variables. Workflows saved before this
-rule had their values moved to global secrets the first time Core started with it: each value
-became a global secret named after the variable (or after the variable and the workflow, when
-that name was taken by something else), and the workflow now points to it. The Core log lists
-each one. Older versions of a workflow point to the same global secret, or lose a value nothing
-uses any more. A backup made before is restored the same way.
-
 ### Where secret values are kept
 
 - **Global secrets** are encrypted in the database, and so are the secret values a run keeps,
   including any variable a step copied a secret into. A run that can still resume keeps them
   encrypted; a run that completes erases them.
+- **Run history** keeps each step's input, result and error with secrets replaced by
+  `[REDACTED]`: a secret variable's value, and a global secret's, also one a step reads
+  straight with `{{ _global.NAME }}`. The run page, apps, the CLI and Server viewers see the
+  same. History saved before this was masked once, the first time Core started with it, for
+  every secret it still knew; a secret changed since then can't be recognised.
 - **Assistant API keys, hub tokens and remote tokens** are encrypted in the database the same way.
-- **Workflows** never hold secret values (see above), so exporting or sharing one carries none.
-- **Backups** leave global secrets' values out unless you ask for them.
+- **A value written into a workflow** (`value:` on a secret variable) is encrypted in the
+  database, in the workflow and its saved versions; the workflow uses it as usual.
+- **Exports and backups** leave secret values out unless you ask for them: the variable is
+  there with an empty value, for whoever uses the file to fill in their own.
 - A token a workflow saves to a file (some OAuth examples use `~/Tipeline/.tokens/token.json`) stays
   as that workflow wrote it. Keep tokens in a secret global variable instead.
 - **On a Tipeline Server**, viewers see secret values as empty, and only admins can read API keys and

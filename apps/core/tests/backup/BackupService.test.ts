@@ -355,35 +355,24 @@ describe('BackupService.restore', () => {
     expect(snap.apps.map((a: any) => [a.identifier, a.projects])).toEqual([['app-board', ['p-old']]]);
   });
 
-  it('moves a secret an older backup wrote into a workflow to a global secret', async () => {
-    const target = await zip(tmpZip(), {
-      'tasks/keys.yml': Parser.exportToString({
-        name: 'Keys',
-        pipeline: {
-          variables: [
-            { name: 'apiKey', type: 'string', secret: true, value: 's3cret' },
-            { name: 'token', type: 'string', secret: true, value: 'tok-1' },
-          ],
-          actions: [],
-        },
-      }),
-      'globals.yml': Parser.exportToString({ variables: [{ name: 'apiKey', type: 'string', value: 's3cret', secret: true, readonly: false }] }),
-      'manifest.json': JSON.stringify({ version: 3, tasks: [{ identifier: 'wf-keys', name: 'Keys', version: '1.0.0', file: 'tasks/keys.yml' }] }),
-    });
-    await wipe();
-    await BackupService.restore(target);
+  it('keeps a secret written into a workflow sealed, and in the backup only when asked', async () => {
+    const source = { name: 'Keys', pipeline: { variables: [{ name: 'pw', type: 'string', secret: true, value: 'hunter2' }], actions: [] } };
+    const [id] = await knex('task').insert({ identifier: 'wf-keys', name: 'Keys', version: '1.0.0', source: JSON.stringify(source) });
+    const fileOf = async (includeSecrets: boolean) => {
+      const target = tmpZip();
+      await BackupService.create(target, includeSecrets);
+      const files = await decompress(target);
+      return { target, yml: files.find((f) => f.path.startsWith('tasks/') && f.data.toString().includes('name: Keys'))!.data.toString() };
+    };
+    expect((await fileOf(false)).yml).not.toContain('hunter2');
+    const { target, yml } = await fileOf(true);
+    expect(yml).toContain('hunter2');
 
-    const source = JSON.parse((await knex('task').where({ identifier: 'wf-keys' }).first()).source);
-    expect(source.pipeline.variables).toEqual([
-      // The backup's own global holds the same value: used, not copied.
-      { name: 'apiKey', type: 'string', secret: true, valueFromGlobal: 'apiKey' },
-      { name: 'token', type: 'string', secret: true, valueFromGlobal: 'token' },
-    ]);
-    expect(await knex('global_variable').where({ name: 'apiKey' })).toHaveLength(1);
-    const token = await knex('global_variable').where({ name: 'token' }).first();
-    expect(token.secret).toBe(1);
-    expect(JSON.parse(unseal(token.value))).toBe('tok-1');
-    expect(JSON.stringify(await knex('task_revision').select('source'))).not.toMatch(/s3cret|tok-1/);
+    await knex('task').where({ id }).delete();
+    await BackupService.restore(target);
+    const row = await knex('task').where({ identifier: 'wf-keys' }).first();
+    expect(row.source).not.toContain('hunter2');
+    expect(JSON.parse(unseal(JSON.parse(row.source).pipeline.variables[0].value))).toBe('hunter2');
   });
 
   it('restores a version 1 backup (workflows and variables only)', async () => {

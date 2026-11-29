@@ -26,6 +26,7 @@ export const SEND = {
   TASK_VALIDATE: 'taskValidate',
   SCRIPT_PREVIEW: 'scriptPreview', // run a script step's code for the editor's Output tab
   TASK_INSTALL: 'taskInstall',
+  TASK_EXPORT: 'taskExport',
   TASK_EXPORT_ALL: 'taskExportAll',
   TASK_RELOAD: 'taskReload',
   TASK_UNINSTALL: 'taskUninstall',

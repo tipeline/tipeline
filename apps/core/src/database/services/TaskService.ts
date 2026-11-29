@@ -8,8 +8,7 @@ import { generateIdentifier } from '@tipeline/utils';
 import { ProjectMembership, parseProjects, projectsSubquery } from '@/database/services/ProjectMembership';
 import { AlertService } from '@/database/services/AlertService';
 import { sourceHash } from '@utils/workflowFingerprint';
-import { ValidationFormatError } from '@utils/errors';
-import { writtenInSecretNames, writtenInSecretsMessage } from '@tipeline/schemas';
+import { openSourceSecrets } from '@utils/secretBox';
 
 const TASK_TAGS_SUBQUERY = `(
   SELECT COALESCE(json_group_array(tag.label), '[]')
@@ -43,18 +42,7 @@ type HubInstallData = LocalInstallData & {
 };
 
 export class TaskService {
-  /**
-   * The last line against a secret's value being stored in a workflow, whichever way the
-   * source arrives (an edit, a file, the hub, a backup): see writtenInSecretNames.
-   */
-  private static assertNoSecretValues(source: string | null | undefined) {
-    if (!source) return;
-    const names = writtenInSecretNames(JSON.parse(source));
-    if (names.length) throw new ValidationFormatError(writtenInSecretsMessage(names));
-  }
-
   static async install(data: LocalInstallData) {
-    TaskService.assertNoSecretValues(data.source);
     const record = await TaskModel.query().insert({
       identifier: generateIdentifier(),
       name: data.name,
@@ -97,7 +85,8 @@ export class TaskService {
         createdAt: row.created_at as string,
         fileFingerprint: metadata?.fileFingerprint as string | undefined,
         // null: not installed from a file (made in the builder, by the assistant, a copy, ...).
-        edited: installedSourceHash ? sourceHash(row.source ?? '') !== installedSourceHash : null,
+        // Read straight from the table: the secrets are sealed there (see the Task model).
+        edited: installedSourceHash ? sourceHash(openSourceSecrets(row.source) ?? '') !== installedSourceHash : null,
       };
     });
   }
@@ -125,7 +114,6 @@ export class TaskService {
   }
 
   static async installFromHub(data: HubInstallData) {
-    TaskService.assertNoSecretValues(data.source);
     const record = await TaskModel.transaction(async (trx) => {
       const task = await TaskModel.query(trx).insert({
         identifier: generateIdentifier(),
@@ -263,6 +251,8 @@ export class TaskService {
     return row
       ? {
           ...row,
+          // Read straight from the table: the secrets are sealed there (see the Task model).
+          source: openSourceSecrets(row.source),
           tags: JSON.parse(row.tags),
           projects: parseProjects(row.projects),
           metadata: row.metadata ? JSON.parse(row.metadata) : row.metadata,
@@ -277,11 +267,12 @@ export class TaskService {
 
   static async getByHubRef(hubId: string, hubTaskIdentifier: string) {
     const knex = TaskModel.knex();
-    return await knex('task')
+    const row = await knex('task')
       .innerJoin('task_hub_link as thl', 'thl.task_id', 'task.id')
       .where({ 'thl.hub_id': hubId, 'thl.hub_task_identifier': hubTaskIdentifier })
       .select('task.*', 'thl.hub_id', 'thl.hub_task_identifier', 'thl.hub_version', 'thl.hub_status', 'thl.auto_update')
       .first();
+    return row ? { ...row, source: openSourceSecrets(row.source) } : row;
   }
 
   /** Every task installed from a given hub — used to detect ones whose catalog entry disappeared. */
@@ -314,7 +305,6 @@ export class TaskService {
    * on the link row.
    */
   static async markSynced(identifier: string, hubVersion: string, source: string) {
-    TaskService.assertNoSecretValues(source);
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
 
@@ -424,7 +414,6 @@ export class TaskService {
     origin: RevisionOrigin = 'edit',
     options: { restoredFrom?: number } = {}
   ) {
-    TaskService.assertNoSecretValues(source);
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
 
@@ -470,7 +459,6 @@ export class TaskService {
       fileFingerprint?: string;
     }
   ) {
-    TaskService.assertNoSecretValues(data.source);
     const before = await TaskModel.query().findOne({ identifier });
     if (!before) return null;
     const metadata = data.fileFingerprint

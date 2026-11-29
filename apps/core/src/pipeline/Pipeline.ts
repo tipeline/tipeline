@@ -9,6 +9,8 @@ import { coreEvents } from '@engine/CoreEvents';
 import { DebugController } from '@engine/DebugController';
 import { coreInfo } from '@utils/runInfo';
 import { isNonSerializableVariableType } from '@utils/nonSerializableTypes';
+import { containsSecretText, secretStringsOf } from '@utils/secretText';
+import { GlobalVariableService } from '@database/services/GlobalVariableService';
 import {
   ApprovalPendingSignal,
   ApprovalRejectedSignal,
@@ -67,14 +69,32 @@ export class Pipeline {
     return this.id;
   }
 
-  /** Whether a value holds a secret variable's value, even inside longer text. */
+  // The values of the global secrets, which a step can read without a workflow variable
+  // ({{ _global.NAME }}): as secret here as the workflow's own. See secretTexts.
+  private secretGlobalValues: unknown[] = [];
+
+  /** Takes the global secrets' current values (Block calls it whenever it reads the globals). */
+  public setSecretGlobals(values: unknown[]) {
+    this.secretGlobalValues = values;
+  }
+
+  private async loadSecretGlobals() {
+    const records = await GlobalVariableService.getAll().catch(() => []);
+    this.setSecretGlobals(records.filter((r: any) => r.secret).map((r: any) => r.value));
+  }
+
+  /**
+   * The texts this run must never show or store in the clear: its secret variables' values
+   * and the global secrets', longest first.
+   */
+  public secretTexts(): string[] {
+    const own = this.variables.filter((variable) => variable.isSecret()).map((variable) => variable.getValue());
+    return secretStringsOf([...own, ...this.secretGlobalValues]);
+  }
+
+  /** Whether a value holds a secret's value (a variable's or a global's), even inside longer text. */
   public containsSecret(value: unknown): boolean {
-    const text = JSON.stringify(value);
-    if (text === undefined) return false;
-    return this.variables.some((variable) => {
-      const secret = variable.isSecret() ? variable.getValue() : null;
-      return typeof secret === 'string' && secret.length > 0 && text.includes(JSON.stringify(secret).slice(1, -1));
-    });
+    return containsSecretText(value, this.secretTexts());
   }
 
   public getVariableByName(name: string) {
@@ -179,6 +199,7 @@ export class Pipeline {
   }
 
   private async executeBlock(blockId: number): Promise<void> {
+    await this.loadSecretGlobals();
     const block = new Block(this.actions, this.task, blockId);
     await block.run();
   }

@@ -212,7 +212,7 @@ current folder, or `--output <path>`. A folder as the output path gets the named
 tipeline workflow export abc123def456ghi7890xy --output ./backup/report.yml
 ```
 
-A workflow holds no secret values (they're global secrets), so the file carries none.
+Secret values stay out of the file. `--include-secrets` writes them, in plain text.
 
 ### `tipeline workflow export-all`
 Save every installed workflow as YAML files in one zip —

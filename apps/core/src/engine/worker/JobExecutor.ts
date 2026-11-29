@@ -9,8 +9,6 @@ import { assertNotDraft } from '@task/Draft.js';
 import { toStartedBy } from '@utils/runInfo.js';
 
 export async function executeJob(job: JobPayload): Promise<void> {
-  console.log('== executeJob ==', job);
-
   const { type } = job;
 
   if (type === 'exec') {

@@ -1,5 +1,4 @@
-import { seal, unseal } from '@utils/secretBox';
-import { moveSecretsToGlobals } from '@database/services/SecretsOutOfWorkflows';
+import { openSourceSecrets, redactSecretValues, seal, sealSourceSecrets, unseal } from '@utils/secretBox';
 import fs from 'fs';
 import nodePath from 'path';
 import archiver from 'archiver';
@@ -242,11 +241,13 @@ export class BackupService {
     const taskFiles = readableFileNames(rows.tasks, 'workflow');
     const tasks: TaskEntry[] = [];
     for (const row of rows.tasks) {
-      const source = parseJson(row.source);
+      // Read straight from the table, where secret values are sealed (see the Task model).
+      const source = parseJson(openSourceSecrets(row.source));
       if (!source) continue;
       const file = `tasks/${taskFiles.get(row.identifier)}.yml`;
-      // A workflow holds no secret values (they're global secrets), so it goes as it is.
-      files.push({ name: file, content: Parser.exportToString(source) });
+      const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
+      secretsRedacted += exported.count;
+      files.push({ name: file, content: Parser.exportToString(exported.source) });
       tasks.push({
         identifier: row.identifier,
         name: row.name,
@@ -586,37 +587,6 @@ export class BackupService {
         }
       };
 
-      // Global variables first: a secret a workflow of this backup still wrote in moves to
-      // a global (see moveSecretsToGlobals), and reuses the backup's own when the value matches.
-      for (const v of variables) {
-        const existing = await trx('global_variable').where({ name: v.name }).first();
-        // A secret the backup left out (null) never wipes a value already here.
-        const missingSecret = !!v.secret && v.value == null;
-        if (existing && mode === 'skip') {
-          result.variables.skipped++;
-          continue;
-        }
-        const data: Record<string, unknown> = {
-          description: v.description ?? null,
-          type: v.type,
-          secret: !!v.secret,
-          readonly: !!v.readonly,
-        };
-        if (!missingSecret || !existing) {
-          const json = JSON.stringify(v.value ?? null);
-          data.value = v.secret && v.value != null ? seal(json) : json;
-        }
-        if (missingSecret && (!existing || existing.value == null || existing.value === 'null')) {
-          result.secretsWithoutValue.push(v.name);
-        }
-        if (existing) {
-          await trx('global_variable').where({ id: existing.id }).update({ ...data, updated_at: trx.fn.now() });
-          result.variables.replaced++;
-        } else {
-          await trx('global_variable').insert({ identifier: generateIdentifier(), name: v.name, ...data });
-          result.variables.added++;
-        }
-      }
       for (const t of tasks) {
         const existing = await trx('task').where({ identifier: t.identifier }).first();
         if (existing && mode === 'skip') {
@@ -631,9 +601,8 @@ export class BackupService {
           version: t.version ?? null,
           platform: t.platform ?? null,
           metadata: metadata ? JSON.stringify(metadata) : null,
-          source: JSON.stringify(
-            (await moveSecretsToGlobals(trx, t.source, t.name)).source
-          ),
+          // Written straight to the table: secret values sealed, as the Task model does.
+          source: sealSourceSecrets(JSON.stringify(t.source)),
         };
         let id: number;
         if (existing) {
@@ -644,7 +613,8 @@ export class BackupService {
           [id] = await trx('task').insert({ identifier: t.identifier, ...data });
           result.tasks.added++;
         }
-        await TaskRevisionService.record(existing ?? { id }, data.source, 'backup', { trx });
+        // The plain source: the revision model seals it, and compares it with the last one.
+        await TaskRevisionService.record(existing ?? { id }, JSON.stringify(t.source), 'backup', { trx });
         await this.setTags(trx, id, t.tags ?? []);
         await joinProjects('task', id, t);
       }
@@ -708,6 +678,35 @@ export class BackupService {
         if (s.enabled) startSchedules.push(s.identifier);
       }
 
+      for (const v of variables) {
+        const existing = await trx('global_variable').where({ name: v.name }).first();
+        // A secret the backup left out (null) never wipes a value already here.
+        const missingSecret = !!v.secret && v.value == null;
+        if (existing && mode === 'skip') {
+          result.variables.skipped++;
+          continue;
+        }
+        const data: Record<string, unknown> = {
+          description: v.description ?? null,
+          type: v.type,
+          secret: !!v.secret,
+          readonly: !!v.readonly,
+        };
+        if (!missingSecret || !existing) {
+          const json = JSON.stringify(v.value ?? null);
+          data.value = v.secret && v.value != null ? seal(json) : json;
+        }
+        if (missingSecret && (!existing || existing.value == null || existing.value === 'null')) {
+          result.secretsWithoutValue.push(v.name);
+        }
+        if (existing) {
+          await trx('global_variable').where({ id: existing.id }).update({ ...data, updated_at: trx.fn.now() });
+          result.variables.replaced++;
+        } else {
+          await trx('global_variable').insert({ identifier: generateIdentifier(), name: v.name, ...data });
+          result.variables.added++;
+        }
+      }
     });
 
     // Files last: a failed transaction leaves ~/.tipeline untouched.

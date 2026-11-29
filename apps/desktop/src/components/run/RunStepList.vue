@@ -221,6 +221,13 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
                 {{ t('cache.cachedBadge') }}
               </span>
               <span
+                v-if="row.action.cacheSkipped === 'secret'"
+                class="self-center rounded border border-amber-500/30 bg-amber-500/10 px-1 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-300"
+                :title="t('cache.notCachedSecretTitle')"
+              >
+                {{ t('cache.notCachedBadge') }}
+              </span>
+              <span
                 v-if="hasIterations(row.action)"
                 class="self-center rounded border px-1 font-mono text-[10.5px] text-muted-foreground"
                 :title="t('runDetail.iterations', { count: row.action.iterations.length }, row.action.iterations.length)"

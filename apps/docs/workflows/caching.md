@@ -135,7 +135,7 @@ A debug run never uses the workflow cache. Cached steps inside it still reuse th
 The cache is kept in Tipeline's database and shared by every run. It has a size limit (100 MB by default, set in **Settings → Cache**); past it, the oldest results are deleted first. Expired results are cleaned up every 10 minutes.
 
 ::: info Shared results
-Stored results are shared by everyone who runs the same thing with the same values — on a Tipeline Server too. A workflow's answer should depend only on its inputs and settings. Results are stored as plain text in the database, and a secret variable's value is never stored as a workflow output.
+Stored results are shared by everyone who runs the same thing with the same values — on a Tipeline Server too. A workflow's answer should depend only on its inputs and settings. Results are stored as plain text in the database, so a step result that holds a secret's value (a secret variable's or a global secret's) isn't cached: that step runs again each time, and the run says so (**Not cached** on the run page and in the debugger, `not cached: result has a secret` in the CLI). A secret variable's value is never stored as a workflow output.
 :::
 
 ## Plugins

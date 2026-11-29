@@ -103,12 +103,14 @@ task
   .description('Export workflow YAML to a file')
   .argument('<workflow-identifier>', 'Installed workflow identifier')
   .option('--output <path>', 'Output file or folder (defaults to <workflow-name>.yml in the current directory)')
+  .option('--include-secrets', 'Also write secret values, in plain text')
   .action((taskIdentifier, options) => CommandService.taskExport(taskIdentifier, options));
 
 task
   .command('export-all')
   .description('Export all installed workflows as a zip archive of YAML files')
   .option('--output <path>', 'Output zip file path (defaults to tipeline-workflows-export-<timestamp>.zip)')
+  .option('--include-secrets', 'Also write secret values, in plain text')
   .action((options) => CommandService.taskExportAll(options));
 
 task

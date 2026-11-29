@@ -21,6 +21,8 @@ import { Task } from '@task/Task';
 import { parseTtl } from '@tipeline/schemas';
 import { stepCacheKey, canonicalJson } from '@/cache/CacheKey';
 import { CacheService } from '@database/services/CacheService';
+import { PipelineService } from '@database/services/PipelineService';
+import { REDACTED, redactSecretTexts } from '@utils/secretText';
 
 // Failures a debugger run already paused at (and let fail): the blocks around the step
 // see the same error on its way out and must not pause at it again.
@@ -36,6 +38,8 @@ export class Block {
   private shouldSave: boolean;
   // Set by runAction: whether the step it just ran was served from the result cache.
   private servedFromCache: { createdAt: string } | null = null;
+  // Set by runAction: the step has `cache:` but its result held a secret, so it wasn't kept.
+  private cacheSkipped: 'secret' | null = null;
 
   constructor(actions: Array<Action>, task: Task, blockId: number) {
     this.actions = actions;
@@ -204,8 +208,7 @@ export class Block {
     const result = isStopStep ? signal.reason || null : null;
     if (this.shouldSave) {
       await PipelineActionService.updateStatus(this.pipeline.getId(), this.blockId, action.identifier, 'completed', {
-        result,
-        params: action.getParamsPlain(),
+        ...(await this.storedRecord(action, result)),
         finishedAt: new Date(),
       });
     }
@@ -245,8 +248,7 @@ export class Block {
 
       if (this.shouldSave) {
         await PipelineActionService.updateStatus(pipelineId, this.blockId, action.identifier, 'completed', {
-          result,
-          params: action.getParamsPlain(),
+          ...(await this.storedRecord(action, result)),
           finishedAt: new Date(),
           ...(this.servedFromCache ? { cached: true } : {}),
         });
@@ -257,7 +259,7 @@ export class Block {
       if (error instanceof ApprovalPendingSignal) {
         if (this.shouldSave) {
           await PipelineActionService.updateStatus(pipelineId, this.blockId, action.identifier, 'paused', {
-            params: action.getParamsPlain(),
+            ...(await this.storedRecord(action)),
           });
         }
         throw error;
@@ -267,8 +269,8 @@ export class Block {
       if (error instanceof ApprovalRejectedSignal || error instanceof RunCanceledSignal) {
         if (this.shouldSave) {
           await PipelineActionService.updateStatus(pipelineId, this.blockId, action.identifier, 'canceled', {
-            error: error.message,
-            params: action.getParamsPlain(),
+            error: this.redactSecrets(error.message),
+            ...(await this.storedRecord(action)),
           });
         }
         throw error;
@@ -281,8 +283,8 @@ export class Block {
       }
       if (this.shouldSave) {
         await PipelineActionService.updateStatus(pipelineId, this.blockId, action.identifier, 'failed', {
-          error: error.message || String(error),
-          params: action.getParamsPlain(),
+          error: this.redactSecrets(error.message || String(error)),
+          ...(await this.storedRecord(action)),
           finishedAt: new Date(),
         });
       }
@@ -457,7 +459,8 @@ export class Block {
       .filter((v) => v.getValue() !== beforeValues.get(v.getName()))
       .map((v) => ({
         name: v.getName(),
-        value: isNonSerializableVariableType(v.getType()) ? null : v.getValue(),
+        // Shown live (the run page, the debugger): a secret's value never is.
+        value: isNonSerializableVariableType(v.getType()) ? null : this.redactSecrets(v.getValue()),
       }));
 
     coreEvents.emit(`action:${correlationId}`, {
@@ -475,6 +478,7 @@ export class Block {
       identifier: action.identifier,
       taskIdentifier: this.task.getIdentifier(),
       ...(this.servedFromCache ? { cached: true, cachedAt: this.servedFromCache.createdAt } : {}),
+      ...(this.cacheSkipped ? { cacheSkipped: this.cacheSkipped } : {}),
     });
 
     return result;
@@ -489,6 +493,7 @@ export class Block {
    */
   private async executeOrServeFromCache(action: Action): Promise<unknown> {
     this.servedFromCache = null;
+    this.cacheSkipped = null;
     const mode = this.task.getCacheMode();
     const ttl = action.cache ? parseTtl(action.cache.ttl) : null;
     const key =
@@ -510,6 +515,16 @@ export class Block {
 
     // onError: continue turns a failure into undefined — never store that, nor
     // anything that isn't plain data (it couldn't come back as what it was).
+    // The cache is plain text by design (results are reused as they are), so a result that
+    // holds a secret's value is not kept: the step runs again next time instead, and the run
+    // says so (cacheSkipped) rather than leaving someone to wonder why it never caches.
+    if (result !== undefined && this.pipeline.containsSecret(result)) {
+      this.cacheSkipped = 'secret';
+      if (this.shouldSave && this.pipeline.getId()) {
+        await PipelineService.noteCacheSkipped(this.pipeline.getId(), action.identifier).catch(() => {});
+      }
+      return result;
+    }
     if (result !== undefined && canonicalJson(result) !== null) {
       await CacheService.set({
         key,
@@ -544,7 +559,7 @@ export class Block {
   // non-secret variable that happens to share a secret's literal value is
   // never falsely redacted. Like getParamsPlain, it returns plain data only.
   private async buildDisplayParams(action: Action): Promise<any> {
-    if (!this.variables.some((variable) => variable.isSecret())) {
+    if (this.pipeline.secretTexts().length === 0) {
       return action.getParamsPlain();
     }
 
@@ -555,7 +570,7 @@ export class Block {
           ? { getName: () => variable.getName(), getValue: (): unknown => '[REDACTED]' }
           : variable
     );
-    const getGlobalVar = await this.buildGlobalVarLookup(fresh);
+    const getGlobalVar = await this.buildGlobalVarLookup(fresh, undefined, { forDisplay: true });
     parseStepParams(action.group, fresh, displayVariables, getGlobalVar, this.lastResult, this.task.getRunContext());
     // The re-render resolves {= connection =} back to the live object (an SSH or
     // database connection, a browser): make it plain like getParamsPlain, or the
@@ -598,13 +613,22 @@ export class Block {
 
   // Only hits the DB if the params actually reference {{ _global.* }} or {= _global.* =}.
   // Given the step about to run, it also stops that step if a global it reads is missing.
+  /**
+   * How a step's `_global.NAME` references resolve. `forDisplay` gives a global secret the
+   * placeholder instead of its value, as buildDisplayParams does for secret variables.
+   */
   private async buildGlobalVarLookup(
     params: any,
-    action?: Action
+    action?: Action,
+    options: { forDisplay?: boolean } = {}
   ): Promise<((name: string) => any) | undefined> {
     if (!params || !JSON.stringify(params).includes('_global.')) return undefined;
     const records = await GlobalVariableService.getAll();
-    const map = new Map(records.map((r: any) => [r.name, r.value ?? '']));
+    // A global secret changed during the run is still kept out of what's shown and stored.
+    this.pipeline.setSecretGlobals(records.filter((r: any) => r.secret).map((r: any) => r.value));
+    const map = new Map(
+      records.map((r: any) => [r.name, options.forDisplay && r.secret ? REDACTED : (r.value ?? '')])
+    );
     if (action) this.assertGlobalsExist(action, params, map);
     return (name: string) => map.get(name) ?? '';
   }
@@ -617,27 +641,22 @@ export class Block {
   // broadcast to the UI (action params/results, error messages) — those
   // values come from env/global lookups and must never reach the renderer
   // in plain text, even inside a larger interpolated string.
+  // Global secrets' values too: a step can read one without a workflow variable.
   private redactSecrets<T>(data: T): T {
-    const secretValues = this.variables
-      .filter((variable) => variable.isSecret())
-      .map((variable) => variable.getValue())
-      .filter((value): value is string => typeof value === 'string' && value.length > 0);
+    return redactSecretTexts(data, this.pipeline.secretTexts());
+  }
 
-    if (secretValues.length === 0) return data;
-
-    const redactString = (str: string) =>
-      secretValues.reduce((acc, secret) => acc.split(secret).join('[REDACTED]'), str);
-
-    const redactDeep = (value: any): any => {
-      if (typeof value === 'string') return redactString(value);
-      if (Array.isArray(value)) return value.map(redactDeep);
-      if (value && typeof value === 'object') {
-        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, redactDeep(v)]));
-      }
-      return value;
+  /**
+   * What a step's record keeps: its input and result as shown (secrets replaced), never the
+   * real values. Run history is read by the run page and by apps; resuming only needs the
+   * step's status, and the variables keep their values in their own sealed rows.
+   */
+  private async storedRecord(action: Action, result?: unknown) {
+    const params = await this.buildDisplayParams(action).catch(() => null);
+    return {
+      params,
+      ...(result !== undefined ? { result: this.buildDisplayResult(result, action.getParamsPlain(), params) } : {}),
     };
-
-    return redactDeep(data);
   }
 
   public setLastResult(lastResult: unknown) {

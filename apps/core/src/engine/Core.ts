@@ -1,6 +1,7 @@
 import { HUB_CHECK_INTERVAL_SETTING, HUB_CHECK_INTERVALS, HubPoller, isHubCheckInterval } from '@engine/HubPoller';
 import { RUN_KEEP_DAYS_SETTING, RunHistoryPurger } from '@engine/RunHistoryPurger';
 import { assertNoLocalFiles } from '@utils/localFileReferences';
+import { redactSecretValues } from '@utils/secretBox';
 import { assertRunVariables } from '@utils/assertPropsVisibility';
 import os from 'node:os';
 import nodePath from 'path';
@@ -386,6 +387,11 @@ export default class Core {
       throw new Error(`task.validationFailed\n${actionTypeErrors.join('\n')}`);
     }
 
+    // Steps typed or pasted in the code view come without identifiers; the ones they have are kept.
+    if (validatedTask.pipeline?.actions) {
+      validatedTask.pipeline.actions = this.addActionsIdentifiersIfMissing(validatedTask.pipeline.actions);
+    }
+
     return await TaskService.updateSource(identifier, JSON.stringify(validatedTask));
   }
 
@@ -753,11 +759,13 @@ export default class Core {
     return record;
   }
 
-  /**
-   * Writes a workflow's YAML to `targetPath`; a folder gets `<workflow-name>.yml` inside it.
-   * A workflow holds no secret values (they're global secrets), so there's nothing to leave out.
-   */
-  static async taskExport(identifier: string, targetPath: string): Promise<{ path: string }> {
+  /** Writes a workflow's YAML to `targetPath`; a folder gets `<workflow-name>.yml` inside it. */
+  /** Secret values stay out of the file unless `includeSecrets`. */
+  static async taskExport(
+    identifier: string,
+    targetPath: string,
+    includeSecrets: boolean = false
+  ): Promise<{ path: string; secretsRedacted: number }> {
     const record = await TaskService.getByIdentifier(identifier);
     if (!record) throw new Error(`Workflow "${identifier}" not found`);
     if (!record.source) throw new Error(`Workflow "${identifier}" has no source to export`);
@@ -768,38 +776,47 @@ export default class Core {
         ? nodePath.join(targetPath, `${fileSlug(record.name, 'workflow')}.yml`)
         : targetPath;
 
-    Parser.exportToFile(path, parsedSource);
-    return { path };
+    // Exports to the yml file
+    const exported = includeSecrets ? { source: parsedSource, count: 0 } : redactSecretValues(parsedSource);
+    Parser.exportToFile(path, exported.source);
+    return { path, secretsRedacted: exported.count };
   }
 
   /** For a client on another machine: the file itself, since a path here would mean nothing there. */
-  static async taskExportContent(identifier: string) {
+  static async taskExportContent(identifier: string, includeSecrets: boolean = false) {
     const record = await TaskService.getByIdentifier(identifier);
     if (!record) throw new Error(`Workflow "${identifier}" not found`);
     if (!record.source) throw new Error(`Workflow "${identifier}" has no source to export`);
+    const source = JSON.parse(record.source);
+    const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
     return {
-      content: Parser.exportToString(JSON.parse(record.source)),
+      content: Parser.exportToString(exported.source),
       fileName: `${fileSlug(record.name, 'workflow')}.yml`,
+      secretsRedacted: exported.count,
     };
   }
 
   /** Same for every workflow: the zip itself, base64 encoded. */
-  static async taskExportAllContent() {
+  static async taskExportAllContent(includeSecrets: boolean = false) {
     const folder = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tipeline-export-'));
     try {
       const zip = nodePath.join(folder, 'workflows.zip');
-      const { count } = await Core.taskExportAll(zip);
-      return { zipBase64: fs.readFileSync(zip).toString('base64'), count };
+      const { count, secretsRedacted } = await Core.taskExportAll(zip, includeSecrets);
+      return { zipBase64: fs.readFileSync(zip).toString('base64'), count, secretsRedacted };
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }
   }
 
-  static async taskExportAll(targetPath: string): Promise<{ count: number }> {
+  static async taskExportAll(
+    targetPath: string,
+    includeSecrets: boolean = false
+  ): Promise<{ count: number; secretsRedacted: number }> {
     const tasks = await TaskService.getAllWithSource();
     const exportable = tasks.filter((t) => t.source);
     if (exportable.length === 0) throw new Error('No workflows with exportable source found');
     const fileNames = readableFileNames(exportable, 'workflow');
+    let secretsRedacted = 0;
 
     fs.mkdirSync(nodePath.dirname(targetPath), { recursive: true });
 
@@ -813,13 +830,16 @@ export default class Core {
       archive.pipe(outStream);
 
       for (const task of exportable) {
-        archive.append(Parser.exportToString(JSON.parse(task.source!)), { name: `${fileNames.get(task.identifier)}.yml` });
+        const source = JSON.parse(task.source!);
+        const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
+        secretsRedacted += exported.count;
+        archive.append(Parser.exportToString(exported.source), { name: `${fileNames.get(task.identifier)}.yml` });
       }
 
       archive.finalize();
     });
 
-    return { count: exportable.length };
+    return { count: exportable.length, secretsRedacted };
   }
 
   /**
@@ -854,7 +874,7 @@ export default class Core {
       for (const ref of Object.values<{ identifier: string }>(refs)) {
         if (workflows.has(ref.identifier)) continue;
         const task = await TaskService.getByIdentifier(ref.identifier);
-        if (task?.source) workflows.set(ref.identifier, { name: task.name, yaml: Parser.exportToString(JSON.parse(task.source)) });
+        if (task?.source) workflows.set(ref.identifier, { name: task.name, yaml: Parser.exportToString(redactSecretValues(JSON.parse(task.source)).source) });
       }
 
       const meta = { name: record.name, description: record.description, author: record.author, version: record.version };
@@ -1165,21 +1185,26 @@ export default class Core {
 
   /**
    * Like addActionsIdentifiers but preserves existing identifiers — only assigns new ones
-   * to actions that don't already have one. Used by taskReload to keep stable action references.
+   * to actions that don't already have one. Used by taskReload and saves to keep stable
+   * action references (run history, breakpoints). An empty identifier counts as missing, and
+   * so does one a step before it in the workflow already has (a pasted copy): a run keys its
+   * steps by identifier, and two the same collide.
    */
-  private static addActionsIdentifiersIfMissing(actions: any[]): any[] {
+  private static addActionsIdentifiersIfMissing(actions: any[], seen = new Set<string>()): any[] {
     if (!Array.isArray(actions)) return actions;
 
     return actions.map((action) => {
+      const kept = typeof action?.identifier === 'string' && action.identifier !== '' && !seen.has(action.identifier);
       const actionWithId = {
         ...action,
-        identifier: action.identifier ?? generateIdentifier(),
+        identifier: kept ? action.identifier : generateIdentifier(),
       };
+      seen.add(actionWithId.identifier);
 
       if (actionWithId.params?.actions && Array.isArray(actionWithId.params.actions)) {
         actionWithId.params = {
           ...actionWithId.params,
-          actions: this.addActionsIdentifiersIfMissing(actionWithId.params.actions),
+          actions: this.addActionsIdentifiersIfMissing(actionWithId.params.actions, seen),
         };
       }
 
@@ -1320,6 +1345,13 @@ export default class Core {
   static async pipelineDetail(pipelineIdentifier: string) {
     const pipeline = await PipelineService.getByIdentifierWithActions(pipelineIdentifier);
     if (!pipeline) return pipeline;
+    // Steps with `cache:` whose result held a secret, so it wasn't cached (see Block).
+    const skipped = (pipeline as any).metadata?.cacheSkipped;
+    if (Array.isArray(skipped) && Array.isArray((pipeline as any).actions)) {
+      for (const action of (pipeline as any).actions) {
+        if (skipped.includes(action.identifier)) action.cacheSkipped = 'secret';
+      }
+    }
     return Object.assign(pipeline, {
       variables: await Core.pipelineVariableValues(pipeline),
       // The runs its sub-workflow steps started, for the run page to nest and link them.
