@@ -21,7 +21,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { coreValidations, isExternallySourced } from '@tipeline/schemas';
 import VariableComponent from '@/components/variable/VariableComponent.vue';
-import SecretSourceField from '@/components/variable/SecretSourceField.vue';
 import ScrollFade from '@/components/ui/ScrollFade.vue';
 import { parseArrayVariableText, parseLenientJsonObject } from '@/utils/lenientJson';
 import { LockIcon } from 'lucide-vue-next';
@@ -51,8 +50,6 @@ const isReadonly = ref<boolean>(!!props.selectedVariable?.readonly);
 const isRequired = ref<boolean>(!!props.selectedVariable?.required);
 const isOutput = ref<boolean>(!!props.selectedVariable?.output);
 const visibility = ref<string>(props.selectedVariable?.visibility ?? 'private');
-// A secret's value isn't kept in the workflow: SecretSourceField says where it comes from.
-const secretSource = ref<InstanceType<typeof SecretSourceField> | null>(null);
 
 // Variables sourced from env/global vars are resolved by the engine — their
 // value can't be set here, so the value field is dropped from validation.
@@ -67,7 +64,7 @@ const sourceKeyName = ref<string>(
 
 const formSchema = computed(() => {
   const schema = createSchema(selectedType.value);
-  if ((isExternal.value || isSecret.value) && 'shape' in schema && 'value' in schema.shape) {
+  if (isExternal.value && 'shape' in schema && 'value' in schema.shape) {
     return toTypedSchema((schema as any).omit({ value: true }));
   }
   return toTypedSchema(schema);
@@ -95,7 +92,7 @@ const { handleSubmit, setFieldValue, setFieldError } = useForm({
   },
 });
 
-const onSubmit = handleSubmit(async (values) => {
+const onSubmit = handleSubmit((values) => {
   const payload: any = {
     name: values.name,
     type: values.type,
@@ -110,16 +107,10 @@ const onSubmit = handleSubmit(async (values) => {
     output: isOutput.value || undefined,
   };
 
-  // A secret: where its value comes from replaces any value or source it had (undefined
-  // drops the key when the parent merges and saves).
-  if (isSecret.value) {
-    const source = await secretSource.value?.resolve();
-    if (!source) return;
-    Object.assign(payload, { value: undefined, valueFromGlobal: undefined, valueFromEnv: undefined, valueFromEnvFile: undefined }, source);
-  } else if (isExternal.value) {
-    // Externally-sourced variables have no editable value here — leave it
-    // untouched so the merge in the parent preserves the existing definition.
-    // The source key name (which env/global var to look up) is still editable.
+  // Externally-sourced variables have no editable value here — leave it
+  // untouched so the merge in the parent preserves the existing definition.
+  // The source key name (which env/global var to look up) is still editable.
+  if (isExternal.value) {
     if (isFromEnv.value) {
       payload.valueFromEnv = sourceKeyName.value;
     } else {
@@ -207,15 +198,7 @@ defineExpose({ submit: triggerSubmit });
         </FormItem>
       </FormField>
 
-      <SecretSourceField
-        v-if="isSecret"
-        ref="secretSource"
-        :variable-name="selectedVariable?.name ?? ''"
-        :type="selectedType"
-        :initial="{ valueFromGlobal: selectedVariable?.valueFromGlobal, valueFromEnv: selectedVariable?.valueFromEnv }"
-      />
-
-      <FormField v-if="isExternal && !isSecret" name="sourceKeyName">
+      <FormField v-if="isExternal" name="sourceKeyName">
         <FormItem>
           <FormLabel class="flex items-center gap-1.5">
             <LockIcon class="w-3 h-3 text-muted-foreground" />
@@ -227,7 +210,7 @@ defineExpose({ submit: triggerSubmit });
         </FormItem>
       </FormField>
 
-      <FormField v-if="!isSecret" v-slot="{ value: fieldValue }" name="value">
+      <FormField v-slot="{ value: fieldValue }" name="value">
         <FormItem v-if="isExternal">
           <FormLabel>{{ t('variable.form.value') }}</FormLabel>
           <FormControl>

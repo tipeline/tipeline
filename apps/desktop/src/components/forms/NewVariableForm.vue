@@ -22,7 +22,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { coreValidations } from '@tipeline/schemas';
 import VariableComponent from '@/components/variable/VariableComponent.vue';
-import SecretSourceField from '@/components/variable/SecretSourceField.vue';
 import ScrollFade from '@/components/ui/ScrollFade.vue';
 import { parseArrayVariableText, parseLenientJsonObject } from '@/utils/lenientJson';
 
@@ -45,12 +44,9 @@ const isReadonly = ref(false);
 const isRequired = ref(false);
 const isOutput = ref(false);
 const visibility = ref('private');
-// A secret's value isn't kept in the workflow: SecretSourceField says where it comes from.
-const secretSource = ref<InstanceType<typeof SecretSourceField> | null>(null);
 
 const formSchema = computed(() => {
-  let baseSchema = createSchema(selectedType.value) as z.ZodTypeAny;
-  if (isSecret.value && 'omit' in baseSchema) baseSchema = (baseSchema as any).omit({ value: true });
+  const baseSchema = createSchema(selectedType.value) as z.ZodTypeAny;
   return toTypedSchema(
     baseSchema.superRefine((data: any, ctx) => {
       const existingNames = new Set((props.variables ?? []).map((v: any) => v.name));
@@ -65,7 +61,7 @@ const formSchema = computed(() => {
   );
 });
 
-const { handleSubmit, setFieldValue, setFieldError, values: formValues } = useForm({
+const { handleSubmit, setFieldValue, setFieldError } = useForm({
   validationSchema: formSchema,
   initialValues: {
     type: 'string',
@@ -86,15 +82,7 @@ watch(selectedType, (newType) => {
   }
 });
 
-const onSubmit = handleSubmit(async (values) => {
-  const base = { name: values.name, type: values.type, label: values.label || undefined, description: values.description || undefined, secret: isSecret.value, readonly: isReadonly.value, visibility: visibility.value, required: (isRequired.value && !isOutput.value) || undefined, output: isOutput.value || undefined };
-  if (isSecret.value) {
-    const source = await secretSource.value?.resolve();
-    if (!source) return;
-    emit('onSubmit', { ...base, ...source });
-    return;
-  }
-
+const onSubmit = handleSubmit((values) => {
   const rawValue = (values as any).value;
   let value: any;
 
@@ -119,7 +107,7 @@ const onSubmit = handleSubmit(async (values) => {
     value = rawValue;
   }
 
-  emit('onSubmit', { ...base, value });
+  emit('onSubmit', { name: values.name, type: values.type, label: values.label || undefined, value, description: values.description || undefined, secret: isSecret.value, readonly: isReadonly.value, visibility: visibility.value, required: (isRequired.value && !isOutput.value) || undefined, output: isOutput.value || undefined });
 });
 
 function triggerSubmit() {
@@ -174,14 +162,7 @@ defineExpose({ submit: triggerSubmit });
         </FormItem>
       </FormField>
 
-      <SecretSourceField
-        v-if="isSecret"
-        ref="secretSource"
-        :variable-name="String(formValues.name ?? '')"
-        :type="selectedType"
-      />
-
-      <FormField v-else v-slot="{ value: fieldValue }" name="value">
+      <FormField v-slot="{ value: fieldValue }" name="value">
         <FormItem>
           <FormLabel>{{ t('variable.form.value') }}</FormLabel>
           <FormControl>

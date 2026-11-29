@@ -198,6 +198,9 @@ export function wrapText(text: string, maxLen: number): string[] {
   return lines.length ? lines : [''];
 }
 
+/** Why a step with `cache:` ran again: its result held a secret, and the cache is plain text. */
+const CACHE_SKIPPED_SECRET = 'not cached: its result contains a secret, and cached results are stored as plain text';
+
 export default class Printer {
   static printTaskList(data: any) {
     if (!Array.isArray(data) || data.length === 0) {
@@ -436,7 +439,8 @@ export default class Printer {
 
   static printAction(data: any, verbose: boolean) {
     if (verbose) {
-      console.log('  ' + chalk.bold.cyan(data.name));
+      console.log('  ' + chalk.bold.cyan(data.name) + (data.cached ? '  ' + chalk.magenta('cached') : ''));
+      if (data.cacheSkipped === 'secret') console.log('  ' + chalk.dim('├─ ') + chalk.yellow(CACHE_SKIPPED_SECRET));
 
       if (data.params && Object.keys(data.params).length > 0) {
         Object.entries(data.params).forEach(([key, value]) => {
@@ -484,6 +488,7 @@ export default class Printer {
           '  ' +
           chalk.bold.white(data.name) +
           (data.cached ? '  ' + chalk.magenta('cached') : '') +
+          (data.cacheSkipped === 'secret' ? '  ' + chalk.yellow('not cached: result has a secret') : '') +
           '  ' +
           chalk.dim('→ ') +
           chalk.dim(result)

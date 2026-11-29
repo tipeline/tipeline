@@ -13,3 +13,25 @@ export function withoutCredentialSettings(settings: Record<string, unknown>): Re
 export function withoutSecretValues(variables: any[]): any[] {
   return variables.map((variable) => (variable?.secret ? { ...variable, value: null } : variable));
 }
+
+/** A workflow source, a JSON string or an object, with values typed into secret variables blanked. */
+export function withoutWrittenInSecrets<T>(source: T): T {
+  let parsed: any = source;
+  if (typeof source === 'string') {
+    try {
+      parsed = JSON.parse(source);
+    } catch {
+      return source;
+    }
+  }
+  const variables = parsed?.pipeline?.variables;
+  if (!Array.isArray(variables)) return source;
+  const cleaned = {
+    ...parsed,
+    pipeline: {
+      ...parsed.pipeline,
+      variables: variables.map((variable: any) => (variable?.secret ? { ...variable, value: '' } : variable)),
+    },
+  };
+  return (typeof source === 'string' ? JSON.stringify(cleaned) : cleaned) as T;
+}

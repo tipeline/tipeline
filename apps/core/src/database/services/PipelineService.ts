@@ -76,6 +76,18 @@ export class PipelineService {
     return metadata;
   }
 
+  /**
+   * A step with `cache:` whose result held a secret, so it wasn't cached: kept in the run's
+   * metadata (`cacheSkipped`, step identifiers) for the run page to say so.
+   */
+  static async noteCacheSkipped(id: number, stepIdentifier: string) {
+    const current = await PipelineModel.query().findById(id).select('metadata');
+    const skipped = (current?.metadata as any)?.cacheSkipped;
+    const list: string[] = Array.isArray(skipped) ? skipped : [];
+    if (list.includes(stepIdentifier)) return;
+    await PipelineService.mergeMetadata(id, { cacheSkipped: [...list, stepIdentifier] });
+  }
+
   /** Runs a Core restart would interrupt, including paused ones. */
   static async countActive(): Promise<number> {
     return await PipelineModel.query().whereIn('status', ['running', 'paused']).resultSize();

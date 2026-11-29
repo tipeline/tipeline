@@ -218,8 +218,12 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
     if (!client) return;
     try {
       const result = message.payload.returnContent
-        ? await Core.taskExportContent(message.payload.identifier)
-        : await Core.taskExport(message.payload.identifier, message.payload.targetPath);
+        ? await Core.taskExportContent(message.payload.identifier, !!message.payload.includeSecrets)
+        : await Core.taskExport(
+        message.payload.identifier,
+        message.payload.targetPath,
+        ...((message.payload.includeSecrets ? [true] : []) as [boolean?])
+      );
       transport.emit(client, 'onTaskExport', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onTaskExport', IPCMessage.failure(error.message, message.correlationId));
@@ -231,8 +235,11 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
     try {
       const targetPath = typeof message.payload === 'string' ? message.payload : message.payload?.targetPath;
       const result = message.payload?.returnContent
-        ? await Core.taskExportAllContent()
-        : await Core.taskExportAll(targetPath);
+        ? await Core.taskExportAllContent(!!message.payload.includeSecrets)
+        : await Core.taskExportAll(
+        targetPath,
+        ...((message.payload?.includeSecrets ? [true] : []) as [boolean?])
+      );
       transport.emit(client, 'onTaskExportAll', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onTaskExportAll', IPCMessage.failure(error.message, message.correlationId));

@@ -12,7 +12,7 @@
 | Schedules (on or off) | Remote connections |
 | Global variables | Settings |
 
-Secret global variables' values are left out unless you tick **Include secret values**. When you include them, they're written to the zip **in plain text**, so keep that file somewhere safe. Workflows never hold secret values (they're global secrets), so there's nothing secret in them to leave out. A backup made before that rule, whose workflows still had secret values written in, is restored with those values moved to global secrets.
+Secret variables are left out unless you tick **Include secret values**. When you include them, they're written to the zip **in plain text**, so keep that file somewhere safe.
 
 ## Creating a backup
 

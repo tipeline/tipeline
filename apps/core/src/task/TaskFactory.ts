@@ -17,8 +17,6 @@ export class TaskFactory {
     const absolutePath = path.resolve(taskPath);
     TaskFactory.loadEnvFiles(path.dirname(absolutePath));
     const parsedTask: any = Parser.importFromFile(absolutePath);
-    // The file is a definition: checked before the run's own values go in.
-    TaskValidator.assertNoWrittenInSecrets(parsedTask);
     if (
       Object.keys(variableOverrides).length > 0 &&
       Array.isArray(parsedTask?.pipeline?.variables)
@@ -48,7 +46,6 @@ export class TaskFactory {
     TaskFactory.loadEnvFiles();
     const parsedTask: any = Parser.importFromString(content);
     assertNoLocalFiles(parsedTask);
-    TaskValidator.assertNoWrittenInSecrets(parsedTask);
     for (const variable of parsedTask?.pipeline?.variables ?? []) {
       if (Object.prototype.hasOwnProperty.call(variableOverrides, variable.name)) {
         variable.value = coerceVariableValue(variableOverrides[variable.name], variable.type, variable.name);
@@ -74,8 +71,7 @@ export class TaskFactory {
   }
 
   private static async createTask(parsedTask: any, identifier: string, correlationId: string) {
-    // The run's values are in by now, a secret one among them: checked as run inputs.
-    const validatedTask = TaskValidator.validateFormat(parsedTask, { runInputs: true });
+    const validatedTask = TaskValidator.validateFormat(parsedTask);
 
     const { variables, actions } = validatedTask.pipeline;
 
