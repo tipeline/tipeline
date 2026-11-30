@@ -11,6 +11,7 @@ import { installAppUpdate, pendingUpdateVersion, startAppUpdater } from './utils
 import { checkCoreVersion, getAutoStart, launchIfNeeded, restartCore, setAutoStart } from './utils/CoreLauncher';
 import { SEND } from './utils/ipc-channels';
 import { initDetachedWindows, openDetachedWindow } from './DetachedWindows';
+import { showDock, trackDockWindow } from './Dock';
 import { checkOpenFile, checkOpenUrl, readableAppFile, resolveAppPath, type OpenFileMode } from './utils/appOpen';
 import { isAppTrusted, recordPickedFile, setAppTrusted, wasPicked } from './appFileTrust';
 import { mediaResponse, playableMediaFile } from './utils/appMedia';
@@ -159,6 +160,8 @@ async function createWindow() {
     },
   });
 
+  trackDockWindow(win);
+
   const messageManager = new MessageManager(win as BrowserWindow);
   messageManager.init().catch((err) => console.error('[MessageManager] init error:', err));
 
@@ -180,7 +183,6 @@ async function createWindow() {
     if (isQuitting() || !keepRunning()) return;
     event.preventDefault();
     win?.hide();
-    if (process.platform === 'darwin') app.dock?.hide();
     noteWindowHidden();
   });
   win.on('closed', () => {
@@ -222,7 +224,7 @@ function showMainWindow(navigateTo?: string) {
   } else if (navigateTo) {
     win.webContents.send('app:navigate', navigateTo);
   }
-  if (process.platform === 'darwin') void app.dock?.show();
+  showDock();
   if (win!.isMinimized()) win!.restore();
   win!.show();
   win!.focus();

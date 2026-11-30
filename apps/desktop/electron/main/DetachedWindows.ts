@@ -1,5 +1,6 @@
 import { BrowserWindow } from 'electron';
 import path from 'node:path';
+import { trackDockWindow } from './Dock';
 
 // Extra windows that show one page on its own (no sidebar): an app in run-only mode or
 // a run's live detail. Only these pages can open in a window — editors and settings stay in the main window, where a single copy of each
@@ -56,6 +57,7 @@ export function openDetachedWindow(pagePath: unknown, title: unknown): void {
     webPreferences: { preload: options.preload },
   });
   windows.set(pagePath, win);
+  trackDockWindow(win);
   win.on('closed', () => windows.delete(pagePath));
 
   if (options.devServerUrl) {
