@@ -47,7 +47,13 @@
     "gatekeeperAssess": false,
     "entitlements": "build/entitlements.mac.plist",
     "entitlementsInherit": "build/entitlements.mac.plist",
-    "notarize": false
+    // Uses APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID from the environment.
+    "notarize": true,
+    "extendInfo": {
+      // Without this text macOS silently refuses the automation entitlement's prompt
+      // (e.g. a workflow script that runs osascript).
+      "NSAppleEventsUsageDescription": "Tipeline workflows can control other apps when a workflow asks to."
+    }
   },
   "win": {
     "target": [
