@@ -128,8 +128,8 @@ Reading the file installs nothing. The drawer has its own **Install** button.
 - **Apps** install the workflows they use from the same hub too (or reuse them if they're
   already installed).
 - **Plugins** are downloaded into `~/.tipeline/plugins`, and Tipeline runs `npm install` in
-  their folder. That runs code from the hub, so Tipeline asks first: only continue if you
-  trust the hub. A new plugin starts **turned off** — turn it on in **Plugins**.
+  their folder when they list packages (see [Packages](/hub/plugins#packages)). That runs code
+  from the hub, so Tipeline asks first: only continue if you trust the hub. A new plugin starts **turned off** — turn it on in **Plugins**.
 
 ```bash
 tipeline hub catalog <hubId>

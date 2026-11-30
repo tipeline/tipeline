@@ -362,6 +362,11 @@ describe('plugin updates', () => {
   });
 
   it('leave the plugin alone when npm install fails', async () => {
+    vi.mocked(decompress).mockImplementation(async (_src: any, dest: any) => {
+      fs.writeFileSync(path.join(dest, 'index.mjs'), 'new code');
+      fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ dependencies: { dayjs: '^1.0.0' } }));
+      return [] as any;
+    });
     vi.mocked(spawn).mockImplementation(() => {
       const child = new EventEmitter() as any;
       child.kill = vi.fn();

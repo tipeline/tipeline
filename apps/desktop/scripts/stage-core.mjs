@@ -174,4 +174,35 @@ execFileSync(ELECTRON_PATH, ['-e', "new (require('./lib'))(':memory:').close()"]
 });
 console.log(`[stage-core] better-sqlite3 loads in Electron ${ELECTRON_VERSION} (${process.arch})`);
 
+// npm, for hub plugins that list packages: Core runs it on Electron's Node (see
+// apps/core/src/hub/pluginDependencies.ts), so installing them doesn't need Node.js on the
+// user's computer. Fetched as the registry tarball rather than added to Core's dependencies,
+// which would put an `npm` in the repo's node_modules/.bin and shadow the system one in every
+// `npm run` script. Pinned so every build ships the same npm.
+const BUNDLED_NPM_VERSION = '11.16.0';
+const NPM_DIR = path.join(OUT_DIR, 'npm');
+const packDir = fs.mkdtempSync(path.join(OUT_DIR, '.npm-pack-'));
+const tarball = execFileSync(
+  'npm',
+  ['pack', `npm@${BUNDLED_NPM_VERSION}`, '--pack-destination', packDir, '--silent'],
+  { encoding: 'utf-8', shell: process.platform === 'win32' }
+)
+  .trim()
+  .split('\n')
+  .pop();
+fs.mkdirSync(NPM_DIR, { recursive: true });
+execFileSync('tar', ['-xzf', path.join(packDir, tarball), '-C', NPM_DIR, '--strip-components=1']);
+fs.rmSync(packDir, { recursive: true, force: true });
+
+// Same reasoning as the better-sqlite3 check: a broken copy would only show up as a plugin
+// install failing on the user's machine.
+const bundledNpmVersion = execFileSync(ELECTRON_PATH, [path.join(NPM_DIR, 'bin', 'npm-cli.js'), '--version'], {
+  encoding: 'utf-8',
+  env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+}).trim();
+if (bundledNpmVersion !== BUNDLED_NPM_VERSION) {
+  throw new Error(`[stage-core] bundled npm reports ${bundledNpmVersion}, expected ${BUNDLED_NPM_VERSION}`);
+}
+console.log(`[stage-core] npm ${bundledNpmVersion} runs in Electron ${ELECTRON_VERSION}`);
+
 console.log(`[stage-core] wrote ${OUT_DIR} (${copied} dependency directories)`);

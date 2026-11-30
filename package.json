@@ -16,6 +16,7 @@
     "test": "npm test --workspaces --if-present && node --test \"scripts/*.test.mjs\"",
     "version:set": "node scripts/set-version.mjs",
     "publish:npm": "node scripts/publish-npm.mjs",
+    "release:npm": "node scripts/release-npm.mjs",
     "test-desktop": "npm run build --workspace=packages/types --workspace=packages/utils --workspace=packages/i18n --workspace=packages/agent --workspace=packages/schemas --workspace=apps/core --workspace=apps/cli && tipeline stop --force && npm run dev --workspace=apps/desktop"
   },
   "overrides": {

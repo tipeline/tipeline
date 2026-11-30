@@ -37,6 +37,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       continue;
     }
     console.log(`${dryRun ? 'Would publish' : 'Publishing'} ${name}@${version}`);
-    execFileSync('npm', ['publish', '-w', workspace, ...(dryRun ? ['--dry-run'] : [])], { cwd: root, stdio: 'inherit' });
+    try {
+      execFileSync('npm', ['publish', '-w', workspace, ...(dryRun ? ['--dry-run'] : [])], { cwd: root, stdio: 'inherit' });
+    } catch (error) {
+      // With 2FA, npm publishes once the browser approves, then retries the upload and gets
+      // "cannot publish over 0.1.1". The version is out, so carry on to the next package.
+      if (dryRun || !alreadyPublished(name, version)) throw error;
+      console.log(`${name}@${version} is on npm despite the error above, continuing.`);
+    }
   }
 }

@@ -14,6 +14,8 @@ Everything ships on one version: Desktop 0.4.0 contains Core 0.4.0, and CLI 0.4.
 
 Use a regular merge for `dev` into `main`, not a squash, or the two branches stop sharing history and the next merge conflicts.
 
+For an npm-only release, `npm run release:npm -- 0.4.0` (from a clean `dev`) does steps 1, 2, the by-hand build and publish, and 5 in one go, stopping at the first step that fails.
+
 A publish that fails halfway can be rerun: versions already on npm are skipped.
 
 ## Fix a released version
