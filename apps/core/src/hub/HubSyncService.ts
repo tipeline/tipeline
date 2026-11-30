@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { spawn } from 'child_process';
 import decompress from 'decompress';
 import semver from 'semver';
 import { Parser } from '@utils/Parser';
@@ -13,6 +12,7 @@ import { PluginService } from '@database/services/PluginService';
 import { PluginLoader, PLUGINS_DIR, PLUGIN_STAGING_DIR } from '@/plugin/PluginLoader';
 import { HubProviderFactory } from '@/hub/HubProviderFactory';
 import { removeHubDownload } from '@/hub/RemoteHubProvider';
+import { installPluginDependencies } from '@/hub/pluginDependencies';
 import { AssetService, type AssetKind } from '@/asset/AssetService';
 import type { Hub } from '@database/models/Hub';
 import type { HubCatalogItem, HubCatalogItemType, HubProvider } from '@/hub/HubProvider';
@@ -40,8 +40,6 @@ async function getHubAndItem(hubId: string, itemIdentifier: string, type: HubCat
   return { hub, provider, item };
 }
 
-const NPM_INSTALL_TIMEOUT_MS = 90_000;
-
 function packageJsonVersion(dir: string): string | undefined {
   try {
     return JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
@@ -65,40 +63,6 @@ function attentionFor(state: HubUpdateState, version: string): HubAttention | nu
   if (state === 'older') return { kind: 'older_listed', toVersion: version };
   if (state === 'available') return { kind: 'update_available', toVersion: version };
   return null;
-}
-
-async function runNpmInstall(cwd: string): Promise<void> {
-  console.log(`[HubSyncService] Running npm install in ${cwd}...`);
-  await new Promise<void>((resolve, reject) => {
-    // --no-audit/--no-fund/--prefer-offline: this install only needs the
-    // packages themselves — the extra registry round-trips those flags skip
-    // are what turn an otherwise-instant zero-dependency install into
-    // something slow enough to trip a client-side timeout.
-    const child = spawn(
-      'npm',
-      ['install', '--omit=dev', '--no-audit', '--no-fund', '--prefer-offline'],
-      { cwd, stdio: 'ignore' }
-    );
-
-    const timeout = setTimeout(() => {
-      child.kill('SIGKILL');
-      reject(new Error(`npm install timed out after ${NPM_INSTALL_TIMEOUT_MS / 1000}s in ${cwd}`));
-    }, NPM_INSTALL_TIMEOUT_MS);
-
-    child.on('error', (err) => {
-      clearTimeout(timeout);
-      reject(err);
-    });
-    child.on('exit', (code) => {
-      clearTimeout(timeout);
-      if (code === 0) {
-        console.log(`[HubSyncService] npm install finished in ${cwd}`);
-        resolve();
-      } else {
-        reject(new Error(`npm install exited with code ${code} in ${cwd}`));
-      }
-    });
-  });
 }
 
 interface HubUpdateOptions {
@@ -346,7 +310,7 @@ export class HubSyncService {
       }
       // Refuse from package.json when it can: nothing from the package has run yet.
       checkVersion?.(packageJsonVersion(stagedDir));
-      await runNpmInstall(stagedDir);
+      await installPluginDependencies(stagedDir);
 
       const staged = await PluginLoader.inspect(stagedDir);
       if (!staged) {

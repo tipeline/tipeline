@@ -145,6 +145,20 @@ machine to another):
 After editing `index.mjs`, restart Core (`tipeline stop`, then `tipeline start`) to load the
 new code: Node keeps the first version of a module it imported.
 
+### Packages
+
+Most plugins need nothing beyond Node's built-in modules (`fetch`, `crypto`, `fs`, …), and
+then they need no `package.json` dependencies at all. When yours uses npm packages, list them
+under `dependencies` in its `package.json`. Installing it from a hub runs `npm install` in its
+folder; a plugin with no dependencies skips that step.
+
+The Desktop app brings its own npm, so this works on computers without Node.js. That npm
+installs packages written in JavaScript. It doesn't run install scripts, so packages that
+compile code when installed (such as `better-sqlite3` or `canvas`) or download extra files in
+a `postinstall` step won't work in a plugin installed from the Desktop app. A Core started with
+`tipeline start` uses the npm from your own Node.js installation instead, with install scripts
+on.
+
 ### Publishing
 
 Zip the folder (with `index.mjs` at the root of the zip) and add it to a hub's `hub.json`
