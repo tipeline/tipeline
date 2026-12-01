@@ -85,8 +85,14 @@ See [Shipping workflows with an app](/apps#shipping-workflows-with-an-app).
 
 `file` points to a **zip** of the plugin folder: `index.mjs` (or `index.js`) at its root,
 and a `package.json` if it has dependencies. Tipeline extracts it to
-`~/.tipeline/plugins/<identifier>` and, when it lists dependencies, runs `npm install` there.
+`~/.tipeline/plugins/hubs/<hub id>/<identifier>` and, when it lists dependencies, runs
+`npm install` there. Each hub gets its own folder, so two hubs can use the same identifier.
 See [Writing a plugin](/hub/plugins#writing-a-plugin) and [Packages](/hub/plugins#packages).
+
+The plugin's `group` is the first part of its action names (`greeting.say`), so only one
+installed plugin can have a given group. If another plugin already has it, the install is
+refused and names that plugin. Add `group` to the catalog item to have Tipeline refuse before
+downloading anything; the group the code exports is checked either way.
 
 ### Checksums
 

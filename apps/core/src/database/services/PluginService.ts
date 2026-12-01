@@ -111,6 +111,20 @@ export class PluginService {
     return await PluginModel.query().delete().where({ identifier });
   }
 
+  /** Points the row of the plugin at `fromPath` to the folder it was moved to. */
+  static async movePath(fromPath: string, toPath: string) {
+    return await PluginModel.query().patch({ path: toPath }).where({ path: fromPath });
+  }
+
+  static async getHubLink(pluginId: number) {
+    return await PluginHubLink.query().findOne({ plugin_id: pluginId });
+  }
+
+  /** The plugin's code no longer comes from its hub: it's treated as added by hand. */
+  static async unlinkHub(pluginId: number) {
+    return await PluginHubLink.query().delete().where({ plugin_id: pluginId });
+  }
+
   static async getByHubRef(hubId: string, hubPluginIdentifier: string) {
     const knex = PluginModel.knex();
     return await knex('plugin')
@@ -135,6 +149,9 @@ export class PluginService {
     const plugin = await PluginModel.query().findOne({ group });
     if (!plugin) return null;
 
+    // A plugin has one source. The row can carry an old link when this install took over
+    // the group of a plugin whose folder is gone; the code is now this hub's, so is the link.
+    await PluginHubLink.query().delete().where({ plugin_id: plugin.id });
     await PluginHubLink.query().insert({
       plugin_id: plugin.id,
       hub_id: data.hub_id,

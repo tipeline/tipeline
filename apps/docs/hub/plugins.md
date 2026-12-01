@@ -12,7 +12,10 @@ ones: in the builder, in workflow files, in apps and with the assistant.
   (Drupal, Drush, Gmail, Google Drive, Google Docs, …).
 - **By hand:** put the plugin's folder in `~/.tipeline/plugins/` (for example
   `~/.tipeline/plugins/drupal/index.mjs`), then open **Plugins**. If it has a `package.json`
-  with dependencies, run `npm install` in its folder first.
+  with dependencies, run `npm install` in its folder first. Don't use `hubs` or `.staging`
+  as the folder name: Tipeline keeps hub plugins and updates in progress there. If you
+  delete a hub plugin's folder and add your own copy with the same group, your copy keeps
+  the plugin's on/off setting but counts as added by hand: hub updates never replace it.
 
 A new plugin is listed **turned off**, because its code runs inside Core with full access to
 your computer. Read it, or trust where it came from, then turn it on with its switch. Its
