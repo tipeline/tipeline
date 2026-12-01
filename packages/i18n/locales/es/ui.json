@@ -2214,6 +2214,7 @@
     "databaseNewer": "Una versión más reciente actualizó tus datos de Tipeline. Actualiza esta aplicación para abrirlos.",
     "updateReady": "Tipeline {version} está listo para instalarse.",
     "updateInstall": "Reiniciar para actualizar",
+    "updateInstalling": "Instalando la actualización. Tipeline se abrirá de nuevo en un momento.",
     "updateCoreBusy": "Tipeline no pudo detener el motor core para actualizarse. Intenta de nuevo en un momento.",
     "loadingSettings": "Cargando configuración",
     "coreDown": "El motor core no pudo iniciarse. Por favor verifica tu instalación e intenta de nuevo.",

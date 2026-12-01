@@ -1,0 +1,230 @@
+version: 1.0.0
+name: 'Roastery: Morning Briefing'
+description: |
+  Sums up the last few days of sales and the coffees running low, prints it as a one-page PDF in `~/Tipeline/output/roastery/reports/` (`briefing-YYYY-MM-DD.pdf`) and tells the team. When stock is low it sends a separate warning so the roaster knows what to roast first.
+
+  **Inputs**
+
+  - `days` — how many days to cover, counting today (default 7)
+
+  **Outputs**
+
+  - `summary` — `{ from, to, orders, revenue, kg, topBean, byChannel, lowStock }`
+  - `path` — the PDF file
+author: Jose Daniel Estrada
+tags: [roastery, sales, inventory, report, pdf]
+
+pipeline:
+  variables:
+    - { type: number, name: days, value: 7, visibility: public, description: 'How many days to cover, counting today.' }
+    - { type: object, name: summary, value: {}, visibility: public, output: true, description: The briefing's numbers. }
+    - { type: string, name: path, value: '', visibility: public, output: true, description: The PDF file. }
+    - { type: dbConnection, name: db }
+    - { type: array, name: orders, value: [] }
+    - { type: array, name: low, value: [] }
+    - { type: object, name: brief, value: {} }
+    - { type: browser, name: browser }
+
+  actions:
+    - group: database
+      identifier: Y3668mZbN1uUDxwkSu6Fq
+      name: connect
+      params:
+        configuration:
+          client: better-sqlite3
+          connection: { filename: '{{ _env.HOME }}/Tipeline/output/roastery/roastery.db' }
+          useNullAsDefault: true
+      destination: db
+
+    - group: database
+      identifier: n_Tnl-XWHCy_DVIGJoT0W
+      name: query
+      params:
+        connection: '{= db =}'
+        sql: |
+          -- Orders from the last few days
+          SELECT o.customer, o.channel, o.kg, o.total, b.name AS bean, substr(o.created_at, 1, 10) AS day
+          FROM orders o JOIN bean b ON b.id = o.bean_id
+          WHERE o.status != 'cancelled' AND substr(o.created_at, 1, 10) > date('now', '-' || ? || ' days')
+          ORDER BY o.created_at
+        bindings: ['{= days =}']
+      destination: orders
+
+    - group: database
+      identifier: Mko6oGicQFfYxNzDRLVJT
+      name: query
+      params:
+        connection: '{= db =}'
+        sql: |
+          -- Coffees running low
+          SELECT name, stock_kg FROM bean WHERE stock_kg < ? ORDER BY stock_kg
+        bindings: ['{= _global.roasteryLowStockKg =}']
+      destination: low
+
+    - group: database
+      identifier: YNJD_Qqe6txqnhTDNxni4
+      name: close
+      params:
+        connection: '{= db =}'
+
+    - group: script
+      identifier: OVCGtXnOvwcIyUJw2hchg
+      name: runScript
+      params:
+        context:
+          orders: '{= orders =}'
+          low: '{= low =}'
+          days: '{= days =}'
+          shop: '{{ _global.roasteryShopName }}'
+          folder: '{{ _env.HOME }}/Tipeline/output/roastery/reports'
+        code: |
+          // Add up the sales and lay out the briefing page
+          const round = (n) => Math.round(n * 100) / 100;
+          const money = (n) => '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          const dayOf = (offset) => new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
+          const to = dayOf(0);
+          const from = dayOf(Number(days) - 1);
+
+          const revenue = round(orders.reduce((a, o) => a + o.total, 0));
+          const kg = round(orders.reduce((a, o) => a + o.kg, 0));
+          const tally = (key, value) =>
+            orders.reduce((m, o) => ((m[o[key]] = round((m[o[key]] || 0) + o[value])), m), {});
+          const byBean = Object.entries(tally('bean', 'kg')).sort((a, b) => b[1] - a[1]);
+          const byChannel = tally('channel', 'total');
+          const byDay = tally('day', 'total');
+          const dayList = Array.from({ length: Number(days) }, (_, i) => dayOf(Number(days) - 1 - i));
+          const peak = Math.max(1, ...dayList.map((d) => byDay[d] || 0));
+          const topBean = byBean.length ? byBean[0][0] : '—';
+
+          const bars = dayList
+            .map((d) => {
+              const v = byDay[d] || 0;
+              const label = new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short' });
+              return `<div class="bar"><div class="fill" style="height:${Math.round((v / peak) * 100)}%"></div><span>${label}</span><b>${money(v)}</b></div>`;
+            })
+            .join('');
+          const rows = (pairs, fmt) => pairs.map(([k, v]) => `<tr><td>${k}</td><td class="num">${fmt(v)}</td></tr>`).join('');
+          const lowBlock = low.length
+            ? `<div class="warn"><h2>Roast next</h2><ul>${low.map((b) => `<li><b>${b.name}</b> — ${b.stock_kg} kg left</li>`).join('')}</ul></div>`
+            : `<div class="ok">Stock is fine: nothing is under the low-stock line.</div>`;
+
+          const html = `<!DOCTYPE html><html><head><style>
+            body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1c1917; margin: 0; }
+            .band { background: #b45309; color: #fff; padding: 22px 26px; border-radius: 10px; }
+            .band h1 { margin: 0; font-size: 26px; } .band p { margin: 4px 0 0; opacity: .85; }
+            .kpis { display: flex; gap: 12px; margin: 20px 0; }
+            .kpi { flex: 1; border: 1px solid #e7e5e4; border-radius: 10px; padding: 14px 16px; }
+            .kpi small { color: #78716c; text-transform: uppercase; letter-spacing: .05em; font-size: 10px; }
+            .kpi div { font-size: 22px; font-weight: 700; margin-top: 4px; }
+            h2 { font-size: 15px; margin: 22px 0 10px; }
+            .chart { display: flex; gap: 10px; align-items: flex-end; height: 150px; border-bottom: 1px solid #e7e5e4; padding-bottom: 34px; }
+            .bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+            .fill { background: #d97706; border-radius: 5px 5px 0 0; min-height: 2px; }
+            .bar span { position: absolute; bottom: -18px; width: 100%; text-align: center; font-size: 10px; color: #78716c; }
+            .bar b { position: absolute; bottom: -32px; width: 100%; text-align: center; font-size: 9px; font-weight: 500; color: #a8a29e; }
+            .cols { display: flex; gap: 24px; } .cols > div { flex: 1; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            td { padding: 7px 4px; border-bottom: 1px solid #f5f5f4; } td.num { text-align: right; }
+            .warn { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 4px 18px 10px; margin-top: 22px; font-size: 13px; }
+            .ok { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 18px; margin-top: 22px; font-size: 13px; }
+          </style></head><body>
+            <div class="band"><h1>${shop} — morning briefing</h1><p>${from} to ${to}</p></div>
+            <div class="kpis">
+              <div class="kpi"><small>Revenue</small><div>${money(revenue)}</div></div>
+              <div class="kpi"><small>Orders</small><div>${orders.length}</div></div>
+              <div class="kpi"><small>Coffee sold</small><div>${kg} kg</div></div>
+              <div class="kpi"><small>Best seller</small><div style="font-size:16px">${topBean}</div></div>
+            </div>
+            <h2>Revenue by day</h2>
+            <div class="chart">${bars}</div>
+            <div class="cols">
+              <div><h2>By channel</h2><table>${rows(Object.entries(byChannel).sort((a, b) => b[1] - a[1]), money)}</table></div>
+              <div><h2>Top coffees</h2><table>${rows(byBean.slice(0, 5), (v) => v + ' kg')}</table></div>
+            </div>
+            ${lowBlock}
+          </body></html>`;
+
+          return {
+            html,
+            path: `${folder}/briefing-${to}.pdf`,
+            summary: { from, to, orders: orders.length, revenue, kg, topBean, byChannel, lowStock: low.map((b) => b.name) },
+            line: `Morning briefing ready: ${orders.length} orders, ${money(revenue)} since ${from}`,
+            restock: low.map((b) => `${b.name} (${b.stock_kg} kg)`).join(', '),
+          };
+      destination: brief
+
+    - group: browser
+      identifier: BaQ-UCT16YgQySx4Ovw-m
+      name: launch
+      params:
+        headless: true
+        timeout: 30000
+      destination: browser
+
+    - group: browser
+      identifier: vHO7jVFz-fN5hpiaDacyv
+      name: setContent
+      params:
+        browser: '{= browser =}'
+        content: '{{ brief.html }}'
+
+    - group: browser
+      identifier: zJTgaPnR7HpwKq4SI2LcB
+      name: generatePDF
+      params:
+        browser: '{= browser =}'
+        options:
+          path: '{{ brief.path }}'
+          format: A4
+          printBackground: true
+          margin: { top: '1.4cm', right: '1.4cm', bottom: '1.4cm', left: '1.4cm' }
+
+    - group: browser
+      identifier: qR7rGtYgD8IC9YyRI5jTU
+      name: close
+      params:
+        browser: '{= browser =}'
+
+    - group: variable
+      identifier: FLZ9nwO7TL9CNtRU5BWIk
+      name: set
+      params:
+        name: summary
+        value: '{= brief.summary =}'
+
+    - group: variable
+      identifier: cNJh16c7TU1LHh03Ht9Bq
+      name: set
+      params:
+        name: path
+        value: '{{ brief.path }}'
+
+    - group: flow
+      identifier: TTmwJuwJisrTxt-OvQhHC
+      name: ifConditional
+      params:
+        firstOperand: '{= low =}'
+        compareAs: array
+        operator: notEmpty
+        actions:
+          - group: subtask
+            identifier: e8ItNV2bFLQ0K2D3PiwN_
+            name: exec
+            params:
+              identifier: roastNotifyTeam
+              persist: false
+              props:
+                message: 'Roast next: {{ brief.restock }}'
+                level: warning
+                source: 'Roastery: Morning Briefing'
+
+    - group: subtask
+      identifier: aRFTNLLUolZ6tTO3G_a2d
+      name: exec
+      params:
+        identifier: roastNotifyTeam
+        persist: false
+        props:
+          message: '{{ brief.line }}'
+          level: info
+          source: 'Roastery: Morning Briefing'

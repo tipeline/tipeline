@@ -25,11 +25,7 @@ Each row shows:
 
 Click any pipeline to open the full detail view:
 
-<div class="screenshot-placeholder" style="height: 380px;">
-  <span class="placeholder-icon">🔍</span>
-  <span class="placeholder-label">Pipeline Detail</span>
-  <span>Action timeline with status indicators, expandable result panels, and variable state at end of run</span>
-</div>
+<Shot name="live-run" alt="A run's detail page while it runs: finished steps checked, the browser step running, later steps waiting, and the variables beside them" />
 
 The detail view has three sections:
 
@@ -99,6 +95,8 @@ When a workflow is actively running, the pipeline detail view switches to **live
 ## Debug Mode
 
 Open a workflow in the builder and press **Test Run** to run it in the debugger. The debugger shows the workflow's steps as a list, its variables on the right, and the selected step at the bottom.
+
+<Shot name="debugger" alt="The debugger after a finished run: every step checked with its result and timing, a sub-workflow's steps nested under it, the variables on the right and the selected step at the bottom" />
 
 **Moving through the run**
 
