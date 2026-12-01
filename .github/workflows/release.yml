@@ -64,16 +64,26 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm -w apps/desktop run build -- --publish never
+      # electron-builder skips signing quietly when the certificate is missing.
+      - name: Check the signing secrets are set
         env:
-          # Unsigned for now. Once there's an Apple Developer ID, delete this line, set
-          # "notarize": true in electron-builder.json5, and uncomment the rest.
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          # CSC_LINK: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
-          # CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
-          # APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_PATH }}
-          # APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          # APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          HAS_CERT: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 != '' && secrets.MAC_CERTIFICATE_PASSWORD != '' }}
+          HAS_NOTARY: ${{ secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          if [ "$HAS_CERT" != "true" ] || [ "$HAS_NOTARY" != "true" ]; then
+            echo "::error::Add the Mac signing and notarization secrets listed in RELEASING.md."
+            exit 1
+          fi
+      - run: npm -w apps/desktop run build -- --publish never
+        # Signed with the Developer ID certificate and notarized ("notarize": true in
+        # electron-builder.json5). Without these secrets the build fails rather than ship an
+        # unsigned app, which couldn't auto-update. See RELEASING.md.
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       - uses: actions/upload-artifact@v4
         with:
           name: mac-${{ matrix.arch }}

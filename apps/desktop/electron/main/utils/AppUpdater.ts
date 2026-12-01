@@ -3,9 +3,9 @@ import type { AppUpdater } from 'electron-updater';
 import { stopCoreForUpdate } from './CoreLauncher';
 import { markQuitting } from '../quitState';
 
-// Off until releases are signed and notarized: macOS refuses to apply an update to an unsigned
-// app. Turning this on is the only change needed, see RELEASING.md.
-const AUTO_UPDATE_ENABLED = false;
+// Releases are signed and notarized from 0.1.2 on; macOS refuses to apply an update to an
+// unsigned app, so people on an earlier build reinstall by hand once. See RELEASING.md.
+const AUTO_UPDATE_ENABLED = true;
 
 const FIRST_CHECK_DELAY_MS = 30_000;
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;

@@ -8,6 +8,9 @@ Tipeline is available as a **Desktop app** for building visually, and a **CLI** 
 
 The Desktop app is the easiest way to get started. It includes the Core engine.
 
+Core runs on its own, in the background: it keeps running after you quit the Desktop app,
+so schedules still run. See [Core keeps running after you quit](/desktop/overview#core-keeps-running-after-you-quit).
+
 ### Download
 
 Installers are coming soon. Until then, build the Desktop app from source with the
