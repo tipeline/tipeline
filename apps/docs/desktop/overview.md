@@ -90,7 +90,7 @@ or the **notification area** (Windows, Linux), so notifications keep coming and 
 runs keep being watched. The first time, a notification says so. To really quit, use
 **Quit Tipeline** from the icon's menu (right-click on macOS and Windows) or ⌘Q while the
 window is open. To make closing the window quit Tipeline instead, turn off **Keep running
-in the menu bar / tray** in **Settings → About**. Core keeps running either way.
+in the menu bar / tray** in **Settings → About**. [Core keeps running](#core-keeps-running-after-you-quit) either way.
 
 The icon shows how many things need you: a number next to it on macOS, a red dot on
 Windows and Linux. Click it to open a small window with:
@@ -113,6 +113,27 @@ both. Press Esc or click elsewhere to close it.
 On Linux many desktops don't report clicks on tray icons, so the icon opens a menu with
 the same items instead. GNOME needs the AppIndicator extension (Ubuntu has it already) to
 show tray icons at all.
+
+### Core keeps running after you quit
+
+The Desktop app is only a window onto [Core](/internals/overview), the engine that runs
+your workflows. Core is a separate program, so quitting Tipeline completely — **Quit
+Tipeline**, ⌘Q, or closing the window with **Keep running in the menu bar / tray** off —
+closes the app but **doesn't stop Core**. Scheduled runs still start, runs in progress
+finish, and the [CLI](/cli/commands), AI tools over MCP and other programs can
+still reach it. The next time you open Tipeline, it connects to the Core that's already
+running.
+
+On top of that, **Keep running in the background** in **Settings → About** (on by default)
+starts Core when you log in and, on macOS and Linux, again if it crashes, so schedules run
+even if you never open the app.
+
+To stop Core:
+
+- run `tipeline stop` if you have the [CLI](/cli/commands#tipeline-stop) (it lets a run in
+  progress finish first), or
+- turn off **Keep running in the background** and log out or restart your computer. Turning
+  it off doesn't stop a Core that's already running; it only keeps Core from starting again.
 
 ### Search
 
