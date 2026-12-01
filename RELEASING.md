@@ -7,8 +7,8 @@ Everything ships on one version: Desktop 0.4.0 contains Core 0.4.0, and CLI 0.4.
 1. Merge `dev` into `main`, and work from `main`.
 2. Set the version: `npm run version:set -- 0.4.0`, then commit it, tag it `v0.4.0`, and push both. The workflow refuses a commit that isn't tagged with its own version.
 3. Publish it, one of two ways:
-   - **GitHub Actions:** run the **Release** workflow from the Actions tab. It tests, builds both Mac installers and creates a draft release. Tick **Also publish the packages to npm** if this release includes them.
-   - **By hand:** `npm run build`, then `npm run publish:npm` (add `-- --dry-run` to see what would go out), then `npm -w apps/desktop run build` on each kind of Mac. Installers land in `apps/desktop/release/<version>/`.
+   - **GitHub Actions:** run the **Release** workflow from the Actions tab. It tests, builds the Apple Silicon and Intel installers and creates a draft release. Tick **Also publish the packages to npm** if this release includes them. Free, since the repo is public.
+   - **By hand:** `npm run build`, then `npm run publish:npm` (add `-- --dry-run` to see what would go out), then `npm -w apps/desktop run build -- --publish always` on your Mac. That signs, notarizes and uploads the installers to a draft release named `v<version>` (see [Mac signing](#mac-signing)). It only builds for the kind of Mac it runs on: an Apple Silicon Mac makes an Apple Silicon installer. Installers also land in `apps/desktop/release/<version>/`.
 4. Check the draft on GitHub, and publish it.
 5. Merge `main` back into `dev`, so `dev` has the version commit.
 
@@ -26,14 +26,29 @@ A publish that fails halfway can be rerun: versions already on npm are skipped.
 
 The very first npm publish has to be by hand, since trusted publishing can only be set up on packages that exist. After that, add the Release workflow as a trusted publisher on npmjs.com for each package.
 
-## Before users can install it: signing
+## Mac signing
 
-Mac builds are unsigned until there's an Apple Developer ID, so macOS warns people who open them. Then:
+Mac builds are signed with the Developer ID certificate (team `F97738449T`) and notarized by Apple, so macOS opens them without warnings and auto-update can install new versions. An unsigned build can't update itself: anyone on one reinstalls by hand once.
 
-1. Add the certificate and notarization secrets listed in `.github/workflows/release.yml`, and uncomment them there.
-2. Set `"notarize": true` in `apps/desktop/electron-builder.json5`.
-3. Set `AUTO_UPDATE_ENABLED` to `true` in `apps/desktop/electron/main/utils/AppUpdater.ts`.
-4. Ship a signed release, then a second one, and check that the first updates itself. People on an unsigned build have to reinstall by hand once.
+**Building on your Mac** needs:
+
+- The **Developer ID Application** certificate and its private key in the login keychain. Check with `security find-identity -v -p codesigning`. If it's listed but not valid, import Apple's [Developer ID - G2](https://www.apple.com/certificateauthority/) certificate.
+- Notarization credentials: `xcrun notarytool store-credentials tipeline-notary --apple-id <Apple ID> --team-id F97738449T` once, then `export APPLE_KEYCHAIN_PROFILE="tipeline-notary"` in `~/.zshrc`.
+- For `--publish always`: `GH_TOKEN`, a fine-grained GitHub token with **Contents: Read and write** on this repo.
+
+The build log should say `notarization successful`, and `spctl -a -t exec -vv <path>/Tipeline.app` should say `source=Notarized Developer ID`. If it says `skipped macOS notarization`, the terminal didn't have `APPLE_KEYCHAIN_PROFILE`.
+
+**GitHub Actions** needs these repository secrets (Settings → Secrets and variables → Actions); the workflow stops when any is missing:
+
+| Secret | Value |
+|---|---|
+| `MAC_CERTIFICATE_P12_BASE64` | the certificate exported from Keychain Access as `.p12`, then `base64 -i cert.p12` |
+| `MAC_CERTIFICATE_PASSWORD` | the `.p12` password |
+| `APPLE_ID` | the Apple ID of the developer account |
+| `APPLE_APP_SPECIFIC_PASSWORD` | an [app-specific password](https://account.apple.com) for that Apple ID |
+| `APPLE_TEAM_ID` | `F97738449T` |
+
+**Every build you hand to someone needs a new version number,** even a test build. Desktop only replaces a running Core that reports an older version, and it compares just the three numbers, so `0.1.2-test.1` and `0.1.2-test.2` count as the same.
 
 ## Database migrations
 

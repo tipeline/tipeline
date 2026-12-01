@@ -31,9 +31,9 @@ describe('AppUpdater', () => {
     vi.useFakeTimers();
   });
 
-  it('does nothing until it is switched on', async () => {
+  it('does nothing when switched off (dev builds)', async () => {
     const { startAppUpdater, pendingUpdateVersion } = await load();
-    await startAppUpdater(() => null);
+    await startAppUpdater(() => null, false);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(autoUpdater.on).not.toHaveBeenCalled();
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
