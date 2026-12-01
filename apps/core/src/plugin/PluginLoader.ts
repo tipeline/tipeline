@@ -14,24 +14,76 @@ import { PluginSchemaRegistry } from '@/plugin/PluginSchemaRegistry';
 import { PluginReturnsRegistry } from '@/plugin/PluginReturnsRegistry';
 import { PluginCacheableRegistry } from '@/plugin/PluginCacheableRegistry';
 import type { PluginDefinition } from '@/hub/PluginUpdateCheck';
+import { PLUGIN_HUBS_DIR, hubPluginPath, isInHubFolder } from '@/plugin/hubPluginPath';
+
+export { PLUGIN_HUBS_DIR };
 
 export const PLUGINS_DIR = path.join(os.homedir(), '.tipeline', 'plugins');
 /** Where hub packages are built before they replace an installed plugin. Never scanned. */
 export const PLUGIN_STAGING_DIR = '.staging';
+// Plugins installed from a hub live in `hubs/<hub id>/<catalog identifier>` (see
+// hubPluginPath), so two hubs listing the same identifier never share a folder. Plugins
+// added by hand sit directly in PLUGINS_DIR.
+
+/** Every plugin folder: the hand-added ones at the top, then each hub's. */
+function pluginFolders(): string[] {
+  const subdirs = (dir: string) =>
+    fs.existsSync(dir)
+      ? fs
+          .readdirSync(dir, { withFileTypes: true })
+          .filter((e) => e.isDirectory())
+          .map((e) => e.name)
+      : [];
+
+  const folders = subdirs(PLUGINS_DIR)
+    .filter((name) => name !== PLUGIN_STAGING_DIR && name !== PLUGIN_HUBS_DIR)
+    .map((name) => path.join(PLUGINS_DIR, name));
+  const hubsDir = path.join(PLUGINS_DIR, PLUGIN_HUBS_DIR);
+  for (const hubId of subdirs(hubsDir)) {
+    const hubDir = path.join(hubsDir, hubId);
+    folders.push(...subdirs(hubDir).map((name) => path.join(hubDir, name)));
+  }
+  return folders;
+}
 
 export class PluginLoader {
+  /**
+   * Moves plugins installed from a hub by releases before hub folders (directly in
+   * PLUGINS_DIR) into their hub's folder, so the top level holds only plugins added by
+   * hand. Run once by Core as it starts, before the first scan; never by a worker, which
+   * scans in parallel. A plugin that can't be moved stays where it is and still loads.
+   */
+  static async moveHubPluginsIntoHubFolders() {
+    const linked = (await PluginService.getAll()).filter(
+      (p: any) => p.hub_id && p.hub_plugin_identifier && p.path
+    );
+    for (const plugin of linked) {
+      if (isInHubFolder(PLUGINS_DIR, plugin.hub_id, plugin.path)) continue;
+      try {
+        if (!fs.existsSync(plugin.path)) continue;
+        const target = hubPluginPath(PLUGINS_DIR, plugin.hub_id, plugin.hub_plugin_identifier);
+        if (fs.existsSync(target)) {
+          console.warn(`[PluginLoader] Not moving ${plugin.path}: ${target} is already there`);
+          continue;
+        }
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.renameSync(plugin.path, target);
+        await PluginService.movePath(plugin.path, target);
+        console.log(`[PluginLoader] Moved hub plugin "${plugin.group}" to ${target}`);
+      } catch (err: any) {
+        console.warn(`[PluginLoader] Could not move hub plugin "${plugin.group}" from ${plugin.path}: ${err?.message ?? err}`);
+      }
+    }
+  }
+
   static async load() {
     if (!fs.existsSync(PLUGINS_DIR)) {
       fs.mkdirSync(PLUGINS_DIR, { recursive: true });
       return;
     }
 
-    const entries = fs.readdirSync(PLUGINS_DIR, { withFileTypes: true });
-    const dirs = entries.filter((e) => e.isDirectory() && e.name !== PLUGIN_STAGING_DIR);
-
     const active: { path: string; group: string }[] = [];
-    for (const dir of dirs) {
-      const pluginPath = path.join(PLUGINS_DIR, dir.name);
+    for (const pluginPath of pluginFolders()) {
       const group = await this.loadPlugin(pluginPath);
       if (group) active.push({ path: pluginPath, group });
     }
@@ -117,8 +169,19 @@ export class PluginLoader {
       // (b) whether the group is already claimed by a DIFFERENT plugin
       // folder — a plugin-vs-plugin name collision, which must never
       // overwrite that other plugin's registration.
+      // A claim by a folder that no longer exists doesn't count: that plugin
+      // was deleted, and this folder takes the row over (keeping its on/off
+      // state). It keeps the row's hub link only if it's in that hub's own
+      // folder; anywhere else it's other code reusing the name, which a hub
+      // update must never replace, so it becomes a plugin added by hand.
       const record = await PluginService.getByGroup(definition.group);
-      if (record && record.path !== pluginPath) {
+      if (record && record.path !== pluginPath && !fs.existsSync(record.path)) {
+        const link = await PluginService.getHubLink(record.id);
+        if (link && !isInHubFolder(PLUGINS_DIR, link.hub_id, pluginPath)) {
+          await PluginService.unlinkHub(record.id);
+          console.log(`[PluginLoader] "${definition.group}" at ${pluginPath} replaces a hub plugin, now added by hand`);
+        }
+      } else if (record && record.path !== pluginPath) {
         console.warn(
           `[PluginLoader] Plugin group "${definition.group}" at ${pluginPath} conflicts with an already-registered plugin at ${record.path}, skipping`
         );

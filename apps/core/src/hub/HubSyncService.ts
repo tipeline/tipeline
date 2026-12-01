@@ -10,6 +10,7 @@ import { TaskService } from '@database/services/TaskService';
 import { AppService } from '@database/services/AppService';
 import { PluginService } from '@database/services/PluginService';
 import { PluginLoader, PLUGINS_DIR, PLUGIN_STAGING_DIR } from '@/plugin/PluginLoader';
+import { hubPluginPath } from '@/plugin/hubPluginPath';
 import { HubProviderFactory } from '@/hub/HubProviderFactory';
 import { removeHubDownload } from '@/hub/RemoteHubProvider';
 import { installPluginDependencies } from '@/hub/pluginDependencies';
@@ -46,6 +47,34 @@ function packageJsonVersion(dir: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Where a hub's plugin lives: `plugins/hubs/<hub id>/<catalog identifier>`. Both parts end
+ * up in a path, so anything that isn't a plain folder name (`..`, slashes) is refused.
+ */
+function hubPluginDir(hub: Hub, item: HubCatalogItem): string {
+  try {
+    return hubPluginPath(PLUGINS_DIR, hub.id, item.identifier);
+  } catch (err: any) {
+    throw new Error(`${err.message} (hub "${hub.name}")`);
+  }
+}
+
+/**
+ * A plugin's `group` is the first part of its action names (`drupal.createNode`), so only
+ * one installed plugin can have it. Refuses when another plugin, one whose folder still
+ * exists, already has `group`. `ownDir` is the folder being replaced, which may keep it.
+ */
+async function checkGroupFree(hub: Hub, item: HubCatalogItem, group: string, ownDir: string | undefined) {
+  const owner = await PluginService.getByGroup(group);
+  if (!owner || owner.path === ownDir || !fs.existsSync(owner.path)) return;
+  const detail = await PluginService.getByIdentifier(owner.identifier);
+  const where = detail?.hub_name ? `installed from hub "${detail.hub_name}"` : 'added by hand';
+  throw new Error(
+    `Can't install "${item.name ?? item.identifier}" from hub "${hub.name}": its actions are named "${group}.…", ` +
+      `and the plugin "${owner.name ?? group}" (${where}) already uses that name. Remove that plugin first to install this one.`
+  );
 }
 
 function eventItem(type: HubCatalogItemType, record: any): HubEventItem {
@@ -285,16 +314,30 @@ export class HubSyncService {
    * bad download, a failed npm install or a broken package leaves the installed plugin
    * as it was. `checkVersion` and then `checkStaged` run on the staged package and can
    * refuse it by throwing.
+   *
+   * The package always lands in the hub's own folder (see hubPluginDir). `currentDir` is
+   * where the installed copy is now, if there is one. Core moves copies from before hub
+   * folders into their hub's folder as it starts; one it couldn't move moves here. The
+   * plugin row follows the folder explicitly, both ways, so the loader never has to guess
+   * whether a folder is the same plugin.
    */
   private static async applyPluginPackage(
     hub: Hub,
     item: HubCatalogItem,
+    currentDir: string | undefined,
     checkVersion?: (version: string | undefined) => void,
     checkStaged?: (staged: PluginDefinition) => Promise<void>
   ): Promise<string> {
+    const destDir = hubPluginDir(hub, item);
+    const oldDir = currentDir && fs.existsSync(currentDir) ? currentDir : undefined;
+    if (oldDir !== destDir && fs.existsSync(destDir)) {
+      throw new Error(`Can't install plugin "${item.identifier}": the folder ${destDir} is already there`);
+    }
+    // The catalog may say which group the plugin has: refuse before downloading anything.
+    if (item.group) await checkGroupFree(hub, item, item.group, oldDir);
+
     console.log(`[HubSyncService] Installing plugin "${item.identifier}" from hub "${hub.name}"...`);
     const archivePath = await HubProviderFactory.getProvider(hub).fetchFile(hub, item);
-    const destDir = path.join(PLUGINS_DIR, item.identifier);
     const stagedDir = path.join(PLUGINS_DIR, PLUGIN_STAGING_DIR, `${item.identifier}-${Date.now()}`);
     const previousDir = `${stagedDir}-previous`;
 
@@ -317,11 +360,15 @@ export class HubSyncService {
         throw new Error(`Plugin at "${item.identifier}" did not export a valid { group, actions }`);
       }
       checkVersion?.(staged.version);
+      // What the code really exports wins over what the catalog said.
+      await checkGroupFree(hub, item, staged.group, oldDir);
       await checkStaged?.(staged);
 
-      if (fs.existsSync(destDir)) fs.renameSync(destDir, previousDir);
+      if (oldDir) fs.renameSync(oldDir, previousDir);
+      fs.mkdirSync(path.dirname(destDir), { recursive: true });
       fs.renameSync(stagedDir, destDir);
       swapped = true;
+      if (oldDir && oldDir !== destDir) await PluginService.movePath(oldDir, destDir);
 
       const group = await PluginLoader.reloadSingle(destDir);
       if (!group) {
@@ -331,10 +378,11 @@ export class HubSyncService {
       return group;
     } catch (err) {
       if (swapped) fs.rmSync(destDir, { recursive: true, force: true });
-      if (fs.existsSync(previousDir)) {
+      if (oldDir && fs.existsSync(previousDir)) {
         fs.rmSync(destDir, { recursive: true, force: true });
-        fs.renameSync(previousDir, destDir);
-        await PluginLoader.reloadSingle(destDir);
+        fs.renameSync(previousDir, oldDir);
+        if (oldDir !== destDir) await PluginService.movePath(destDir, oldDir);
+        await PluginLoader.reloadSingle(oldDir);
       }
       fs.rmSync(stagedDir, { recursive: true, force: true });
       throw err;
@@ -346,7 +394,8 @@ export class HubSyncService {
     const existing = await PluginService.getByHubRef(hub.id, item.identifier);
     if (existing) throw new Error(`Plugin "${item.identifier}" is already installed from hub "${hub.name}"`);
 
-    const group = await this.applyPluginPackage(hub, item);
+    // A folder already there without a link (a leftover) is reinstalled over.
+    const group = await this.applyPluginPackage(hub, item, hubPluginDir(hub, item));
     const installed = await PluginService.markHubInstalled(group, {
       hub_id: hub.id,
       hub_plugin_identifier: item.identifier,
@@ -382,6 +431,7 @@ export class HubSyncService {
       await this.applyPluginPackage(
         hub,
         item,
+        record.path,
         (version) => checkHubFileVersion(record.name ?? pluginIdentifier, record.version, version, automatic),
         async (staged) => {
           if (acceptBreaking) return;

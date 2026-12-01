@@ -190,7 +190,7 @@ describe('hub updates end to end', () => {
   it('a plugin: a real package updates, a broken one leaves the old one in place', async () => {
     publishPlugin('1.0.0', plugin('1.0.0'));
     const { identifier } = (await HubSyncService.installPlugin(hubId, 'greeting')) as any;
-    const entry = path.join(PLUGINS_DIR, 'greeting', 'index.mjs');
+    const entry = path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting', 'index.mjs');
 
     publishPlugin('1.1.0', plugin('1.1.0'));
     await HubSyncService.checkHub(hubId);
@@ -323,5 +323,153 @@ describe('hub updates end to end', () => {
     // And so the next check has nothing to install again.
     await HubSyncService.checkHub(hubId);
     expect(await kinds()).toEqual([['updated', '1.0.1']]);
+  });
+
+  it('a plugin installed before hub folders moves into its hub’s folder on update and stays listed', async () => {
+    const withAction = (version: string, action: string) =>
+      `export default { group: 'greeting', name: 'Greeting', version: '${version}', actions: { ${action}: class {} } };\n`;
+    publishPlugin('1.0.0', withAction('1.0.0', 'hello'));
+    const { identifier } = await HubSyncService.installPlugin(hubId, 'greeting');
+    await PluginService.setEnabled(identifier, true);
+
+    // Put it where earlier releases installed it, as an upgraded user would have it.
+    const hubFolder = path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting');
+    const legacy = path.join(PLUGINS_DIR, 'greeting');
+    fs.renameSync(hubFolder, legacy);
+    fs.rmSync(path.join(PLUGINS_DIR, 'hubs'), { recursive: true });
+    await knex('plugin').where({ identifier }).update({ path: legacy });
+    await PluginLoader.load();
+    expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ status: 'ok', path: legacy });
+
+    publishPlugin('1.1.0', withAction('1.1.0', 'helloAgain'));
+    await HubSyncService.checkHub(hubId);
+    await PluginLoader.load();
+
+    const after: any = await PluginService.getByIdentifier(identifier);
+    expect(after).toMatchObject({ version: '1.1.0', status: 'ok', path: hubFolder, hub_id: hubId });
+    expect(!!after.enabled).toBe(true);
+    expect(fs.existsSync(legacy)).toBe(false);
+    expect(Object.keys(PluginActionRegistry.greeting)).toEqual(['helloAgain']);
+    expect(await PluginService.getAll()).toHaveLength(1);
+  });
+
+  it('two hubs listing "greeting": another group installs alongside, the same group is refused', async () => {
+    const otherDir = path.join(home, 'hub-2');
+    fs.mkdirSync(otherDir, { recursive: true });
+    const otherHubId = (await HubService.add({ name: 'Other Hub', type: 'local_folder', target: otherDir })).id;
+    const publishOther = (group: string) => {
+      const build = path.join(home, 'plugin-build-2');
+      fs.rmSync(build, { recursive: true, force: true });
+      fs.mkdirSync(build, { recursive: true });
+      fs.writeFileSync(path.join(build, 'index.mjs'), `export default { group: '${group}', name: 'Other ${group}', version: '1.0.0', actions: {} };\n`);
+      fs.writeFileSync(path.join(build, 'package.json'), JSON.stringify({ name: 'greeting', version: '1.0.0', type: 'module' }));
+      execFileSync('tar', ['-czf', path.join(otherDir, 'greeting.tar.gz'), '-C', build, 'index.mjs', 'package.json']);
+      const item = { type: 'plugin', identifier: 'greeting', name: 'Other Greeting', version: '1.0.0', file: 'greeting.tar.gz', checksum: checksumOf(path.join(otherDir, 'greeting.tar.gz')) };
+      fs.writeFileSync(path.join(otherDir, 'hub.json'), JSON.stringify({ items: [item] }));
+    };
+
+    publishPlugin('1.0.0', plugin('1.0.0'));
+    const first = await HubSyncService.installPlugin(hubId, 'greeting');
+
+    publishOther('greeting');
+    await expect(HubSyncService.installPlugin(otherHubId, 'greeting')).rejects.toThrow(
+      /its actions are named "greeting\.…", and the plugin "Greeting" \(installed from hub "Team Hub"\) already uses that name/
+    );
+    expect(fs.existsSync(path.join(PLUGINS_DIR, 'hubs', otherHubId))).toBe(false);
+
+    publishOther('salute');
+    const second: any = await HubSyncService.installPlugin(otherHubId, 'greeting');
+    await PluginLoader.load();
+    const rows: any[] = await PluginService.getAll();
+    expect(rows.map((r) => [r.group, r.status, r.hub_name]).sort()).toEqual([
+      ['greeting', 'ok', 'Team Hub'],
+      ['salute', 'ok', 'Other Hub'],
+    ]);
+    expect(second.identifier).not.toBe(first!.identifier);
+  });
+
+  describe('hub plugins outside their hub folder', () => {
+    const withAction = (version: string, action: string) =>
+      `export default { group: 'greeting', name: 'Greeting', version: '${version}', actions: { ${action}: class {} } };\n`;
+    const legacy = () => path.join(PLUGINS_DIR, 'greeting');
+    const hubFolder = () => path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting');
+
+    // Installed, turned on, then put where 0.1.3 installed it.
+    async function installedByOldRelease() {
+      publishPlugin('1.0.0', withAction('1.0.0', 'hello'));
+      const { identifier } = await HubSyncService.installPlugin(hubId, 'greeting');
+      await PluginService.setEnabled(identifier, true);
+      fs.renameSync(hubFolder(), legacy());
+      fs.rmSync(path.join(PLUGINS_DIR, 'hubs'), { recursive: true });
+      await knex('plugin').where({ identifier }).update({ path: legacy() });
+      return identifier;
+    }
+
+    it('Core moves them into their hub folder as it starts, keeping their settings', async () => {
+      const identifier = await installedByOldRelease();
+      fs.mkdirSync(path.join(PLUGINS_DIR, 'mine'));
+      fs.writeFileSync(path.join(PLUGINS_DIR, 'mine', 'index.mjs'), `export default { group: 'mine', actions: {} };\n`);
+
+      await PluginLoader.moveHubPluginsIntoHubFolders();
+      await PluginLoader.load();
+
+      const after: any = await PluginService.getByIdentifier(identifier);
+      expect(after).toMatchObject({ path: hubFolder(), status: 'ok', hub_id: hubId, source_type: 'hub' });
+      expect(!!after.enabled).toBe(true);
+      expect(fs.existsSync(legacy())).toBe(false);
+      expect(Object.keys(PluginActionRegistry.greeting)).toEqual(['hello']);
+      // A plugin added by hand stays where it is.
+      expect(fs.existsSync(path.join(PLUGINS_DIR, 'mine', 'index.mjs'))).toBe(true);
+
+      // Running it again changes nothing.
+      await PluginLoader.moveHubPluginsIntoHubFolders();
+      expect((await PluginService.getByIdentifier(identifier))!.path).toBe(hubFolder());
+    });
+
+    it('leaves one in place when its hub folder is already taken, and it still loads', async () => {
+      const identifier = await installedByOldRelease();
+      fs.mkdirSync(hubFolder(), { recursive: true });
+      fs.writeFileSync(path.join(hubFolder(), 'stray.txt'), 'x');
+
+      await PluginLoader.moveHubPluginsIntoHubFolders();
+      await PluginLoader.load();
+
+      expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ path: legacy(), status: 'ok' });
+      expect(fs.existsSync(path.join(hubFolder(), 'stray.txt'))).toBe(true);
+    });
+
+    it('a hand-added copy replacing a deleted hub plugin is no longer updated from the hub', async () => {
+      publishPlugin('1.0.0', withAction('1.0.0', 'hello'));
+      const { identifier } = await HubSyncService.installPlugin(hubId, 'greeting');
+      await PluginService.setEnabled(identifier, true);
+
+      // The user deletes the hub's copy and adds their own with the same group.
+      fs.rmSync(hubFolder(), { recursive: true });
+      fs.mkdirSync(legacy());
+      fs.writeFileSync(path.join(legacy(), 'index.mjs'), withAction('9.0.0', 'mine'));
+      await PluginLoader.load();
+
+      const after: any = await PluginService.getByIdentifier(identifier);
+      expect(after).toMatchObject({ path: legacy(), source_type: 'local', hub_id: null, status: 'ok' });
+      expect(!!after.enabled).toBe(true);
+
+      publishPlugin('1.1.0', withAction('1.1.0', 'helloAgain'));
+      await HubSyncService.checkHub(hubId);
+      expect(fs.readFileSync(path.join(legacy(), 'index.mjs'), 'utf8')).toContain("'9.0.0'");
+      expect(fs.existsSync(hubFolder())).toBe(false);
+    });
+
+    it('a reinstall into the hub folder after the old one was deleted keeps the hub link', async () => {
+      publishPlugin('1.0.0', withAction('1.0.0', 'hello'));
+      const { identifier } = await HubSyncService.installPlugin(hubId, 'greeting');
+      const code = fs.readFileSync(path.join(hubFolder(), 'index.mjs'), 'utf8');
+      fs.rmSync(hubFolder(), { recursive: true });
+      await PluginLoader.load();
+      fs.mkdirSync(hubFolder(), { recursive: true });
+      fs.writeFileSync(path.join(hubFolder(), 'index.mjs'), code);
+      await PluginLoader.load();
+
+      expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ source_type: 'hub', hub_id: hubId, status: 'ok' });
+    });
   });
 });

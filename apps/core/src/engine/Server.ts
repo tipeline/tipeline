@@ -112,6 +112,10 @@ process.on('uncaughtException', (err: Error, origin: string) => {
     await Core.init();
     const tz = await SettingsService.get('timezone');
     if (tz) AppSettings.timezone = tz;
+    // Before the first scan, and only here: workers scan in parallel.
+    await PluginLoader.moveHubPluginsIntoHubFolders().catch((err) =>
+      logSync('ERROR', 'Could not move hub plugins into their hub folders:', err)
+    );
     await PluginLoader.load();
 
     const runner = initJobRunner();
