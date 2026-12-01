@@ -16,6 +16,7 @@ vi.mock('child_process', () => ({ spawn: vi.fn() }));
 vi.mock('@/plugin/PluginLoader', () => ({
   PLUGINS_DIR: pluginsDir,
   PLUGIN_STAGING_DIR: '.staging',
+  PLUGIN_HUBS_DIR: 'hubs',
   PluginLoader: { reloadSingle: vi.fn(), inspect: vi.fn() },
 }));
 vi.mock('@database/services/HubUpdateEventService', () => ({
@@ -37,6 +38,8 @@ vi.mock('@database/services/AppService', () => ({
 vi.mock('@database/services/PluginService', () => ({
   PluginService: {
     getByHubRef: vi.fn(),
+    getByGroup: vi.fn(),
+    movePath: vi.fn(),
     markHubInstalled: vi.fn(),
     getByIdentifier: vi.fn(),
     markSynced: vi.fn(),
@@ -133,7 +136,7 @@ describe('hub checksums: local folder hub', () => {
     expect(TaskService.installFromHub).toHaveBeenCalledOnce();
     expect(AppService.installFromHub).toHaveBeenCalledOnce();
     expect(PluginService.markHubInstalled).toHaveBeenCalledOnce();
-    expect(fs.existsSync(path.join(pluginsDir, 'greeting', 'index.mjs'))).toBe(true);
+    expect(fs.existsSync(path.join(pluginsDir, 'hubs', 'hub-1', 'greeting', 'index.mjs'))).toBe(true);
   });
 
   it('refuses a workflow whose steps have invalid params', async () => {

@@ -206,7 +206,7 @@ rescan or a source save never overwrites it.
 | `group` | string | The action group the plugin provides |
 | `name`, `description`, `author`, `version`, `image` | string | From the plugin's export |
 | `enabled` | boolean | New plugins start disabled |
-| `path` | string | Its folder under `~/.tipeline/plugins` |
+| `path` | string | Its folder: `~/.tipeline/plugins/<name>` (by hand) or `~/.tipeline/plugins/hubs/<hub id>/<identifier>` (from a hub) |
 | `status` | string | e.g. `missing` when its folder is gone |
 | `created_at`, `updated_at` | datetime | |
 

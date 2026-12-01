@@ -9,6 +9,10 @@ const { pluginsDir, service } = vi.hoisted(() => ({
   pluginsDir: `${process.env.TMPDIR ?? '/tmp'}/tipeline-update-plugins-${process.pid}`,
   service: () => ({
     getInstalledForHub: vi.fn(async () => []),
+    getByGroup: vi.fn(async () => undefined),
+    movePath: vi.fn(),
+    getByHubRef: vi.fn(async () => undefined),
+    markHubInstalled: vi.fn(),
     getAllWithSource: vi.fn(async () => []),
     getByIdentifier: vi.fn(),
     markSynced: vi.fn(),
@@ -22,6 +26,7 @@ vi.mock('child_process', () => ({ spawn: vi.fn() }));
 vi.mock('@/plugin/PluginLoader', () => ({
   PLUGINS_DIR: pluginsDir,
   PLUGIN_STAGING_DIR: '.staging',
+  PLUGIN_HUBS_DIR: 'hubs',
   PluginLoader: { reloadSingle: vi.fn(), inspect: vi.fn() },
 }));
 vi.mock('@database/services/HubService', () => ({
@@ -282,7 +287,7 @@ describe('apps', () => {
 });
 
 describe('plugin updates', () => {
-  const installedDir = path.join(pluginsDir, 'greeting');
+  const installedDir = path.join(pluginsDir, 'hubs', 'hub-1', 'greeting');
   const entry = path.join(installedDir, 'index.mjs');
 
   beforeEach(() => {
@@ -298,6 +303,7 @@ describe('plugin updates', () => {
       group: 'greeting',
       name: 'Greeting',
       version: '1.0.0',
+      path: installedDir,
       hub_plugin_identifier: 'greeting',
       hub_status: 'ok',
       auto_update: true,
@@ -477,5 +483,136 @@ describe('plugin updates', () => {
       expect.objectContaining({ identifier: 'greeting' }),
       { kind: 'major_waiting', toVersion: '2.0.0' }
     );
+  });
+});
+
+describe('plugin folders per hub', () => {
+  const hubDirFor = (hubId: string) => path.join(pluginsDir, 'hubs', hubId, 'greeting');
+  const legacyDir = path.join(pluginsDir, 'greeting');
+  let secondHubDir: string;
+
+  // `greeting` is listed by both hubs; the catalogs can say which group it has.
+  function listGreeting(dir: string, over: Record<string, unknown> = {}) {
+    fs.writeFileSync(path.join(dir, 'greeting.zip'), 'zip');
+    const item = { type: 'plugin', identifier: 'greeting', name: 'Greeting', version: '1.1.0', file: 'greeting.zip', checksum: checksumOf(path.join(dir, 'greeting.zip')), ...over };
+    fs.writeFileSync(path.join(dir, 'hub.json'), JSON.stringify({ items: [item] }));
+  }
+
+  beforeEach(() => {
+    secondHubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tipeline-update-hub2-'));
+    listGreeting(hubDir);
+    listGreeting(secondHubDir);
+    vi.mocked(HubService.getById).mockImplementation(async (id: string) =>
+      (id === 'hub-2'
+        ? { id: 'hub-2', name: 'Other Hub', type: 'local_folder', target: secondHubDir }
+        : hub()) as any
+    );
+    vi.mocked(decompress).mockImplementation(async (_src: any, dest: any) => {
+      fs.writeFileSync(path.join(dest, 'index.mjs'), 'new code');
+      return [] as any;
+    });
+    vi.mocked(PluginLoader.inspect).mockResolvedValue({ group: 'greeting', version: '1.1.0', actions: { say: {} } } as any);
+    vi.mocked(PluginLoader.reloadSingle).mockResolvedValue('greeting');
+    vi.mocked(PluginService.markHubInstalled).mockResolvedValue({ identifier: 'p', image: 'set' } as any);
+  });
+
+  afterEach(() => fs.rmSync(secondHubDir, { recursive: true, force: true }));
+
+  function installedHere(dir: string, group = 'greeting', extra: Record<string, unknown> = {}) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.mjs'), 'old code');
+    const record = { identifier: 'p-old', group, name: 'Greeting', path: dir, ...extra };
+    vi.mocked(PluginService.getByGroup).mockImplementation(async (g: string) => (g === group ? record : undefined) as any);
+    vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ ...record, hub_name: 'Team Hub' } as any);
+    return record;
+  }
+
+  it('install into the hub’s own folder', async () => {
+    await HubSyncService.installPlugin('hub-1', 'greeting');
+    expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('new code');
+    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-1'));
+  });
+
+  it('install a second hub’s plugin with the same identifier but another group next to the first', async () => {
+    installedHere(hubDirFor('hub-1'));
+    vi.mocked(PluginLoader.inspect).mockResolvedValue({ group: 'salutation', version: '1.1.0', actions: { say: {} } } as any);
+    vi.mocked(PluginLoader.reloadSingle).mockResolvedValue('salutation');
+
+    await HubSyncService.installPlugin('hub-2', 'greeting');
+    expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('old code');
+    expect(fs.readFileSync(path.join(hubDirFor('hub-2'), 'index.mjs'), 'utf8')).toBe('new code');
+    expect(PluginService.markHubInstalled).toHaveBeenCalledWith('salutation', expect.objectContaining({ hub_id: 'hub-2' }));
+  });
+
+  it('refuse a plugin whose group another plugin has, naming that plugin and its hub', async () => {
+    installedHere(hubDirFor('hub-1'));
+    await expect(HubSyncService.installPlugin('hub-2', 'greeting')).rejects.toThrow(
+      /Can't install "Greeting" from hub "Other Hub": its actions are named "greeting\.…", and the plugin "Greeting" \(installed from hub "Team Hub"\) already uses that name/
+    );
+    expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('old code');
+    expect(fs.existsSync(hubDirFor('hub-2'))).toBe(false);
+    expect(PluginService.markHubInstalled).not.toHaveBeenCalled();
+    expect(fs.readdirSync(path.join(pluginsDir, '.staging'))).toEqual([]);
+  });
+
+  it('refuse before downloading when the catalog says which group the plugin has', async () => {
+    installedHere(legacyDir);
+    vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ identifier: 'p-old', name: 'Greeting' } as any);
+    listGreeting(secondHubDir, { group: 'greeting' });
+    await expect(HubSyncService.installPlugin('hub-2', 'greeting')).rejects.toThrow(/\(added by hand\) already uses that name/);
+    expect(decompress).not.toHaveBeenCalled();
+  });
+
+  it('take over a group whose plugin folder is gone', async () => {
+    installedHere(hubDirFor('hub-1'));
+    fs.rmSync(hubDirFor('hub-1'), { recursive: true });
+    await HubSyncService.installPlugin('hub-2', 'greeting');
+    expect(fs.readFileSync(path.join(hubDirFor('hub-2'), 'index.mjs'), 'utf8')).toBe('new code');
+  });
+
+  it('move a plugin installed before hub folders into its hub’s folder on update', async () => {
+    const record = installedHere(legacyDir, 'greeting', { version: '1.0.0', hub_plugin_identifier: 'greeting' });
+    vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ ...record, source_type: 'hub', hub_id: 'hub-1' } as any);
+
+    await HubSyncService.updatePlugin('p-old');
+    expect(fs.existsSync(legacyDir)).toBe(false);
+    expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('new code');
+    expect(PluginService.movePath).toHaveBeenCalledWith(legacyDir, hubDirFor('hub-1'));
+    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-1'));
+  });
+
+  it('put a moved plugin back where it was when the new one fails to load', async () => {
+    const record = installedHere(legacyDir, 'greeting', { version: '1.0.0', hub_plugin_identifier: 'greeting' });
+    vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ ...record, source_type: 'hub', hub_id: 'hub-1' } as any);
+    vi.mocked(PluginLoader.reloadSingle).mockResolvedValueOnce(null).mockResolvedValueOnce('greeting');
+
+    await expect(HubSyncService.updatePlugin('p-old')).rejects.toThrow(/valid/);
+    expect(fs.readFileSync(path.join(legacyDir, 'index.mjs'), 'utf8')).toBe('old code');
+    expect(fs.existsSync(hubDirFor('hub-1'))).toBe(false);
+    expect(vi.mocked(PluginService.movePath).mock.calls).toEqual([
+      [legacyDir, hubDirFor('hub-1')],
+      [hubDirFor('hub-1'), legacyDir],
+    ]);
+    expect(PluginLoader.reloadSingle).toHaveBeenLastCalledWith(legacyDir);
+  });
+
+  it('update a second hub’s plugin in its own folder, leaving the first hub’s alone', async () => {
+    fs.mkdirSync(hubDirFor('hub-1'), { recursive: true });
+    fs.writeFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'hub-1 code');
+    const record = installedHere(hubDirFor('hub-2'), 'salutation', { version: '1.0.0', hub_plugin_identifier: 'greeting' });
+    vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ ...record, source_type: 'hub', hub_id: 'hub-2' } as any);
+    vi.mocked(PluginLoader.inspect).mockResolvedValue({ group: 'salutation', version: '1.1.0', actions: { say: {} } } as any);
+    vi.mocked(PluginLoader.reloadSingle).mockResolvedValue('salutation');
+
+    await HubSyncService.updatePlugin('p-old');
+    expect(fs.readFileSync(path.join(hubDirFor('hub-2'), 'index.mjs'), 'utf8')).toBe('new code');
+    expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('hub-1 code');
+    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-2'));
+  });
+
+  it('refuse an identifier that is not a plain folder name', async () => {
+    listGreeting(secondHubDir, { identifier: '..' });
+    await expect(HubSyncService.installPlugin('hub-2', '..')).rejects.toThrow(/can't be used as a plugin folder name/);
+    expect(decompress).not.toHaveBeenCalled();
   });
 });
