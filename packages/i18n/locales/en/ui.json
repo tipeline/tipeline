@@ -2214,6 +2214,7 @@
     "databaseNewer": "Your Tipeline data was upgraded by a newer version. Update this app to open it.",
     "updateReady": "Tipeline {version} is ready to install.",
     "updateInstall": "Restart to update",
+    "updateInstalling": "Installing the update. Tipeline will open again in a moment.",
     "updateCoreBusy": "Tipeline couldn't stop the core engine to update. Try again in a moment.",
     "loadingSettings": "Loading settings",
     "coreDown": "Core engine failed to start. Please check your installation and try again.",

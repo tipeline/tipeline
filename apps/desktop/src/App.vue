@@ -130,10 +130,21 @@ function afterCoreIsFree(proceed: (interrupt: boolean) => void) {
   });
 }
 
+// While an update installs, the loading screen (logo animation) covers the app until it
+// quits and the new version opens. Installing stops Core on purpose, so its "Core stopped"
+// screen mustn't show meanwhile.
+const installingUpdate = ref(false);
+
 function installAppUpdate() {
   afterCoreIsFree(async (interrupt) => {
+    installingUpdate.value = true;
+    toast.dismiss('app-update');
     const result = await window.ipcRenderer.invoke(SEND.APP_UPDATE_INSTALL, interrupt);
-    if (!result?.installing) toast.warning(t('loader.updateCoreBusy'));
+    if (!result?.installing) {
+      installingUpdate.value = false;
+      if (pendingAppUpdate.value) offerAppUpdate(pendingAppUpdate.value);
+      toast.warning(t('loader.updateCoreBusy'));
+    }
   });
 }
 
@@ -177,7 +188,7 @@ function offerCoreRestart(offer: CoreUpdateOffer) {
 }
 
 async function onCoreDown() {
-  if (!appVisible.value) return;
+  if (!appVisible.value || installingUpdate.value) return;
   appVisible.value = false;
   await handleCoreDown();
 }
@@ -268,7 +279,7 @@ const currentLayout = computed(() => {
 </script>
 
 <template>
-  <Loader v-if="!appVisible" :status-key="statusKey" :error-text="errorText" :ready="ready" :update-version="pendingAppUpdate" @done="appVisible = true" @retry="init()" @install-update="installAppUpdate" />
+  <Loader v-if="!appVisible || installingUpdate" :status-key="installingUpdate ? 'loader.updateInstalling' : statusKey" :error-text="installingUpdate ? '' : errorText" :ready="ready && !installingUpdate" :update-version="pendingAppUpdate" @done="appVisible = true" @retry="init()" @install-update="installAppUpdate" />
   <template v-if="appVisible">
     <!-- inert: Tab and screen readers stay on the welcome screen while it covers the app. -->
     <component :is="currentLayout" :inert="welcomeVisible || undefined">
