@@ -9,6 +9,8 @@ still needs before anything is built.
 - **Map of all projects** on the **Projects** page shows every project at once. It's
   read-only.
 
+<Shot name="project-map-flow" alt="A project's map in the Flow view: schedules and apps start workflows, which run sub-workflows and read global variables; dashed boxes are ideas not built yet" />
+
 ## What's on the map
 
 | Node | What it is |

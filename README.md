@@ -24,99 +24,51 @@ query a database, send an email, run a script over SSH, and chain the results to
 workflow is one plain YAML file that runs the same way from the Desktop app, the CLI, a
 schedule, an app or the Assistant.
 
-- **30+ action groups**: browser automation (Puppeteer), AI prompts, HTTP and APIs, SSH,
-  email, OCR, PDF, spreadsheets, databases, files, images, audio, video and more.
-- **Real flow control**: loops, conditions, sub-workflows and human approvals.
-- **Resume and debug**: every step's result is saved, so you can resume a failed run from the
-  step that failed or step through a run one action at a time.
-- **Apps on your workflows**: dashboards, forms and tools with tables, charts, kanban boards,
-  calendars and chat, with no front end to write.
-- **Assistant**: describe what you need; it finds the right workflow, fills in the inputs and
-  runs it once you confirm, or drafts a new workflow for you.
-- **Runs locally**: your data stays on your machine in SQLite. Share with a team through
-  Tipeline Server.
+- **30+ action groups**: browser automation, AI prompts, HTTP, SSH, email, OCR, PDF,
+  spreadsheets, databases, files and more. Add more with plugins from
+  [Tipeline Hub](https://hub.tipeline.com).
+- **Flow control**: loops, conditions, sub-workflows, approvals and schedules.
+- **Resume and debug**: resume a failed run from the step that failed, or step through it.
+- **Apps**: dashboards, forms and tools on top of your workflows, with no front end to write.
+- **Assistant**: ask in plain language; it finds the right workflow and runs it once you
+  confirm, or drafts a new one. Claude and other MCP clients can use your workflows too.
+- **Runs locally**: your data stays on your machine. Share with a team through Tipeline Server.
 
-## A workflow
+## Get Tipeline
 
-```yaml
-name: My First Workflow
-description: Opens a web page and prints its title.
+- **Desktop app**: download the installer from the
+  [latest release](https://github.com/tipeline/tipeline/releases/latest) (macOS, Apple silicon).
+- **CLI**: `npm i -g @tipeline/cli --allow-scripts=better-sqlite3` (Node 24), then
+  `tipeline start`.
 
-pipeline:
-  variables:
-    - name: url
-      type: string
-      value: "https://example.com"
-      visibility: public
-    - name: browser
-      type: browser
-    - name: pageTitle
-      type: string
-
-  actions:
-    - group: browser
-      name: launch
-      params: { headless: true }
-      destination: browser
-
-    - group: browser
-      name: goTo
-      params: { browser: "{= browser =}", url: "{{ url }}" }
-
-    - group: browser
-      name: getPageTitle
-      params: { browser: "{= browser =}" }
-      destination: pageTitle
-
-    - group: system
-      name: message
-      params: { text: "Page title: {{ pageTitle }}" }
-```
-
-```bash
-tipeline install   # first time only
-tipeline start
-tipeline workflow run my-first-workflow.yaml
-```
+See the [installation guide](https://tipeline.com/guide/installation) and the
+[quick start](https://tipeline.com/guide/quick-start). Full documentation is at
+[tipeline.com](https://tipeline.com).
 
 ## What's in this repository
 
 | Path | What it is |
 |---|---|
-| [`apps/core`](apps/core) | The engine that runs workflows, stores runs and serves IPC, WebSocket and MCP |
-| [`apps/desktop`](apps/desktop) | Electron + Vue desktop app for building workflows and apps |
+| [`apps/core`](apps/core) | The engine that runs workflows and stores runs |
+| [`apps/desktop`](apps/desktop) | Electron + Vue desktop app |
 | [`apps/cli`](apps/cli) | The `tipeline` command-line tool |
 | [`apps/server`](apps/server) | Tipeline Server: multi-user gateway in front of a Core |
-| [`apps/docs`](apps/docs) | Documentation site (VitePress) |
-| [`packages/*`](packages) | Shared schemas, types, utilities, translations and the Assistant |
+| [`apps/mobile`](apps/mobile) | Phone app, a client of Tipeline Server |
+| [`apps/docs`](apps/docs) | The documentation site |
+| [`packages/*`](packages) | Shared schemas, types, utilities, translations, the Assistant and the Server client |
 | [`examples`](examples) | Example workflows, apps and plugins |
 
 ## Run from source
 
-Requires **Node.js 24** (see `.nvmrc`; with nvm, run `nvm use`). Some actions also use tools
-from your system:
-
-- **Chrome or Chromium** for browser actions, including the example above
-- **ffmpeg** (with `ffprobe`) for audio and video actions
-
 ```bash
+nvm use        # Node 24
 npm install
 npm run build
-
-# Desktop app (starts Core for you)
-npm -w apps/desktop run dev
-
-# Or the CLI
-cd apps/cli && npm link
-tipeline install   # first time only
-tipeline start
+npm -w apps/desktop run dev   # Desktop app (starts Core for you)
 ```
 
-Run the tests with `npm test`. Browse the docs locally with
-`npm -w apps/docs run dev`, starting at the
-[introduction](apps/docs/guide/introduction.md) and
-[quick start](apps/docs/guide/quick-start.md). The
-[developer setup guide](apps/docs/internals/setup.md) has the full details.
+Run the tests with `npm test`. The
+[developer setup guide](https://tipeline.com/internals/setup) has the details, including the CLI.
 
 ## Contributing
 

@@ -13,8 +13,24 @@ so schedules still run. See [Core keeps running after you quit](/desktop/overvie
 
 ### Download
 
-Installers are coming soon. Until then, build the Desktop app from source with the
-[Developer Setup](/internals/setup) guide. It starts the Core engine for you.
+Download the installer from the
+[latest release on GitHub](https://github.com/tipeline/tipeline/releases/latest). Earlier
+versions are on the [releases page](https://github.com/tipeline/tipeline/releases).
+
+| System | File to download |
+|---|---|
+| macOS (Apple silicon) | `Tipeline-Mac-<version>-arm64-Installer.dmg` |
+
+Open the `.dmg` and drag **Tipeline** to your Applications folder. The app is signed and
+notarized by Apple, so it opens without a security warning. After that, the Desktop app updates
+itself when a new version comes out.
+
+Installers for Windows, Linux and Intel Macs aren't available yet. On those systems, build the
+Desktop app from source with the [Developer Setup](/internals/setup) guide, or use the
+[CLI](#cli).
+
+The other files in a release (the `.zip`, `.blockmap` and `latest-mac.yml` files) are what the
+Desktop app's automatic updates download. You don't need them to install.
 
 ### Optional tools
 

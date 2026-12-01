@@ -4,37 +4,31 @@ The Workflow Builder is the visual editor for creating and editing automation wo
 
 ## Opening the Builder
 
-- **New workflow:** Click **Workflows → New Workflow** in the sidebar, or the **+** button in the Workflows list
-- **Edit existing:** Open a workflow's detail view and click **Edit**
+- **New workflow:** click **New Workflow** on the Workflows page (or on Home), give it a name, then click **Build** on its overview.
+- **Existing workflow:** open it and click **Build** (⌘B).
 
-<div class="screenshot-placeholder" style="height: 380px;">
-  <span class="placeholder-icon">🔧</span>
-  <span class="placeholder-label">Workflow Builder</span>
-  <span>Action timeline on the left, configuration panel on the right, variables panel at the bottom</span>
-</div>
+<Shot name="workflow-builder" alt="The workflow builder: the action library on the left, the workflow's steps in the middle and its variables on the right" />
 
 ## Layout
 
-The builder is split into three panels:
+The builder has three columns:
 
-**Action Timeline** — the ordered list of actions in your workflow. Click any action to select it. Drag to reorder. Use the **+ Add Action** button to insert new steps.
+**Actions** (left) — the action library, grouped by kind (AI, Browser, Database, File, …) with a count for each group. Search it with ⌘F.
 
-**Configuration Panel** — when an action is selected, this panel shows a form for every parameter that action accepts. Fields are validated in real time against the action's schema.
+**Steps** (middle) — the workflow's steps in the order they run. Each row shows the step's group and name, and under it the one setting that tells it apart from similar steps: the first line of a query or script, the file or URL, or the sub-workflow it runs. Steps inside an **If** or a loop are indented under it. Drag a row by its handle to move it. Click a row to edit its settings. The **⋮** menu on each row can also **Edit**, **Duplicate**, **Disable** or **Delete** the step.
 
-**Variables Panel** — lists all workflow variables. Add, remove, or edit variables here. Each variable has a name, type, default value, and optional flags (required, secret, readonly).
+**Variables** (right) — the workflow's variables, each with its type and how many steps use it, and the global variables below them. Click **+** to add a variable.
+
+The top bar has the workflow's name, **Design** and **YAML** views, undo and redo, **Save** and **Test Run**.
 
 ## Adding Actions
 
-1. Click **+ Add Action** at the bottom of the timeline
-2. Search or browse the action library by category (Browser, String, HTTP, AI, File, …)
-3. Select the action — it appears at the end of the timeline
-4. Fill in its parameters in the right panel
+Find the action in the library on the left, by opening its group or by searching, then either:
 
-<div class="screenshot-placeholder" style="height: 300px;">
-  <span class="placeholder-icon">➕</span>
-  <span class="placeholder-label">Action Picker</span>
-  <span>Searchable grid of all 30+ action categories, with action names listed under each group</span>
-</div>
+- drag it onto the steps, to the place where it should run, or
+- add it as the last step: double-click it, click the **+** that appears when you point at it, or press Enter on a search result.
+
+The step's settings open as soon as it's added. Fill them in, then close the dialog.
 
 ## Connecting Actions
 
@@ -53,11 +47,11 @@ Switch to the **YAML view** to edit the workflow source directly. The visual for
 
 ## Running from the Builder
 
-Click **Run** to execute the current (possibly unsaved) workflow against the Core engine. Results stream live into the activity panel at the bottom of the screen. This lets you test your workflow as you build it, before saving.
+Click **Test Run** (⌘↵) to run the workflow in the [debugger](/desktop/pipelines#debug-mode), including changes you haven't saved yet. Run it all at once or one step at a time, and see each step's result and the workflow's variables as it goes. **Exit** (Esc) takes you back to the builder.
 
 ## Saving
 
-Click **Save** to persist the workflow. If the workflow is new, you'll be prompted for a name. Saving updates the workflow source in the database and makes it available for scheduling.
+Click **Save** (⌘S) to save the workflow. Schedules, apps, the CLI and the Assistant use the saved version, so changes you haven't saved only affect a **Test Run**.
 
 ## Undo and Redo
 

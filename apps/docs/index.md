@@ -46,6 +46,46 @@ titleTemplate: Workflow Automation & Orchestration
   </div>
 </section>
 
+<section class="tl-section tl-feature">
+  <div class="tl-feature-text">
+    <span class="tl-eyebrow">Debugger</span>
+    <h2 class="tl-h2">Step through it.<br />See every value.</h2>
+    <p class="tl-section-lead">Run a workflow from the builder one step at a time, or all at once. Every step shows its result and how long it took, sub-workflows open in place, and the variables update as you go.</p>
+    <a class="tl-link" href="/desktop/pipelines#debug-mode">Debug mode →</a>
+  </div>
+  <Shot name="debugger" alt="The debugger after a finished run: every step with a green check, its result and timing, and the workflow's variables beside them" />
+</section>
+
+<section class="tl-section tl-feature tl-feature-reverse">
+  <div class="tl-feature-text">
+    <span class="tl-eyebrow">Runs</span>
+    <h2 class="tl-h2">Watch it happen.<br />Keep the record.</h2>
+    <p class="tl-section-lead">Each run streams in live, step by step, with who or what started it and where it ran. Afterwards the steps, their timings and the final variables stay in the run history.</p>
+    <a class="tl-link" href="/desktop/pipelines">Runs and history →</a>
+  </div>
+  <Shot name="live-run" alt="A run in progress: finished steps checked, the browser step running, later steps waiting" />
+</section>
+
+<section class="tl-section tl-feature">
+  <div class="tl-feature-text">
+    <span class="tl-eyebrow">Apps</span>
+    <h2 class="tl-h2">Turn workflows<br />into tools.</h2>
+    <p class="tl-section-lead">Put dashboards, tables, forms, charts and maps on top of your workflows, so your team can use them without opening the builder.</p>
+    <a class="tl-link" href="/apps">Build an app →</a>
+  </div>
+  <Shot name="app-dashboard" alt="A coffee roastery's dashboard app: revenue, orders and stock figures, a revenue chart and a channel breakdown" />
+</section>
+
+<section class="tl-section tl-feature tl-feature-reverse">
+  <div class="tl-feature-text">
+    <span class="tl-eyebrow">Projects</span>
+    <h2 class="tl-h2">See how it<br />all connects.</h2>
+    <p class="tl-section-lead">The project map draws every workflow, app, schedule and global variable, and the lines between them. Sketch what you haven't built yet, and the plan check tells you when the real thing doesn't match.</p>
+    <a class="tl-link" href="/desktop/project-map">Project map →</a>
+  </div>
+  <Shot name="project-map-flow" alt="A project map: schedules and apps on the left starting workflows, which run sub-workflows and read global variables" />
+</section>
+
 <section class="tl-section tl-split">
   <div class="tl-split-text">
     <span class="tl-eyebrow">Workflows as code</span>

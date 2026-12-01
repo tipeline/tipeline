@@ -4,6 +4,8 @@ Apps are dashboards you build in the desktop app. Every action in an app — loa
 
 Apps are a desktop feature: you build them in the App Builder and open them from **Apps** in the sidebar.
 
+<Shot name="app-dashboard" alt="A coffee roastery's dashboard app: revenue, orders and stock figures, a revenue chart, a channel breakdown and a low-stock table" />
+
 ## Concepts
 
 | Concept | What it is |
