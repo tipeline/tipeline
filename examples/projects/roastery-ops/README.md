@@ -25,9 +25,9 @@ Delete that folder to start over.
 
 | Kind | Items |
 |---|---|
-| Workflows | Setup, Dashboard, List Inventory, Record Roast, List Orders, Add Order, Set Order Status, Low Stock Check, Daily Sales Report, Simulate Orders, Data: Roastery Alerts |
+| Workflows | Setup, Dashboard, List Inventory, Record Roast, List Orders, Add Order, Set Order Status, Low Stock Check, Daily Sales Report, Morning Briefing (PDF), Simulate Orders, Data: Roastery Alerts |
 | Helper | Roastery: Notify Team (`helper: true`): saves an alert, and posts it to a webhook when one is set |
-| Sub-workflow calls | Low Stock Check and Daily Sales Report call Notify Team; Simulate Orders calls Add Order |
+| Sub-workflow calls | Low Stock Check, Daily Sales Report and Morning Briefing call Notify Team; Simulate Orders calls Add Order |
 | Apps | **Roastery Manager**: Dashboard, Orders (bulk status, New order drawer), Inventory (roast form, origin map), Alerts (run buttons, runs list). **Order Desk**: a one-page counter app |
 | Schedules | Low stock check every hour (on), daily sales report at 8:00 (on), order simulator every 20 minutes (off) |
 | Globals | `roasteryShopName`, `roasteryLowStockKg`, `roasteryAlertWebhook` (secret, empty), `roasteryLastStockCheck` (written by Low Stock Check) |

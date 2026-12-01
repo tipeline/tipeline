@@ -3,7 +3,7 @@
   "secretsIncluded": true,
   "counts": {
     "projects": 1,
-    "tasks": 12,
+    "tasks": 13,
     "apps": 2,
     "schedules": 3,
     "variables": 4,
@@ -313,6 +313,24 @@
       ],
       "project": "roasteryOps",
       "file": "tasks/roastery-daily-sales-report.yml"
+    },
+    {
+      "identifier": "roastMorningBriefing",
+      "name": "Roastery: Morning Briefing",
+      "description": "Sums up the last few days of sales and the coffees running low, prints it as a one-page PDF in `~/Tipeline/output/roastery/reports/` (`briefing-YYYY-MM-DD.pdf`) and tells the team. When stock is low it sends a separate warning so the roaster knows what to roast first.\n\n**Inputs**\n\n- `days` — how many days to cover, counting today (default 7)\n\n**Outputs**\n\n- `summary` — `{ from, to, orders, revenue, kg, topBean, byChannel, lowStock }`\n- `path` — the PDF file\n",
+      "author": "Jose Daniel Estrada",
+      "version": "1.0.0",
+      "platform": null,
+      "metadata": null,
+      "tags": [
+        "roastery",
+        "sales",
+        "inventory",
+        "report",
+        "pdf"
+      ],
+      "project": "roasteryOps",
+      "file": "tasks/roastery-morning-briefing.yml"
     },
     {
       "identifier": "roastSimulateOrders",
