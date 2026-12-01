@@ -6,7 +6,7 @@
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "tipeline-server": "./dist/index.js"
+    "tipeline-server": "dist/index.js"
   },
   "files": [
     "dist",
