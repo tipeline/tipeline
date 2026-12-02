@@ -53,13 +53,18 @@ try {
   lsOutput = err.stdout;
 }
 
-const depPaths = lsOutput
-  .split('\n')
-  .map((line) => line.trim())
+const lsLines = lsOutput.split('\n').map((line) => line.trim());
+const depPaths = lsLines
   .filter((line) => line.startsWith(REPO_NODE_MODULES + path.sep))
   // Excludes the @tipeline/core workspace self-symlink — Server.js is run
   // directly by path, nothing requires the package as "@tipeline/core".
   .filter((line) => line !== path.join(REPO_NODE_MODULES, '@tipeline/core'));
+
+// A package Core needs in a version the root can't hold (e.g. tar 8 while node-gyp keeps
+// tar 7 at the root) is installed in apps/core/node_modules instead. In the staged copy
+// Core's node_modules is the only one, so these go there, over the root's version.
+const CORE_NODE_MODULES = path.join(CORE_DIR, 'node_modules');
+const coreDepPaths = lsLines.filter((line) => line.startsWith(CORE_NODE_MODULES + path.sep));
 
 // Some packages (e.g. puppeteer-extra-plugin-user-preferences) ship a
 // symlink that points back at an ancestor of itself. Harmless left alone,
@@ -88,6 +93,28 @@ for (const depPath of depPaths) {
     filter: (src) => !isSelfReferentialSymlink(src),
   });
   copied++;
+}
+for (const depPath of coreDepPaths) {
+  const dest = path.join(OUT_DIR, 'node_modules', path.relative(CORE_NODE_MODULES, depPath));
+  fs.rmSync(dest, { recursive: true, force: true });
+  fs.cpSync(depPath, dest, {
+    recursive: true,
+    dereference: true,
+    filter: (src) => !isSelfReferentialSymlink(src),
+  });
+  copied++;
+}
+
+// Every package Core imports must be in the staged copy: a missing one only shows when the
+// installed app's Core fails to start (0.1.6 shipped without tar this way).
+const coreDependencies = Object.keys(
+  JSON.parse(fs.readFileSync(path.join(CORE_DIR, 'package.json'), 'utf-8')).dependencies ?? {}
+);
+const missing = coreDependencies.filter(
+  (name) => !fs.existsSync(path.join(OUT_DIR, 'node_modules', name, 'package.json'))
+);
+if (missing.length) {
+  throw new Error(`[stage-core] Core dependencies missing from the staged copy: ${missing.join(', ')}`);
 }
 
 // macOS treats any directory named "*.app" as an application bundle and
