@@ -5,7 +5,7 @@ import decompress from '@xhmikosr/decompress';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@database/services/TaskService', () => ({
-  TaskService: { install: vi.fn(), getUnchangedFileInstall: vi.fn(), getByIdentifier: vi.fn() },
+  TaskService: { install: vi.fn(), getUnchangedFileInstall: vi.fn(), getSameNameWithSource: vi.fn(async () => []), getByIdentifier: vi.fn() },
 }));
 vi.mock('@database/services/AppService', () => ({
   AppService: { install: vi.fn(), getAll: vi.fn(), getByIdentifier: vi.fn() },

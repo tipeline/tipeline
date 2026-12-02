@@ -4,7 +4,7 @@ import path from 'path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@database/services/TaskService', () => ({
-  TaskService: { install: vi.fn(), getUnchangedFileInstall: vi.fn() },
+  TaskService: { install: vi.fn(), getUnchangedFileInstall: vi.fn(), getSameNameWithSource: vi.fn(async () => []) },
 }));
 vi.mock('@database/services/AppService', () => ({ AppService: { install: vi.fn() } }));
 

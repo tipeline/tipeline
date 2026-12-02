@@ -26,6 +26,10 @@ import RecentItemsRow from '@/components/RecentItemsRow.vue';
 import AppCardGrid from '@/components/app/AppCardGrid.vue';
 import AppCompactList from '@/components/app/AppCompactList.vue';
 import BulkDeleteDialog from '@/components/BulkDeleteDialog.vue';
+import AppInstallConflictsDialog, {
+  type AppInstallCheck,
+  type AppInstallChoices,
+} from '@/components/app/AppInstallConflictsDialog.vue';
 import { deleteEach, type BulkDeleteItem } from '@/utils/bulkDelete';
 import { deleteApp } from '@/utils/deleteApp';
 import { useRecentItemsStore } from '@/store/recentItems';
@@ -151,12 +155,22 @@ function handleNewApp() {
   openNewAppDialog();
 }
 
-async function onInstallApp() {
-  const filePath = await window.ipcRenderer.invoke('dialog:open-file');
-  if (!filePath) return;
+// Installing an app file that looks already installed asks first (AppInstallConflictsDialog).
+const pendingInstall = ref<{ filePath: string; check: AppInstallCheck } | null>(null);
+const installConflictsOpen = ref(false);
+const pendingFileName = computed(() => pendingInstall.value?.filePath.split(/[\\/]/).pop() ?? '');
+
+async function installApp(payload: { path: string; ask?: boolean; choices?: AppInstallChoices }) {
   isInstalling.value = true;
   try {
-    await invokeCore(SEND.APP_INSTALL, filePath);
+    const result = await invokeCore(SEND.APP_INSTALL, JSON.parse(JSON.stringify(payload)));
+    if (payload.ask && result?.check) {
+      pendingInstall.value = { filePath: payload.path, check: result.check };
+      installConflictsOpen.value = true;
+      return;
+    }
+    installConflictsOpen.value = false;
+    if (payload.choices?.app && payload.choices.app !== 'copy') toast.success(t('apps.installExisting.replaced'));
     await refetch();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -164,6 +178,12 @@ async function onInstallApp() {
   } finally {
     isInstalling.value = false;
   }
+}
+
+async function onInstallApp() {
+  const filePath = await window.ipcRenderer.invoke('dialog:open-file');
+  if (!filePath) return;
+  await installApp({ path: filePath, ask: true });
 }
 </script>
 
@@ -272,6 +292,14 @@ async function onInstallApp() {
         i18n-key="apps.bulkDelete"
         :remove="removeApps"
         @deleted="refetch()"
+      />
+      <AppInstallConflictsDialog
+        v-if="pendingInstall"
+        v-model:open="installConflictsOpen"
+        :file-name="pendingFileName"
+        :check="pendingInstall.check"
+        :busy="isInstalling"
+        @install="installApp({ path: pendingInstall.filePath, choices: $event })"
       />
     </template>
   </Page>

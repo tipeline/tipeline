@@ -158,9 +158,20 @@ pages:
 A `workflows` entry can point at a workflow file (relative to the app file) instead of an
 installed workflow. Installing the app installs those workflows too and stores their
 identifiers — so an app and its workflows install in one step. The app and every
-referenced workflow are validated before anything is installed. Installing the same
-app again reuses workflows that are already installed from the same file contents
-instead of creating copies.
+referenced workflow are validated before anything is installed.
+
+A bundled workflow that is already installed is reused instead of copied: one with the
+same name and steps (an app you exported and import again, for example), or one installed
+from the same file and not edited since.
+
+When Desktop finds something you may already have, it asks before installing:
+
+- **An app with the same name**: replace it (it keeps its link and runs, and its current
+  version stays in Versions) or install a new app.
+- **A workflow with the same name, or from the same file, that has changed**: keep the
+  installed one as it is, update it to the file's version, or install a copy.
+- **A workflow that is already installed exactly as in the file** is shown too: the app
+  shares it unless you choose to install a copy.
 
 Apps installed from a hub use `{ hub: <catalog id> }` references instead: the hub install
 installs (or reuses) each workflow from the same hub. A `hub` reference can't be installed
