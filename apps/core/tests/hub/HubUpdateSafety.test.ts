@@ -21,7 +21,7 @@ const { pluginsDir, service } = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock('decompress', () => ({ default: vi.fn() }));
+vi.mock('@utils/safeArchive', () => ({ extractArchive: vi.fn(), readArchive: vi.fn() }));
 vi.mock('child_process', () => ({ spawn: vi.fn() }));
 vi.mock('@/plugin/PluginLoader', () => ({
   PLUGINS_DIR: pluginsDir,
@@ -39,7 +39,7 @@ vi.mock('@database/services/TaskService', () => ({ TaskService: service() }));
 vi.mock('@database/services/AppService', () => ({ AppService: service() }));
 vi.mock('@database/services/PluginService', () => ({ PluginService: service() }));
 
-import decompress from 'decompress';
+import { extractArchive } from '@utils/safeArchive';
 import { spawn } from 'child_process';
 import { HubSyncService } from '@/hub/HubSyncService';
 import { hubUpdateState } from '@/hub/HubUpdatePolicy';
@@ -310,7 +310,7 @@ describe('plugin updates', () => {
     };
     vi.mocked(PluginService.getInstalledForHub).mockResolvedValue([record] as any);
     vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ ...record, source_type: 'hub', hub_id: 'hub-1' } as any);
-    vi.mocked(decompress).mockImplementation(async (_src: any, dest: any) => {
+    vi.mocked(extractArchive).mockImplementation(async (_src: any, dest: any) => {
       fs.writeFileSync(path.join(dest, 'index.mjs'), 'new code');
       return [] as any;
     });
@@ -368,7 +368,7 @@ describe('plugin updates', () => {
   });
 
   it('leave the plugin alone when npm install fails', async () => {
-    vi.mocked(decompress).mockImplementation(async (_src: any, dest: any) => {
+    vi.mocked(extractArchive).mockImplementation(async (_src: any, dest: any) => {
       fs.writeFileSync(path.join(dest, 'index.mjs'), 'new code');
       fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ dependencies: { dayjs: '^1.0.0' } }));
       return [] as any;
@@ -407,7 +407,7 @@ describe('plugin updates', () => {
   });
 
   it('refuse from package.json before npm install or loading anything', async () => {
-    vi.mocked(decompress).mockImplementation(async (_src: any, dest: any) => {
+    vi.mocked(extractArchive).mockImplementation(async (_src: any, dest: any) => {
       fs.writeFileSync(path.join(dest, 'index.mjs'), 'new code');
       fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify({ version: '0.9.0' }));
       return [] as any;
@@ -507,7 +507,7 @@ describe('plugin folders per hub', () => {
         ? { id: 'hub-2', name: 'Other Hub', type: 'local_folder', target: secondHubDir }
         : hub()) as any
     );
-    vi.mocked(decompress).mockImplementation(async (_src: any, dest: any) => {
+    vi.mocked(extractArchive).mockImplementation(async (_src: any, dest: any) => {
       fs.writeFileSync(path.join(dest, 'index.mjs'), 'new code');
       return [] as any;
     });
@@ -560,7 +560,7 @@ describe('plugin folders per hub', () => {
     vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ identifier: 'p-old', name: 'Greeting' } as any);
     listGreeting(secondHubDir, { group: 'greeting' });
     await expect(HubSyncService.installPlugin('hub-2', 'greeting')).rejects.toThrow(/\(added by hand\) already uses that name/);
-    expect(decompress).not.toHaveBeenCalled();
+    expect(extractArchive).not.toHaveBeenCalled();
   });
 
   it('take over a group whose plugin folder is gone', async () => {
@@ -613,6 +613,6 @@ describe('plugin folders per hub', () => {
   it('refuse an identifier that is not a plain folder name', async () => {
     listGreeting(secondHubDir, { identifier: '..' });
     await expect(HubSyncService.installPlugin('hub-2', '..')).rejects.toThrow(/can't be used as a plugin folder name/);
-    expect(decompress).not.toHaveBeenCalled();
+    expect(extractArchive).not.toHaveBeenCalled();
   });
 });

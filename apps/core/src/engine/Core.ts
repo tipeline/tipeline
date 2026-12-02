@@ -7,7 +7,7 @@ import os from 'node:os';
 import nodePath from 'path';
 import fs from 'fs';
 import { createHash } from 'crypto';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { TaskService } from '@database/services/TaskService';
 import { sourceHash, workflowFingerprint } from '@utils/workflowFingerprint';
 import { actionGroups, findabilityIssues } from '@engine/WorkflowCatalog';
@@ -822,7 +822,7 @@ export default class Core {
 
     await new Promise<void>((resolve, reject) => {
       const outStream = fs.createWriteStream(targetPath);
-      const archive = archiver('zip', { zlib: { level: 9 } });
+      const archive = new ZipArchive({ zlib: { level: 9 } });
       outStream.on('close', () => resolve());
       outStream.on('error', reject);
       archive.on('warning', reject);
@@ -903,7 +903,7 @@ export default class Core {
 
     await new Promise<void>((resolve, reject) => {
       const outStream = fs.createWriteStream(targetPath);
-      const archive = archiver('zip', { zlib: { level: 9 } });
+      const archive = new ZipArchive({ zlib: { level: 9 } });
       outStream.on('close', () => resolve());
       outStream.on('error', reject);
       archive.on('warning', reject);

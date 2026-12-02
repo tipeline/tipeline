@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import archiver from 'archiver';
-import decompress from 'decompress';
+import { TarArchive, ZipArchive } from 'archiver';
 import zlib from 'zlib';
 import * as tar from 'tar';
 import { z } from 'zod';
 
 import { validations } from '@tipeline/schemas';
+import { extractArchive } from '@utils/safeArchive';
 
 type ArchiveParams = z.infer<typeof validations.compression.archive.runtime.schema>;
 type UnarchiveParams = z.infer<typeof validations.compression.unarchive.runtime.schema>;
@@ -44,9 +44,8 @@ export class GroupCompression {
       const { format, level, path: outputPath, sources } = parsed;
 
       const baseStream = fs.createWriteStream(outputPath);
-      const archive = archiver(format === 'tar.gz' ? 'tar' : format, {
-        zlib: { level: level ?? 9 },
-      });
+      const archive =
+        format === 'zip' ? new ZipArchive({ zlib: { level: level ?? 9 } }) : new TarArchive();
 
       if (format === 'tar.gz') {
         archive.pipe(zlib.createGzip({ level: level ?? 9 })).pipe(baseStream);
@@ -56,8 +55,8 @@ export class GroupCompression {
 
       baseStream.on('close', () => resolve(true));
       baseStream.on('error', (err) => reject(err));
-      archive.on('warning', (err) => reject(err));
-      archive.on('error', (err) => reject(err));
+      archive.on('warning', (err: Error) => reject(err));
+      archive.on('error', (err: Error) => reject(err));
 
       for (const source of sources) {
         const isGlob = /[*?\[\]]/.test(source);
@@ -123,7 +122,7 @@ export class GroupCompression {
         strict: true,
       });
     } else if (ext === '.zip') {
-      await decompress(archivePath, destination);
+      await extractArchive(archivePath, destination);
     } else {
       throw new Error(`Unsupported archive format: ${archivePath}`);
     }

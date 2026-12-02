@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { i18n } from '@/i18n';
 import FormWidget from '@/components/app/widgets/FormWidget.vue';
@@ -465,7 +465,8 @@ describe('DateRangeWidget', () => {
   it('a preset sets from / to and fires change', async () => {
     const wrapper = mountRange();
     await wrapper.find('button#app-period').trigger('click');
-    await nextTick();
+    // The popover content renders once pending promises settle (reka-ui 2.12+).
+    await flushPromises();
     inBody('Last 7 days')!.click();
     await nextTick();
     const expected = presetRange('last7Days');
@@ -489,7 +490,8 @@ describe('DateRangeWidget', () => {
   it('hidePresets leaves only the calendar', async () => {
     const wrapper = mountRange({ hidePresets: true });
     await wrapper.find('button#app-period').trigger('click');
-    await nextTick();
+    // The popover content renders once pending promises settle (reka-ui 2.12+).
+    await flushPromises();
     expect(inBody('Last 7 days')).toBeUndefined();
     wrapper.unmount();
   });

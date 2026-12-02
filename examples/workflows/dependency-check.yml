@@ -1,0 +1,400 @@
+version: 1.0.0
+name: Dependency Check
+description: |
+  Runs every library upgraded in the security update once, for real, and fails at the first one that does not work. Use it after a dependency upgrade, in Desktop, the CLI and the packaged app.
+
+  **What it checks**
+
+  - **Browser** (puppeteer-core): opens Chrome, renders a page, saves a screenshot and a PDF
+  - **PDF** (pdfjs-dist): counts the pages and reads the text back
+  - **Images** (sharp): resizes the screenshot and saves it as WebP
+  - **QR codes** (sharp): makes a QR code and reads it back
+  - **CSV** (csv-parse): writes rows with a quoted comma and reads them back
+  - **Archives** (archiver, tar, safe extraction): zips, tars and tar.gz's a folder, extracts each one and reads the file back
+  - **Email** (nodemailer), only when **Send email** is on: sends the PDF to you as an attachment
+
+  **Test folder** is where every file is written; it is created if needed. Delete it afterwards.
+
+  **Email settings**
+
+  Only needed with **Send email** on. Put these in a `.env` file next to this workflow, or in `~/.tipeline/.env`: `smtpHost`, `smtpPort`, `smtpSecure` (`true` for port 465), `smtpUser`, `smtpPass`, `smtpFrom`, `recipient`.
+author: Jose Daniel Estrada
+tags: [example, test, dependencies, browser, pdf, image, qrcode, csv, compression, email]
+
+pipeline:
+  variables:
+    - type: string
+      name: workDir
+      label: Test folder
+      description: Folder for the files this check writes, e.g. /tmp/tipeline-dependency-check
+      required: true
+      value: /tmp/tipeline-dependency-check
+      visibility: public
+
+    - type: boolean
+      name: sendEmail
+      label: Send email
+      description: Also send the PDF by email (needs the SMTP settings in .env)
+      value: false
+      visibility: public
+
+    - type: string
+      name: report
+      label: Report
+      description: Filled in when every check has passed.
+      value: ''
+      visibility: public
+      output: true
+
+    - type: browser
+      name: browserInstance
+    - type: image
+      name: imageInstance
+    - type: number
+      name: pageCount
+      value: 0
+    - type: string
+      name: pdfText
+      value: ''
+    - type: object
+      name: imageMeta
+      value: {}
+    - type: string
+      name: qrText
+      value: ''
+    - type: array
+      name: csvRows
+      value: []
+    - type: string
+      name: zipText
+      value: ''
+    - type: string
+      name: tarText
+      value: ''
+    - type: string
+      name: tgzText
+      value: ''
+
+  actions:
+    # ------------------------------------------------------------
+    # Folders
+    # ------------------------------------------------------------
+    - group: folder
+      name: create
+      label: Create the test folder
+      params:
+        src: '{{ workDir }}/source/sub'
+
+    - group: file
+      name: write
+      label: Write a file to archive later
+      params:
+        src: '{{ workDir }}/source/sub/hello.txt'
+        data: 'Hello from the dependency check'
+
+    # ------------------------------------------------------------
+    # Browser (puppeteer-core): screenshot + PDF
+    # ------------------------------------------------------------
+    - group: browser
+      name: launch
+      params:
+        headless: true
+        timeout: 30000
+        viewport:
+          width: 1280
+          height: 720
+      destination: browserInstance
+
+    - group: browser
+      name: setContent
+      params:
+        browser: '{= browserInstance =}'
+        content: '<h1>Tipeline dependency check</h1><p>Page rendered by Chrome, read back by pdf.js.</p>'
+
+    - group: browser
+      name: takeScreenshot
+      params:
+        browser: '{= browserInstance =}'
+        options:
+          path: '{{ workDir }}/page.png'
+          fullPage: false
+          type: png
+
+    - group: browser
+      name: generatePDF
+      params:
+        browser: '{= browserInstance =}'
+        options:
+          path: '{{ workDir }}/page.pdf'
+          format: A4
+          printBackground: true
+
+    - group: browser
+      name: close
+      params:
+        browser: '{= browserInstance =}'
+
+    # ------------------------------------------------------------
+    # PDF (pdfjs-dist)
+    # ------------------------------------------------------------
+    - group: pdf
+      name: getPageCount
+      params:
+        path: '{{ workDir }}/page.pdf'
+      destination: pageCount
+
+    - group: pdf
+      name: extractText
+      params:
+        path: '{{ workDir }}/page.pdf'
+      destination: pdfText
+
+    - group: flow
+      name: ifConditional
+      label: Did pdf.js read the text?
+      params:
+        firstOperand: '{{ pdfText }}'
+        compareAs: string
+        operator: notContains
+        secondOperand: 'Tipeline dependency check'
+        actions:
+          - group: flow
+            name: fail
+            params:
+              message: 'PDF check failed: the text read back was "{{ pdfText }}"'
+
+    # ------------------------------------------------------------
+    # Images (sharp)
+    # ------------------------------------------------------------
+    - group: image
+      name: load
+      params:
+        path: '{{ workDir }}/page.png'
+      destination: imageInstance
+
+    - group: image
+      name: resize
+      params:
+        image: '{= imageInstance =}'
+        width: 400
+      destination: imageInstance
+
+    - group: image
+      name: toFile
+      params:
+        image: '{= imageInstance =}'
+        output: '{{ workDir }}/page-small.webp'
+
+    - group: image
+      name: load
+      label: Load the WebP file back
+      params:
+        path: '{{ workDir }}/page-small.webp'
+      destination: imageInstance
+
+    - group: image
+      name: metadata
+      params:
+        image: '{= imageInstance =}'
+      destination: imageMeta
+
+    - group: flow
+      name: ifConditional
+      label: Is it a 400px WebP?
+      params:
+        firstOperand: '{{ imageMeta.format }}-{{ imageMeta.width }}'
+        compareAs: string
+        operator: neq
+        secondOperand: 'webp-400'
+        actions:
+          - group: flow
+            name: fail
+            params:
+              message: 'Image check failed: got {{ imageMeta.format }}, {{ imageMeta.width }}px wide'
+
+    # ------------------------------------------------------------
+    # QR codes (sharp)
+    # ------------------------------------------------------------
+    - group: qrcode
+      name: generate
+      params:
+        text: 'tipeline-dependency-check'
+        path: '{{ workDir }}/qr.png'
+
+    - group: qrcode
+      name: read
+      params:
+        path: '{{ workDir }}/qr.png'
+      destination: qrText
+
+    - group: flow
+      name: ifConditional
+      label: Did the QR code read back?
+      params:
+        firstOperand: '{{ qrText }}'
+        compareAs: string
+        operator: neq
+        secondOperand: 'tipeline-dependency-check'
+        actions:
+          - group: flow
+            name: fail
+            params:
+              message: 'QR code check failed: read "{{ qrText }}"'
+
+    # ------------------------------------------------------------
+    # CSV (csv-parse)
+    # ------------------------------------------------------------
+    - group: file
+      name: writeCSV
+      params:
+        src: '{{ workDir }}/stock.csv'
+        rows:
+          - name: beans
+            qty: 3
+          - name: 'milk, oat'
+            qty: 2
+
+    - group: file
+      name: readCSV
+      params:
+        src: '{{ workDir }}/stock.csv'
+        options:
+          columns: true
+          skip_empty_lines: true
+          delimiter: ','
+          trim: true
+      destination: csvRows
+
+    - group: flow
+      name: ifConditional
+      label: Did the quoted comma survive?
+      params:
+        firstOperand: '{{ csvRows[1].name }}'
+        compareAs: string
+        operator: neq
+        secondOperand: 'milk, oat'
+        actions:
+          - group: flow
+            name: fail
+            params:
+              message: 'CSV check failed: the second row is "{{ csvRows[1].name }}"'
+
+    # ------------------------------------------------------------
+    # Archives (archiver, tar, safe extraction)
+    # ------------------------------------------------------------
+    - group: compression
+      name: archive
+      params:
+        path: '{{ workDir }}/archive.zip'
+        sources:
+          - '{{ workDir }}/source'
+        format: zip
+
+    - group: compression
+      name: unarchive
+      params:
+        path: '{{ workDir }}/archive.zip'
+        destination: '{{ workDir }}/extracted/zip'
+
+    - group: file
+      name: read
+      params:
+        src: '{{ workDir }}/extracted/zip/source/sub/hello.txt'
+      destination: zipText
+
+    - group: compression
+      name: archive
+      params:
+        path: '{{ workDir }}/archive.tar'
+        sources:
+          - '{{ workDir }}/source'
+        format: tar
+
+    - group: compression
+      name: unarchive
+      params:
+        path: '{{ workDir }}/archive.tar'
+        destination: '{{ workDir }}/extracted/tar'
+
+    - group: file
+      name: read
+      params:
+        src: '{{ workDir }}/extracted/tar/source/sub/hello.txt'
+      destination: tarText
+
+    - group: compression
+      name: archive
+      params:
+        path: '{{ workDir }}/archive.tar.gz'
+        sources:
+          - '{{ workDir }}/source'
+        level: 7
+        format: tar.gz
+
+    - group: compression
+      name: unarchive
+      params:
+        path: '{{ workDir }}/archive.tar.gz'
+        destination: '{{ workDir }}/extracted/tar.gz'
+
+    - group: file
+      name: read
+      params:
+        src: '{{ workDir }}/extracted/tar.gz/source/sub/hello.txt'
+      destination: tgzText
+
+    - group: flow
+      name: ifConditional
+      label: Did every archive extract the same file?
+      params:
+        firstOperand: '{{ zipText }}|{{ tarText }}|{{ tgzText }}'
+        compareAs: string
+        operator: neq
+        secondOperand: 'Hello from the dependency check|Hello from the dependency check|Hello from the dependency check'
+        actions:
+          - group: flow
+            name: fail
+            params:
+              message: 'Archive check failed: zip "{{ zipText }}", tar "{{ tarText }}", tar.gz "{{ tgzText }}"'
+
+    # ------------------------------------------------------------
+    # Email (nodemailer), only when asked
+    # ------------------------------------------------------------
+    - group: flow
+      name: ifConditional
+      label: Send the email?
+      params:
+        firstOperand: '{= sendEmail =}'
+        compareAs: boolean
+        operator: isTrue
+        actions:
+          - group: email
+            name: send
+            params:
+              host: '{{ _env.smtpHost }}'
+              port: '{{ _env.smtpPort }}'
+              secure: '{{ _env.smtpSecure }}'
+              user: '{{ _env.smtpUser }}'
+              pass: '{{ _env.smtpPass }}'
+              from: '{{ _env.smtpFrom }}'
+              to: '{{ _env.recipient }}'
+              subject: 'Tipeline dependency check'
+              text: 'The dependency check passed. The PDF it printed is attached.'
+              html: '<p>The dependency check <strong>passed</strong>. The PDF it printed is attached.</p>'
+              attachments:
+                - filename: page.pdf
+                  path: '{{ workDir }}/page.pdf'
+
+    # ------------------------------------------------------------
+    # Report
+    # ------------------------------------------------------------
+    - group: variable
+      name: set
+      params:
+        name: report
+        value: 'All checks passed: browser, PDF ({{ pageCount }} page), image ({{ imageMeta.format }} {{ imageMeta.width }}x{{ imageMeta.height }}), QR code, CSV, zip/tar/tar.gz. Email sent: {{ sendEmail }}. Files are in {{ workDir }}.'
+
+    - group: system
+      name: message
+      params:
+        text: '{{ report }}'

@@ -1,4 +1,4 @@
-import decompress from 'decompress';
+import { readArchive, type ArchiveFile } from '@utils/safeArchive';
 import { Parser } from '@utils/Parser';
 import { HubService } from '@database/services/HubService';
 import { HubProviderFactory } from '@/hub/HubProviderFactory';
@@ -135,23 +135,20 @@ async function appDetail(hub: Hub, itemIdentifier: string): Promise<HubAppDetail
 async function pluginDetail(hub: Hub, itemIdentifier: string): Promise<HubPluginDetail> {
   const item = await findItem(hub, 'plugin', itemIdentifier);
   const archivePath = await HubProviderFactory.getProvider(hub).fetchFile(hub, item);
-  let entries: { path: string; type: string; data: Buffer }[];
+  let entries: ArchiveFile[];
   try {
     // Read into memory: nothing is written to disk and none of the plugin's code runs.
-    entries = (await decompress(archivePath)) as any;
+    entries = await readArchive(archivePath);
   } finally {
     removeHubDownload(hub, archivePath);
   }
 
   const files = entries
-    .filter((entry) => entry.type === 'file')
     .map((entry) => ({ path: entry.path, size: entry.data.length }))
     .sort((a, b) => a.path.localeCompare(b.path));
 
   let pkg: any = {};
-  const packageEntry = entries.find(
-    (entry) => entry.type === 'file' && entry.path === 'package.json'
-  );
+  const packageEntry = entries.find((entry) => entry.path === 'package.json');
   if (packageEntry) {
     try {
       pkg = JSON.parse(packageEntry.data.toString('utf-8'));

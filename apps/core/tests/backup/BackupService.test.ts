@@ -2,8 +2,8 @@ import { unseal } from '@utils/secretBox';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import archiver from 'archiver';
-import decompress from 'decompress';
+import { ZipArchive } from 'archiver';
+import decompress from '@xhmikosr/decompress';
 import knexFactory, { type Knex } from 'knex';
 import { Model } from 'objection';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -163,7 +163,7 @@ const tmpZip = (name = 'backup.zip') => path.join(fs.mkdtempSync(path.join(os.tm
 async function zip(target: string, files: Record<string, string>) {
   await new Promise<void>((resolve, reject) => {
     const out = fs.createWriteStream(target);
-    const archive = archiver('zip');
+    const archive = new ZipArchive();
     out.on('close', () => resolve());
     archive.on('error', reject);
     archive.pipe(out);

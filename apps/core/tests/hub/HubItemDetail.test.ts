@@ -2,7 +2,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import os from 'os';
 import path from 'path';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@database/services/HubService', () => ({
@@ -74,7 +74,7 @@ const checksumOf = (file: string) => `sha256:${crypto.createHash('sha256').updat
 async function zip(target: string, files: Record<string, string>) {
   await new Promise<void>((resolve, reject) => {
     const out = fs.createWriteStream(target);
-    const archive = archiver('zip');
+    const archive = new ZipArchive();
     out.on('close', () => resolve());
     archive.on('error', reject);
     archive.pipe(out);
