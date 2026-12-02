@@ -1,6 +1,6 @@
 {
   "name": "@tipeline/core",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Tipeline Core",
   "type": "module",
   "scripts": {
@@ -58,8 +58,8 @@
     "@apidevtools/swagger-parser": "^10.1.1",
     "@date-fns/tz": "^1.5.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@tipeline/schemas": "0.1.5",
-    "@tipeline/utils": "0.1.5",
+    "@tipeline/schemas": "0.1.6",
+    "@tipeline/utils": "0.1.6",
     "@xhmikosr/decompress": "^11.1.4",
     "archiver": "^8.0.0",
     "axios": "^1.9.0",
