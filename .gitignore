@@ -8,6 +8,8 @@ node_modules/
 **/dist-electron/
 **/release/
 **/build/
+# Desktop's build resources (macOS entitlements, app icon) are source files, not output.
+!apps/desktop/build/
 
 # Compiled binaries (CLI, desktop, etc.)
 *.exe
