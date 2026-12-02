@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import decompress from 'decompress';
+import decompress from '@xhmikosr/decompress';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@database/services/TaskService', () => ({

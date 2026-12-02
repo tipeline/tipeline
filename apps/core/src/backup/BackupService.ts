@@ -1,8 +1,8 @@
 import { openSourceSecrets, redactSecretValues, seal, sealSourceSecrets, unseal } from '@utils/secretBox';
 import fs from 'fs';
 import nodePath from 'path';
-import archiver from 'archiver';
-import decompress from 'decompress';
+import { ZipArchive } from 'archiver';
+import { readArchive, type ArchiveFile } from '@utils/safeArchive';
 import type { Knex } from 'knex';
 import { generateIdentifier, parsePlan, readableFileNames } from '@tipeline/utils';
 import { Task as TaskModel } from '@database/models/Task';
@@ -342,7 +342,7 @@ export class BackupService {
     fs.mkdirSync(nodePath.dirname(targetPath), { recursive: true });
     await new Promise<void>((resolve, reject) => {
       const outStream = fs.createWriteStream(targetPath);
-      const archive = archiver('zip', { zlib: { level: 9 } });
+      const archive = new ZipArchive({ zlib: { level: 9 } });
       outStream.on('close', () => resolve());
       outStream.on('error', reject);
       archive.on('warning', reject);
@@ -369,13 +369,13 @@ export class BackupService {
   private static async readArchive(archivePath: string, options: { projectOnly?: boolean } = {}) {
     if (!fs.existsSync(archivePath)) throw new Error(`Backup file not found: ${archivePath}`);
 
-    let entries: { path: string; data: Buffer; type: string }[];
+    let entries: ArchiveFile[];
     try {
-      entries = (await decompress(archivePath)) as any;
+      entries = await readArchive(archivePath);
     } catch (e: any) {
       throw new Error(`Not a valid backup archive: ${e.message}`);
     }
-    const file = new Map(entries.filter((e) => e.type === 'file').map((e) => [e.path.replace(/^\.\//, ''), e.data]));
+    const file = new Map(entries.map((e) => [e.path, e.data]));
 
     const manifestData = file.get('manifest.json');
     if (!manifestData) throw new Error('Not a Tipeline backup: manifest.json is missing');
