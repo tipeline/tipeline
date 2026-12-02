@@ -1,6 +1,6 @@
 {
   "name": "@tipeline/cli",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Tipeline CLI",
   "type": "module",
   "bin": {
@@ -17,11 +17,11 @@
   "author": "José Daniel Estrada Guzmán",
   "license": "Apache-2.0",
   "dependencies": {
-    "@tipeline/agent": "0.1.6",
-    "@tipeline/core": "0.1.6",
-    "@tipeline/i18n": "0.1.6",
-    "@tipeline/types": "0.1.6",
-    "@tipeline/utils": "0.1.6",
+    "@tipeline/agent": "0.1.7",
+    "@tipeline/core": "0.1.7",
+    "@tipeline/i18n": "0.1.7",
+    "@tipeline/types": "0.1.7",
+    "@tipeline/utils": "0.1.7",
     "chalk": "^5.4.1",
     "cli-table3": "^0.6.5",
     "commander": "^13.1.0",
