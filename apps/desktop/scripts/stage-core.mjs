@@ -12,6 +12,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { execFileSync, execSync } from 'node:child_process';
+import { findMissingPackages } from './checkStagedCore.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -105,17 +106,17 @@ for (const depPath of coreDepPaths) {
   copied++;
 }
 
-// Every package Core imports must be in the staged copy: a missing one only shows when the
-// installed app's Core fails to start (0.1.6 shipped without tar this way).
-const coreDependencies = Object.keys(
-  JSON.parse(fs.readFileSync(path.join(CORE_DIR, 'package.json'), 'utf-8')).dependencies ?? {}
-);
-const missing = coreDependencies.filter(
-  (name) => !fs.existsSync(path.join(OUT_DIR, 'node_modules', name, 'package.json'))
-);
-if (missing.length) {
-  throw new Error(`[stage-core] Core dependencies missing from the staged copy: ${missing.join(', ')}`);
+// Every package Core or a staged package needs must be in the staged copy: a missing one
+// only shows when the installed app's Core fails to start (0.1.6 shipped without tar).
+const missingPackages = findMissingPackages(OUT_DIR);
+if (missingPackages.length) {
+  throw new Error(
+    `[stage-core] Packages missing from the staged Core:\n${missingPackages
+      .map(({ name, neededBy }) => `  ${name} (needed by ${neededBy})`)
+      .join('\n')}`
+  );
 }
+console.log('[stage-core] every package Core and its dependencies need is staged');
 
 // macOS treats any directory named "*.app" as an application bundle and
 // tries to codesign it as one — which breaks for packages that happen to
