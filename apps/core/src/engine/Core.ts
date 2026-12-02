@@ -7,9 +7,9 @@ import os from 'node:os';
 import nodePath from 'path';
 import fs from 'fs';
 import { createHash } from 'crypto';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { TaskService } from '@database/services/TaskService';
-import { sourceHash, workflowFingerprint } from '@utils/workflowFingerprint';
+import { contentFingerprint, sourceHash, workflowFingerprint } from '@utils/workflowFingerprint';
 import { actionGroups, findabilityIssues } from '@engine/WorkflowCatalog';
 import { HubWorkflowCatalog } from '@/hub/HubWorkflowCatalog';
 import { hubItemDetail } from '@/hub/HubItemDetail';
@@ -72,6 +72,29 @@ import { CORE_VERSION } from '@utils/coreVersion';
 import { toStartedBy, type StartedBy } from '@utils/runInfo';
 import { accountDisplayName } from '@tipeline/utils/accountName';
 import { AlertService, type AlertListQuery } from '@database/services/AlertService';
+
+/** The answers to Core.appInstallCheck, per app and per bundled workflow alias. */
+export type AppInstallChoices = {
+  app?: 'copy' | { replace: string };
+  workflows?: Record<string, 'copy' | { use: string } | { replace: string }>;
+};
+
+/** What installing an app file would duplicate (see Core.appInstallCheck). */
+export type AppInstallCheck = {
+  app: {
+    name: string;
+    matches: { identifier: string; name: string; version: string | null; createdAt: string | null }[];
+  };
+  workflows: {
+    alias: string;
+    file: string;
+    name: string;
+    version: string | null;
+    /** The installed workflow that is the same; it is reused without asking. */
+    reuse: string | null;
+    matches: Awaited<ReturnType<typeof TaskService.getInstallMatches>>;
+  }[];
+};
 
 export default class Core {
   /**
@@ -579,10 +602,106 @@ export default class Core {
    *
    * Everything is validated before anything is installed (the app with placeholder
    * identifiers, then every referenced workflow file), so a broken app or workflow
-   * doesn't leave half an install behind. Workflows already installed from the same
-   * file contents are reused rather than installed again.
+   * doesn't leave half an install behind. A bundled workflow that is already installed
+   * (same name and steps, or the same file not edited since) is reused rather than
+   * installed again.
+   *
+   * `choices` are the answers to appInstallCheck: replace an app with the same name, and
+   * for each workflow alias use or replace an existing workflow, or install a copy.
+   * Without them the app is a new app and a workflow that isn't the same is a new one.
    */
-  static async appInstall(path: string) {
+  static async appInstall(path: string, choices: AppInstallChoices = {}) {
+    const { fileRefs, withIdentifiers } = Core.readAppFile(path);
+
+    // Every choice is checked before anything is written.
+    const appChoice = choices.app;
+    if (appChoice && appChoice !== 'copy' && !(await AppService.getByIdentifier(appChoice.replace))) {
+      throw new Error(`App to replace not found: ${appChoice.replace}`);
+    }
+    for (const [alias, choice] of Object.entries(choices.workflows ?? {})) {
+      if (choice === 'copy') continue;
+      const identifier = 'use' in choice ? choice.use : choice.replace;
+      if (!(await TaskService.getByIdentifier(identifier))) {
+        throw new Error(`Workflow chosen for "${alias}" not found: ${identifier}`);
+      }
+    }
+
+    const installed: Record<string, string> = {};
+    const sameInstall = new Map<string, string>();
+    for (const [alias, file] of fileRefs) {
+      const choice = choices.workflows?.[alias];
+      if (choice && choice !== 'copy' && 'use' in choice) {
+        installed[alias] = choice.use;
+      } else if (choice && choice !== 'copy') {
+        await Core.reloadFrom(choice.replace, Parser.importFromFile(file), nodePath.dirname(file));
+        installed[alias] = choice.replace;
+      } else if (choice === 'copy') {
+        const validatedTask = TaskValidator.validateFormat(Parser.importFromFile(file));
+        installed[alias] = (await Core.installValidated(validatedTask, nodePath.dirname(file), undefined, sameInstall)).identifier;
+      } else {
+        installed[alias] = (await Core.installOrReuseFile(file, sameInstall)).identifier;
+      }
+    }
+
+    const { name, description, author, version, source } = splitAppDocument(withIdentifiers(installed));
+    if (appChoice && appChoice !== 'copy') {
+      await AppService.updateMeta(appChoice.replace, { name, description, author, version });
+      await AppService.updateSource(appChoice.replace, source as string, 'reload');
+      return await AppService.getByIdentifier(appChoice.replace);
+    }
+    return await AppService.install({ name, description, author, version, source });
+  }
+
+  /**
+   * What installing this app file would duplicate, so Desktop can ask first: apps with the
+   * same name, and for each bundled workflow either the one that will be reused (the same
+   * workflow) or the workflows it may duplicate (same name or same file, but changed).
+   * Nothing is installed; the file is checked like an install.
+   */
+  static async appInstallCheck(path: string): Promise<AppInstallCheck> {
+    const { doc, fileRefs } = Core.readAppFile(path);
+    const appName = typeof doc?.name === 'string' ? doc.name.trim() : '';
+    const apps = appName
+      ? (await AppService.getAll()).filter(
+          (a: any) => !a.hub_id && (a.name ?? '').trim().toLowerCase() === appName.toLowerCase()
+        )
+      : [];
+
+    const workflows: AppInstallCheck['workflows'] = [];
+    const seen = new Set<string>();
+    for (const [alias, file] of fileRefs) {
+      const validatedTask = TaskValidator.validateFormat(Parser.importFromFile(file));
+      const reuse = await Core.findSameWorkflow(validatedTask);
+      const matches = reuse
+        ? []
+        : await TaskService.getInstallMatches(workflowFingerprint(validatedTask), validatedTask.name);
+      workflows.push({
+        alias,
+        file: nodePath.basename(file),
+        name: validatedTask.name,
+        version: validatedTask.version ?? null,
+        reuse: reuse?.identifier ?? null,
+        matches: seen.has(file) ? [] : matches,
+      });
+      seen.add(file);
+    }
+
+    return {
+      app: {
+        name: appName,
+        matches: apps.map((a: any) => ({
+          identifier: a.identifier,
+          name: a.name,
+          version: a.version ?? null,
+          createdAt: a.created_at ?? null,
+        })),
+      },
+      workflows,
+    };
+  }
+
+  /** Reads and checks an app file and every workflow file it names; writes nothing. */
+  private static readAppFile(path: string) {
     const doc = Parser.importFromFile(path) as any;
     const baseDir = nodePath.dirname(path);
     const declared: Record<string, any> = doc?.workflows && typeof doc.workflows === 'object' ? doc.workflows : {};
@@ -608,18 +727,38 @@ export default class Core {
       if (!fs.existsSync(file)) throw new Error(`Workflow file for "${alias}" not found: ${file}`);
       TaskValidator.validateFormat(Parser.importFromFile(file));
     }
+    return { doc, fileRefs, withIdentifiers };
+  }
 
-    // A bundled workflow already installed from identical file contents (by this or another
-    // app, or on its own) and not edited since is reused, so apps sharing workflows don't
-    // install duplicates. A changed file, or an edited install, gets a new workflow.
-    const installed: Record<string, string> = {};
-    const sameInstall = new Map<string, string>();
-    for (const [alias, file] of fileRefs) {
-      installed[alias] = (await Core.installOrReuseFile(file, sameInstall)).identifier;
+  /**
+   * An installed workflow that is the same as this checked file: installed from these
+   * exact contents and not edited since, or (wherever it came from) with the same name
+   * and steps. Both sides go through an export first, so left-out secret values and step
+   * identifiers don't count as a difference.
+   */
+  private static async findSameWorkflow(validatedTask: any): Promise<{ identifier: string } | null> {
+    const unchanged = await TaskService.getUnchangedFileInstall(workflowFingerprint(validatedTask));
+    if (unchanged) return { identifier: unchanged.identifier };
+    const comparable = (task: unknown) => {
+      try {
+        const yaml = Parser.exportToString(redactSecretValues(task).source);
+        return contentFingerprint(TaskValidator.validateFormat(Parser.importFromString(yaml)));
+      } catch {
+        return null;
+      }
+    };
+    const wanted = comparable(structuredClone(validatedTask));
+    if (!wanted) return null;
+    for (const candidate of await TaskService.getSameNameWithSource(validatedTask.name ?? '')) {
+      let source: unknown;
+      try {
+        source = JSON.parse(candidate.source);
+      } catch {
+        continue;
+      }
+      if (comparable(source) === wanted) return { identifier: candidate.identifier };
     }
-
-    const { name, description, author, version, source } = splitAppDocument(withIdentifiers(installed));
-    return await AppService.install({ name, description, author, version, source });
+    return null;
   }
 
   /**
@@ -822,7 +961,7 @@ export default class Core {
 
     await new Promise<void>((resolve, reject) => {
       const outStream = fs.createWriteStream(targetPath);
-      const archive = archiver('zip', { zlib: { level: 9 } });
+      const archive = new ZipArchive({ zlib: { level: 9 } });
       outStream.on('close', () => resolve());
       outStream.on('error', reject);
       archive.on('warning', reject);
@@ -903,7 +1042,7 @@ export default class Core {
 
     await new Promise<void>((resolve, reject) => {
       const outStream = fs.createWriteStream(targetPath);
-      const archive = archiver('zip', { zlib: { level: 9 } });
+      const archive = new ZipArchive({ zlib: { level: 9 } });
       outStream.on('close', () => resolve());
       outStream.on('error', reject);
       archive.on('warning', reject);
@@ -1107,12 +1246,12 @@ export default class Core {
   }
 
   /**
-   * For a file another workflow or an app ships: the workflow installed earlier from the
-   * same contents and not edited since, else a new install of it.
+   * For a file another workflow or an app ships: the same workflow when one is installed
+   * (see findSameWorkflow), else a new install of it.
    */
   private static async installOrReuseFile(path: string, installed: Map<string, string>) {
     const validatedTask = TaskValidator.validateFormat(Parser.importFromFile(path));
-    const existing = await TaskService.getUnchangedFileInstall(workflowFingerprint(validatedTask));
+    const existing = await Core.findSameWorkflow(validatedTask);
     if (existing) return existing;
     return await Core.installValidated(validatedTask, nodePath.dirname(path), undefined, installed);
   }

@@ -8,6 +8,7 @@ vi.mock('@engine/Core', () => ({
     appUpdateSource: vi.fn(),
     appUninstall: vi.fn(),
     appInstall: vi.fn(),
+    appInstallCheck: vi.fn(),
     appExport: vi.fn(),
     tableDataFetch: vi.fn(),
     appHistoryFetch: vi.fn(),
@@ -47,6 +48,7 @@ describe('appHandlers', () => {
     vi.mocked(Core.appUpdateSource).mockReset();
     vi.mocked(Core.appUninstall).mockReset();
     vi.mocked(Core.appInstall).mockReset();
+    vi.mocked(Core.appInstallCheck).mockReset();
     vi.mocked(Core.appExport).mockReset();
     vi.mocked(Core.tableDataFetch).mockReset();
     vi.mocked(Core.appHistoryFetch).mockReset();
@@ -309,6 +311,31 @@ describe('appHandlers', () => {
         'onAppInstall',
         IPCMessage.failure('boom', 'corr-6')
       );
+    });
+
+    const noConflicts = { app: { name: 'A', matches: [] }, workflows: [{ alias: 'w', reuse: 'wf-1', matches: [{}] }] };
+
+    it('with ask, answers the check and installs nothing when something may be a duplicate', async () => {
+      const check = { app: { name: 'A', matches: [{ identifier: 'app-1' }] }, workflows: [] };
+      vi.mocked(Core.appInstallCheck).mockResolvedValue(check as any);
+      await transport.handlers.get('appInstall')!({ payload: { path: '/a.yml', ask: true }, correlationId: 'c' }, client);
+      expect(Core.appInstall).not.toHaveBeenCalled();
+      expect(transport.emit).toHaveBeenCalledWith(client, 'onAppInstall', IPCMessage.success({ check }, 'c'));
+    });
+
+    it('with ask, installs straight away when every workflow is reused and no app has the name', async () => {
+      vi.mocked(Core.appInstallCheck).mockResolvedValue(noConflicts as any);
+      vi.mocked(Core.appInstall).mockResolvedValue({ identifier: 'app-2' } as any);
+      await transport.handlers.get('appInstall')!({ payload: { path: '/a.yml', ask: true }, correlationId: 'c' }, client);
+      expect(Core.appInstall).toHaveBeenCalledWith('/a.yml', {});
+    });
+
+    it('passes the choices through', async () => {
+      const choices = { app: 'copy', workflows: { w: { use: 'wf-1' } } };
+      vi.mocked(Core.appInstall).mockResolvedValue({ identifier: 'app-3' } as any);
+      await transport.handlers.get('appInstall')!({ payload: { path: '/a.yml', choices }, correlationId: 'c' }, client);
+      expect(Core.appInstallCheck).not.toHaveBeenCalled();
+      expect(Core.appInstall).toHaveBeenCalledWith('/a.yml', choices);
     });
 
     it('does nothing when client is falsy', async () => {

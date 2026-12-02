@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import knexFactory, { type Knex } from 'knex';
 import { Model } from 'objection';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -37,7 +37,7 @@ const zipFolder = async (dir: string) => {
   const target = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'project-example-')), `${dir}.zip`);
   await new Promise<void>((resolve, reject) => {
     const out = fs.createWriteStream(target);
-    const archive = archiver('zip');
+    const archive = new ZipArchive();
     out.on('close', () => resolve());
     archive.on('error', reject);
     archive.pipe(out);

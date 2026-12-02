@@ -131,7 +131,10 @@ Core.appList(): Promise<App[]>
 Core.appDetail(identifier: string): Promise<App & { source_error: string | null }>
 Core.appNew(data: { name: string; description?: string; source?: unknown }): Promise<App>
 Core.appUpdateSource(identifier: string, source: unknown): Promise<App>  // throws app.validationFailed
-Core.appInstall(path: string): Promise<App>
+// choices: app 'copy' | { replace }, and per workflow alias 'copy' | { use } | { replace }
+Core.appInstall(path: string, choices?: AppInstallChoices): Promise<App>
+// what the install would duplicate: same-name apps; per workflow the one reused, or matches
+Core.appInstallCheck(path: string): Promise<AppInstallCheck>
 Core.appUninstall(identifier: string): Promise<void>
 
 // Runnables — resolved from the app's stored source, never from the caller

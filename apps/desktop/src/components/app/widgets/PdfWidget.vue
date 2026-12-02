@@ -5,7 +5,9 @@ import { ChevronLeft, ChevronRight, FileText, FileWarning, Loader2, Minus, MoveH
 import { loadPdfBytes, pdfSource, PdfLoadError } from '@/utils/appPdf';
 import { APP_RUNTIME } from '../appRuntimeKey';
 // Only the worker's URL here; pdf.js itself loads when a PDF is first shown.
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+// The legacy build: pdf.js 6 uses newer JavaScript (Math.sumPrecise, …) than Electron's
+// Chromium has, and only the legacy build fills it in.
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import AppSkeleton from './AppSkeleton.vue';
 
 // A PDF — a web link, a file a workflow wrote (inside ~/Tipeline), or base64 — drawn
@@ -27,7 +29,13 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const runtime = inject(APP_RUNTIME, null);
 
-type PdfDoc = { numPages: number; getPage(n: number): Promise<any>; destroy(): Promise<void> };
+// pdf.js 6 has no doc.destroy(): a document is closed through the task that loaded it.
+type PdfDoc = {
+  numPages: number;
+  getPage(n: number): Promise<any>;
+  loadingTask: { destroy(): Promise<void> };
+};
+const closeDoc = (d: PdfDoc | null | undefined) => void d?.loadingTask.destroy();
 
 const source = computed(() => pdfSource(props.props.src));
 const isBinding = computed(() => typeof props.props.src === 'string' && /\{[{=%]/.test(props.props.src));
@@ -65,7 +73,7 @@ watch(
 let pdfjs: typeof import('pdfjs-dist') | null = null;
 async function lib() {
   if (!pdfjs) {
-    pdfjs = await import('pdfjs-dist');
+    pdfjs = (await import('pdfjs-dist/legacy/build/pdf.mjs')) as typeof import('pdfjs-dist');
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   }
   return pdfjs;
@@ -79,7 +87,7 @@ async function load() {
   pages.value = 0;
   drawn.clear();
   for (const key of Object.keys(shapes)) delete shapes[Number(key)];
-  void old?.destroy();
+  closeDoc(old);
   error.value = null;
   if (props.editable || !['url', 'file', 'data'].includes(source.value.kind)) return;
   loading.value = true;
@@ -87,7 +95,7 @@ async function load() {
     const bytes = await loadPdfBytes(source.value, version.value, runtime?.appIdentifier());
     const { getDocument } = await lib();
     const next = (await getDocument({ data: bytes }).promise) as unknown as PdfDoc;
-    if (id !== loadId) return void next.destroy();
+    if (id !== loadId) return closeDoc(next);
     const first = await next.getPage(1);
     const vp = first.getViewport({ scale: 1 });
     aspect.value = vp.height / vp.width;
@@ -203,7 +211,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   io?.disconnect();
   ro?.disconnect();
-  void doc.value?.destroy();
+  closeDoc(doc.value);
 });
 
 // ---- toolbar

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import decompress from 'decompress';
+import { extractArchive } from '@utils/safeArchive';
 import semver from 'semver';
 import { Parser } from '@utils/Parser';
 import { addActionsIdentifiers } from '@utils/ActionIdentifiers';
@@ -347,7 +347,7 @@ export class HubSyncService {
     try {
       console.log(`[HubSyncService] Extracting ${archivePath} to ${stagedDir}...`);
       try {
-        await decompress(archivePath, stagedDir);
+        await extractArchive(archivePath, stagedDir);
       } finally {
         removeHubDownload(hub, archivePath);
       }

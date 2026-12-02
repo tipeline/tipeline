@@ -11,7 +11,7 @@ const { pluginsDir } = vi.hoisted(() => ({
 }));
 
 vi.mock('axios', () => ({ default: { get: vi.fn() } }));
-vi.mock('decompress', () => ({ default: vi.fn() }));
+vi.mock('@utils/safeArchive', () => ({ extractArchive: vi.fn(), readArchive: vi.fn() }));
 vi.mock('child_process', () => ({ spawn: vi.fn() }));
 vi.mock('@/plugin/PluginLoader', () => ({
   PLUGINS_DIR: pluginsDir,
@@ -48,7 +48,7 @@ vi.mock('@database/services/PluginService', () => ({
 }));
 
 import axios from 'axios';
-import decompress from 'decompress';
+import { extractArchive } from '@utils/safeArchive';
 import { spawn } from 'child_process';
 import { HubSyncService } from '@/hub/HubSyncService';
 import { RemoteHubProvider } from '@/hub/RemoteHubProvider';
@@ -108,7 +108,7 @@ beforeEach(() => {
   );
 
   // Extraction writes the plugin's entry file; npm install exits cleanly.
-  vi.mocked(decompress).mockImplementation(async (_src: any, dest: any) => {
+  vi.mocked(extractArchive).mockImplementation(async (_src: any, dest: any) => {
     fs.writeFileSync(path.join(dest, 'index.mjs'), 'export default {}');
     return [] as any;
   });
@@ -189,7 +189,7 @@ describe('hub checksums: local folder hub', () => {
     await expect(HubSyncService.installPlugin('hub-1', 'greeting')).rejects.toThrow(
       'Plugin "greeting" from hub "Team Hub" failed its checksum check'
     );
-    expect(decompress).not.toHaveBeenCalled();
+    expect(extractArchive).not.toHaveBeenCalled();
     expect(spawn).not.toHaveBeenCalled();
     expect(PluginService.markHubInstalled).not.toHaveBeenCalled();
     expect(fs.readdirSync(pluginsDir)).toEqual([]);
@@ -210,7 +210,7 @@ describe('hub checksums: local folder hub', () => {
     await expect(HubSyncService.updatePlugin('greeting')).rejects.toThrow('failed its checksum check');
 
     expect(fs.readFileSync(path.join(installedDir, 'index.mjs'), 'utf-8')).toBe('old version');
-    expect(decompress).not.toHaveBeenCalled();
+    expect(extractArchive).not.toHaveBeenCalled();
     expect(PluginService.markSynced).not.toHaveBeenCalled();
     expect(PluginService.setHubStatus).toHaveBeenCalledWith('greeting', 'error');
   });
@@ -240,7 +240,7 @@ describe('hub checksums: local folder hub', () => {
 
     expect(TaskService.installFromHub).not.toHaveBeenCalled();
     expect(AppService.installFromHub).not.toHaveBeenCalled();
-    expect(decompress).not.toHaveBeenCalled();
+    expect(extractArchive).not.toHaveBeenCalled();
     expect(spawn).not.toHaveBeenCalled();
     expect(PluginService.markHubInstalled).not.toHaveBeenCalled();
   });
