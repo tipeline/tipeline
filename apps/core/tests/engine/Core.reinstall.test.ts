@@ -6,6 +6,7 @@ import knexFactory, { type Knex } from 'knex';
 import { Model } from 'objection';
 import Core from '@engine/Core';
 import { TaskService } from '@database/services/TaskService';
+import { AppService } from '@database/services/AppService';
 
 // Installing a workflow file that is already installed, against a real database: what
 // counts as a match, what counts as edited, Replace, and the silent reuse apps and
@@ -177,5 +178,118 @@ pipeline:
     await editSource(await childOf(p1.identifier));
     const p3 = await Core.taskInstall(parent);
     expect(await childOf(p3.identifier)).not.toBe(await childOf(p1.identifier));
+  });
+});
+
+describe('app install check and choices', () => {
+  const EXAMPLE_DIR = path.resolve(__dirname, '../../../../examples/apps');
+  const DASHBOARD = path.join(EXAMPLE_DIR, 'simple-dashboard.yml');
+  const idOf = (app: any, alias = 'listRecords') => JSON.parse(app.source).workflows[alias].identifier;
+  const workflowCount = async () => (await knex('task').count({ n: '*' }))[0].n;
+  const appCount = async () => (await knex('app').count({ n: '*' }))[0].n;
+
+  beforeEach(async () => {
+    await knex('app_revision').del();
+    await knex('app').del();
+  });
+
+  // An export of the installed app: the app file plus its workflows as they are now.
+  const exportCopy = async (app: any) => {
+    fs.mkdirSync(path.join(dir, 'workflows'));
+    fs.copyFileSync(DASHBOARD, path.join(dir, 'app.yml'));
+    for (const [alias, file] of [
+      ['listRecords', 'list-records.yml'],
+      ['setStatus', 'update-record-status.yml'],
+    ]) {
+      const { content } = await Core.taskExportContent(idOf(app, alias));
+      fs.writeFileSync(path.join(dir, 'workflows', file), content);
+    }
+    return path.join(dir, 'app.yml');
+  };
+
+  it('asks nothing the first time', async () => {
+    const check = await Core.appInstallCheck(DASHBOARD);
+    expect(check.app).toEqual({ name: 'Simple Dashboard', matches: [] });
+    expect(check.workflows.map((w) => [w.alias, w.reuse, w.matches])).toEqual([
+      ['listRecords', null, []],
+      ['setStatus', null, []],
+    ]);
+  });
+
+  it('finds the app by name and reuses identical workflows without asking about them', async () => {
+    const first: any = await Core.appInstall(DASHBOARD);
+    const check = await Core.appInstallCheck(DASHBOARD);
+    expect(check.app.matches).toEqual([
+      { identifier: first.identifier, name: 'Simple Dashboard', version: '2.0.0', createdAt: expect.any(String) },
+    ]);
+    expect(check.workflows.map((w) => w.reuse)).toEqual([idOf(first), idOf(first, 'setStatus')]);
+    expect(check.workflows.every((w) => w.matches.length === 0)).toBe(true);
+  });
+
+  it('reuses a workflow re-imported from an export even though its steps got new identifiers', async () => {
+    const first: any = await Core.appInstall(DASHBOARD);
+    // The edit makes the file install no longer "unchanged"; the export carries the edit.
+    await editSource(idOf(first));
+    const file = await exportCopy(first);
+    const check = await Core.appInstallCheck(file);
+    expect(check.workflows.map((w) => w.reuse)).toEqual([idOf(first), idOf(first, 'setStatus')]);
+
+    const tasksBefore = await workflowCount();
+    const again: any = await Core.appInstall(file, { app: { replace: first.identifier } });
+    expect(await workflowCount()).toBe(tasksBefore);
+    expect(again.identifier).toBe(first.identifier);
+    expect(await appCount()).toBe(1);
+  });
+
+  it('asks about an edited workflow with the same name, and each choice does what it says', async () => {
+    const first: any = await Core.appInstall(DASHBOARD);
+    const edited = idOf(first);
+    await editSource(edited);
+
+    const check = await Core.appInstallCheck(DASHBOARD);
+    const list = check.workflows.find((w) => w.alias === 'listRecords')!;
+    expect(list.reuse).toBeNull();
+    expect(list.matches).toEqual([expect.objectContaining({ identifier: edited, sameFile: true, edited: true })]);
+
+    // Use mine: the app points at the edited workflow, nothing new is installed.
+    const tasksBefore = await workflowCount();
+    const kept: any = await Core.appInstall(DASHBOARD, {
+      app: { replace: first.identifier },
+      workflows: { listRecords: { use: edited } },
+    });
+    expect(idOf(kept)).toBe(edited);
+    expect(await workflowCount()).toBe(tasksBefore);
+    expect((await TaskService.getByIdentifier(edited)).description).toBe('Changed in the builder');
+
+    // Replace: the same workflow gets the file's contents back.
+    await Core.appInstall(DASHBOARD, { app: { replace: first.identifier }, workflows: { listRecords: { replace: edited } } });
+    expect(await workflowCount()).toBe(tasksBefore);
+    expect((await TaskService.getByIdentifier(edited)).description).not.toBe('Changed in the builder');
+    expect(await appCount()).toBe(1);
+
+    // Copy: a new workflow and, without an app choice, a new app.
+    const copy: any = await Core.appInstall(DASHBOARD, { workflows: { listRecords: 'copy' } });
+    expect(idOf(copy)).not.toBe(edited);
+    expect(await workflowCount()).toBe(tasksBefore + 1);
+    expect(await appCount()).toBe(2);
+  });
+
+  it('replacing an edited app puts the file back in place, keeping its identifier and history', async () => {
+    const first: any = await Core.appInstall(DASHBOARD);
+    const edited = { ...JSON.parse(first.source), pages: [] };
+    await AppService.updateSource(first.identifier, JSON.stringify(edited));
+    const replaced: any = await Core.appInstall(DASHBOARD, { app: { replace: first.identifier } });
+    expect(replaced.identifier).toBe(first.identifier);
+    expect(JSON.parse(replaced.source)).toEqual(JSON.parse(first.source));
+    expect(await knex('app_revision').count({ n: '*' })).toEqual([{ n: 3 }]);
+  });
+
+  it('refuses a choice that names something missing, before writing anything', async () => {
+    await expect(Core.appInstall(DASHBOARD, { app: { replace: 'nope' } })).rejects.toThrow('App to replace not found');
+    await expect(
+      Core.appInstall(DASHBOARD, { workflows: { listRecords: { use: 'nope' } } })
+    ).rejects.toThrow('Workflow chosen for "listRecords" not found');
+    expect(await workflowCount()).toBe(0);
+    expect(await appCount()).toBe(0);
   });
 });

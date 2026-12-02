@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@database/services/TaskService', () => ({
   // Nothing installed earlier to reuse: every sub-workflow file is a fresh install.
-  TaskService: { install: vi.fn(), getUnchangedFileInstall: vi.fn(async () => null) },
+  TaskService: { install: vi.fn(), getUnchangedFileInstall: vi.fn(async () => null), getSameNameWithSource: vi.fn(async () => []) },
 }));
 
 import Core from '@engine/Core';

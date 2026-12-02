@@ -123,7 +123,24 @@ export const registerAppHandlers = (transport: ITransport, broadcast: BroadcastF
   transport.on('appInstall', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const result = await Core.appInstall(message.payload);
+      const payload = message.payload;
+      // A path installs straight away. `{ path, ask }` (Desktop) checks first: when the app or
+      // a bundled workflow may duplicate one already installed, nothing is installed and the
+      // answer is `{ check }`; the install is then sent again as `{ path, choices }`.
+      if (typeof payload === 'string') {
+        const result = await Core.appInstall(payload);
+        transport.emit(client, 'onAppInstall', IPCMessage.success(result, message.correlationId));
+        return;
+      }
+      if (payload?.ask) {
+        const check = await Core.appInstallCheck(payload.path);
+        const asks = check.app.matches.length > 0 || check.workflows.some((w) => !w.reuse && w.matches.length > 0);
+        if (asks) {
+          transport.emit(client, 'onAppInstall', IPCMessage.success({ check }, message.correlationId));
+          return;
+        }
+      }
+      const result = await Core.appInstall(payload.path, payload.choices ?? {});
       transport.emit(client, 'onAppInstall', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onAppInstall', IPCMessage.failure(error.message, message.correlationId));

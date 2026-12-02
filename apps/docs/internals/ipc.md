@@ -63,7 +63,7 @@ Every operation has a **send channel** and a matching **receive channel** prefix
 | `appDetail` | `onAppDetail` | Get app |
 | `appNew` | `onAppNew` | Create app |
 | `appUpdateSource` | `onAppUpdateSource` | Update app source |
-| `appInstall` | `onAppInstall` | Import app |
+| `appInstall` | `onAppInstall` | Import app: a path, or `{ path, ask }` (answers `{ check }` when something may be a duplicate) / `{ path, choices }` |
 | `appUninstall` | `onAppUninstall` | Delete app |
 | `appRun` | stream (`onTaskStart` … `onTaskEndAll`) | Run an app runnable; `onTaskEndAll` carries `{ taskIdentifier, pipelineIdentifier, outputs, status }` (`status: 'paused'` when the run stopped at an approval) |
 | `appHistoryFetch` | `onAppHistoryFetch` | Read past-run rows for an app history runnable |

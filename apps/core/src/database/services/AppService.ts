@@ -94,6 +94,7 @@ export class AppService {
         'app.description',
         'app.author',
         'app.version',
+        'app.created_at',
         knex.raw(`json_extract(app.metadata, '$.image') as image`),
         knex.raw(`${SOURCE_TYPE_CASE} as source_type`),
         'ahl.hub_id',

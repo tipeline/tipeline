@@ -78,6 +78,7 @@ export class TaskService {
     return rows.map((row: any) => {
       const metadata = row.metadata ? JSON.parse(row.metadata) : {};
       const installedSourceHash: string | undefined = metadata?.installedSourceHash;
+      const source = openSourceSecrets(row.source) ?? '';
       return {
         identifier: row.identifier as string,
         name: row.name as string,
@@ -86,7 +87,8 @@ export class TaskService {
         fileFingerprint: metadata?.fileFingerprint as string | undefined,
         // null: not installed from a file (made in the builder, by the assistant, a copy, ...).
         // Read straight from the table: the secrets are sealed there (see the Task model).
-        edited: installedSourceHash ? sourceHash(openSourceSecrets(row.source) ?? '') !== installedSourceHash : null,
+        edited: installedSourceHash ? sourceHash(source) !== installedSourceHash : null,
+        source,
       };
     });
   }
@@ -110,7 +112,19 @@ export class TaskService {
     const all = await TaskService.fileInstalls();
     return all
       .filter((t) => t.fileFingerprint === fingerprint || (t.name ?? '').trim().toLowerCase() === wanted)
-      .map(({ fileFingerprint, ...t }) => ({ ...t, sameFile: fileFingerprint === fingerprint }));
+      .map(({ fileFingerprint, source: _source, ...t }) => ({ ...t, sameFile: fileFingerprint === fingerprint }));
+  }
+
+  /**
+   * Workflows not from a hub with this name, with their current source: an import compares
+   * them with the file to find one that is the same workflow (same name, same steps).
+   */
+  static async getSameNameWithSource(name: string) {
+    const wanted = name.trim().toLowerCase();
+    const all = await TaskService.fileInstalls();
+    return all
+      .filter((t) => (t.name ?? '').trim().toLowerCase() === wanted)
+      .map(({ identifier, source }) => ({ identifier, source }));
   }
 
   static async installFromHub(data: HubInstallData) {
