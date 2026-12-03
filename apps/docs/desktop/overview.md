@@ -44,9 +44,6 @@ From top to bottom:
   the failed runs), the next scheduled run (opens Schedules) and **All runs**. Days start
   at midnight in your own time zone; the numbers show — until Core is restarted after an
   update that adds them.
-- **Ask the Assistant**: type what you want built or run and press Enter. The Assistant
-  panel opens with your request. (Not shown when connected to a server workspace. To find
-  something, use **Search** or ⌘J at the top.)
 - **Needs you**, with how many things are waiting. Newest first, each row says what
   happened and has a button for it:
   - **Approval**: a run waiting for your decision. **Review** opens the Approvals page.

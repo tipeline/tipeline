@@ -126,11 +126,6 @@
       "search": "Buscar flujos y aplicaciones",
       "nothingToAdd": "No queda nada por destacar."
     },
-    "ask": {
-      "label": "Pregunta al Asistente",
-      "placeholder": "Pide al Asistente que cree o ejecute algo…",
-      "send": "Preguntar"
-    },
     "needs": {
       "title": "Te necesita",
       "kind": {

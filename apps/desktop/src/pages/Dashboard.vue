@@ -3,12 +3,10 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { format } from 'date-fns';
 import Page from '@/components/Page.vue';
-import HomeAsk from '@/components/home/HomeAsk.vue';
 import HomeNeedsYou from '@/components/home/HomeNeedsYou.vue';
 import HomeContinue from '@/components/home/HomeContinue.vue';
 import HomeDayLine from '@/components/home/HomeDayLine.vue';
 import HomeHubSuggestions from '@/components/home/HomeHubSuggestions.vue';
-import { useConnectionStore } from '@/store/connectionStore';
 import { ListChecksIcon, LayoutDashboardIcon } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@/composables/useQuery';
@@ -25,9 +23,6 @@ const { t } = useI18n();
 
 const { data: tasks } = useQuery<TaskItem[]>(SEND.TASK_LIST, {});
 const { data: schedules } = useQuery<ScheduleItem[]>(SEND.SCHEDULE_LIST, {});
-
-const connectionStore = useConnectionStore();
-const assistantAvailable = computed(() => connectionStore.assistantAvailable);
 
 // The greeting uses the first name of the default author (Settings → Defaults), or of the OS
 // account's name until one is saved.
@@ -70,9 +65,6 @@ const todayLabel = format(now, 'EEEE d MMMM');
             </Button>
           </div>
         </header>
-
-        <!-- The sidebar isn't offered on a remote workspace, so neither is the box. -->
-        <HomeAsk v-if="assistantAvailable" />
 
         <HomeNeedsYou :tasks="tasks" :schedules="schedules" />
 
