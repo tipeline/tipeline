@@ -16,12 +16,10 @@ import { useApprovalsStore } from '@/store/approvalsStore';
 import { useInbox } from '@/composables/useInbox';
 import { mergeRunEvents } from '@/utils/mergeRunEvents';
 import { searchAll } from '@/utils/searchIndex';
-import HomeAsk from '@/components/home/HomeAsk.vue';
 import HomeNeedsYou from '@/components/home/HomeNeedsYou.vue';
 import HomeContinue from '@/components/home/HomeContinue.vue';
 import HomeDayLine from '@/components/home/HomeDayLine.vue';
 import Dashboard from '@/pages/Dashboard.vue';
-import { useAgentStore } from '@/store/agentStore';
 import type { TaskItem } from '@/config/tables/TasksList';
 import type { ScheduleItem } from '@/config/tables/SchedulesList';
 import type { StreamEvent } from '@/store/stream';
@@ -386,22 +384,6 @@ describe('HomeDayLine', () => {
     // No failure count to show, so no empty "· ·" between the parts.
     expect(wrapper.text().replace(/\s+/g, ' ')).not.toMatch(/· ·/);
     wrapper.unmount();
-  });
-});
-
-describe('HomeAsk', () => {
-  it('hands the request to the Assistant and clears the box', async () => {
-    const agent = useAgentStore();
-    const ask = vi.spyOn(agent, 'ask').mockResolvedValue(true as never);
-    const wrapper = mount(HomeAsk, { global: { plugins: [i18n] } });
-    const submit = wrapper.find('button[type="submit"]');
-    expect(submit.attributes('disabled')).toBeDefined();
-
-    await wrapper.find('input').setValue('  Rename my photos  ');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
-    expect(ask).toHaveBeenCalledWith('Rename my photos');
-    expect((wrapper.find('input').element as HTMLInputElement).value).toBe('');
   });
 });
 

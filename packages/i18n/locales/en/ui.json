@@ -126,11 +126,6 @@
       "search": "Search workflows and apps",
       "nothingToAdd": "Nothing left to star."
     },
-    "ask": {
-      "label": "Ask the Assistant",
-      "placeholder": "Ask the Assistant to build or run something…",
-      "send": "Ask"
-    },
     "needs": {
       "title": "Needs you",
       "kind": {
