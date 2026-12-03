@@ -38,6 +38,8 @@ export class GroupSubtask {
    * next action runs right away while the child keeps executing in the background. `outputs` is
    * rejected in this mode (there is no result yet to read back), and the child's progress does not
    * stream live to the parent's run; it only shows up afterwards in pipeline history.
+   * A child that waits for an approval needs `async: true` and `identifier` — a file run
+   * (`path`) isn't saved, so it can't wait.
    *
    * @param params - The input parameters.
    * @param task - The parent task instance.

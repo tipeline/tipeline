@@ -754,7 +754,7 @@
     "actions": {
       "request": {
         "label": "Solicitar aprobación",
-        "description": "Pausa la ejecución hasta que alguien la apruebe o rechace — desde la página Aprobaciones, las ejecuciones del flujo de trabajo o el componente Aprobaciones de una app. Aprobada: la ejecución continúa con la decisión (approved, comment, decidedBy, decidedAt). Rechazada: la ejecución se cancela, salvo que Al rechazar sea continue.",
+        "description": "Pausa la ejecución hasta que alguien la apruebe o rechace — desde la página Aprobaciones, las ejecuciones del flujo de trabajo o el componente Aprobaciones de una app. Aprobada: la ejecución continúa con la decisión (approved, comment, decidedBy, decidedAt). Rechazada: la ejecución se cancela, salvo que Al rechazar sea continue. La ejecución en espera se guarda, no se mantiene en memoria, así que necesita historial de ejecuciones; en un subflujo, inícialo con Asíncrono activado.",
         "fields": {
           "title": {
             "label": "Título",
@@ -5161,6 +5161,10 @@
           "outputs": {
             "label": "Salidas",
             "description": "Asignación de los nombres de variables de salida del flujo de trabajo hijo a nombres de variables locales."
+          },
+          "async": {
+            "label": "Asíncrono",
+            "description": "Inicia el flujo de trabajo hijo en segundo plano y continúa de inmediato, sin esperarlo. No se puede combinar con salidas. Necesario cuando el hijo espera una aprobación (usa identificador: una ejecución desde archivo no se guarda, así que no puede esperar)."
           }
         }
       }
