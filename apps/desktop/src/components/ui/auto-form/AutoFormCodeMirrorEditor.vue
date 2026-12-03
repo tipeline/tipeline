@@ -13,7 +13,8 @@ import { expressionCompletion } from '@/utils/codemirrorCompletion';
 
 const props = withDefaults(
   defineProps<{
-    modelValue: string;
+    // Undefined for a new step whose field has no value yet.
+    modelValue?: string;
     extensions: Extension[];
     disabled?: boolean;
     label?: string;
@@ -156,7 +157,7 @@ useKeyboardShortcuts([
       </div>
       <TabsContent value="code">
         <codemirror
-          :model-value="props.modelValue"
+          :model-value="props.modelValue ?? ''"
           :style="{ height: props.height, width: '100%' }"
           :autofocus="false"
           :indent-with-tab="true"
@@ -185,7 +186,7 @@ useKeyboardShortcuts([
 
     <template v-else>
       <codemirror
-        :model-value="props.modelValue"
+        :model-value="props.modelValue ?? ''"
         :style="{ height: props.height, width: '100%' }"
         :autofocus="false"
         :indent-with-tab="true"
@@ -236,7 +237,7 @@ useKeyboardShortcuts([
       </template>
       <template #editor>
         <codemirror
-          :model-value="props.modelValue"
+          :model-value="props.modelValue ?? ''"
           :style="{ height: '100%', width: '100%' }"
           :autofocus="true"
           :indent-with-tab="true"
