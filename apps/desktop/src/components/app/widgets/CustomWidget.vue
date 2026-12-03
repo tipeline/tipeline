@@ -74,7 +74,7 @@ function onMessage(e: MessageEvent) {
     return;
   }
   if (!names.value.includes(message.name)) {
-    console.warn(`[app] custom component "${props.componentId}" emitted "${message.name}" — add it to its eventNames to use it`);
+    console.warn(`[app] custom component "${props.componentId}" emitted "${message.name}". Add it to its eventNames to use it`);
     return;
   }
   const lastEvent = { name: message.name, payload: message.payload };

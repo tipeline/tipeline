@@ -58,12 +58,12 @@ export const validations = {
       icon: '✅',
       category: 'approval',
       description:
-        'Pause the workflow until a person approves or rejects it, or until the timeout. A rejection cancels the run unless onReject is continue. Returns { approved, comment, decidedAt, decidedBy } — decidedBy is "timeout" for an automatic decision. The waiting run is saved, not kept in memory, so it needs run history; in a sub-workflow, start it with async: true.',
+        'Pause the workflow until a person approves or rejects it, or until the timeout. A rejection cancels the run unless onReject is continue. Returns { approved, comment, decidedAt, decidedBy }, where decidedBy is "timeout" for an automatic decision. The waiting run is saved, not kept in memory, so it needs run history; in a sub-workflow, start it with async: true.',
       returns: 'object',
       fieldConfig: {
         title: {
           component: 'codemirror-template',
-          description: 'What is being approved — shown to the approver.',
+          description: 'What is being approved, shown to the approver.',
         },
         details: {
           component: 'codemirror-template',
@@ -71,7 +71,7 @@ export const validations = {
         },
         timeout: {
           description:
-            'Decide automatically if nobody has after this long, e.g. 30m, 48h, 2d or 1w (optional — waits forever when empty).',
+            'Decide automatically if nobody has after this long, e.g. 30m, 48h, 2d or 1w (optional, waits forever when empty).',
         },
         onTimeout: {
           label: 'On timeout',

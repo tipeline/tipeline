@@ -46,7 +46,7 @@ export class GroupVideo {
    * @returns A new Video instance ready for chaining operations.
    * @example
    * ```yaml
-   * # Load a video file — must be the first step before any transformation
+   * # Load a video file. It must be the first step before any transformation
    * - group: video
    *   name: load
    *   params:
@@ -68,14 +68,14 @@ export class GroupVideo {
   /**
    * Queues a segment cut on the video using start time and duration.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the trim queued.
    * @example
    * ```yaml
-   * # Cut a 30-second segment starting at 10 seconds — useful for isolating a clip
+   * # Cut a 30-second segment starting at 10 seconds, useful for isolating a clip
    * - group: video
    *   name: trim
    *   params:
@@ -94,14 +94,14 @@ export class GroupVideo {
   /**
    * Queues a resolution change (scale filter) on the video.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the scale filter queued.
    * @example
    * ```yaml
-   * # Resize to 1280×720 — useful for standardizing resolution before encoding
+   * # Resize to 1280×720, useful for standardizing resolution before encoding
    * - group: video
    *   name: changeResolution
    *   params:
@@ -120,14 +120,14 @@ export class GroupVideo {
   /**
    * Queues a crop filter to cut a rectangular region from the video frame.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the crop filter queued.
    * @example
    * ```yaml
-   * # Crop a 500×300 region starting at pixel (100, 50) — useful for removing borders
+   * # Crop a 500×300 region starting at pixel (100, 50), useful for removing borders
    * - group: video
    *   name: crop
    *   params:
@@ -149,14 +149,14 @@ export class GroupVideo {
    * Queues a transpose filter to rotate or flip the video.
    *
    * Transpose values: `0` = 90° CCW + flip, `1` = 90° CW, `2` = 90° CCW, `3` = 90° CW + flip.
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the transpose filter queued.
    * @example
    * ```yaml
-   * # Rotate 90° clockwise — useful for correcting portrait-mode recordings
+   * # Rotate 90° clockwise, useful for correcting portrait-mode recordings
    * - group: video
    *   name: rotate
    *   params:
@@ -174,14 +174,14 @@ export class GroupVideo {
   /**
    * Queues a framerate change using the `fps` filter.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the fps filter queued.
    * @example
    * ```yaml
-   * # Reduce framerate to 24 fps — useful for lowering file size before distribution
+   * # Reduce framerate to 24 fps, useful for lowering file size before distribution
    * - group: video
    *   name: changeFramerate
    *   params:
@@ -203,14 +203,14 @@ export class GroupVideo {
   /**
    * Queues a volume adjustment using the `volume` audio filter.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the volume filter queued.
    * @example
    * ```yaml
-   * # Reduce volume to 70% — useful for background narration clips
+   * # Reduce volume to 70%, useful for background narration clips
    * - group: video
    *   name: changeVolume
    *   params:
@@ -228,14 +228,14 @@ export class GroupVideo {
   /**
    * Queues a volume=0 filter to silence all audio on the video.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the mute filter queued.
    * @example
    * ```yaml
-   * # Silence the video — useful before adding a replacement audio track
+   * # Silence the video, useful before adding a replacement audio track
    * - group: video
    *   name: mute
    *   params:
@@ -252,14 +252,14 @@ export class GroupVideo {
   /**
    * Replaces the existing audio track with an external audio file.
    *
-   * This is an eager operation — it runs FFmpeg immediately, writes a temp file,
+   * This is an eager operation: it runs FFmpeg immediately, writes a temp file,
    * and resets the Video's source to that file.
    *
    * @param params - The input parameters.
    * @returns The same Video instance pointing to the updated temp file.
    * @example
    * ```yaml
-   * # Replace audio with a voiceover file — useful for dubbing or re-scoring
+   * # Replace audio with a voiceover file, useful for dubbing or re-scoring
    * - group: video
    *   name: replaceAudio
    *   params:
@@ -297,14 +297,14 @@ export class GroupVideo {
   /**
    * Mixes background music into the existing audio track at a specified volume.
    *
-   * This is an eager operation — it runs FFmpeg immediately, writes a temp file,
+   * This is an eager operation: it runs FFmpeg immediately, writes a temp file,
    * and resets the Video's source to that file.
    *
    * @param params - The input parameters.
    * @returns The same Video instance pointing to the updated temp file.
    * @example
    * ```yaml
-   * # Add background music at 40% volume — useful for promotional videos
+   * # Add background music at 40% volume, useful for promotional videos
    * - group: video
    *   name: addBackgroundMusic
    *   params:
@@ -353,14 +353,14 @@ export class GroupVideo {
   /**
    * Queues a container format change for the output file.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the format option queued.
    * @example
    * ```yaml
-   * # Transcode to mp4 container — useful when the source is mkv or webm
+   * # Transcode to mp4 container, useful when the source is mkv or webm
    * - group: video
    *   name: convertFormat
    *   params:
@@ -380,14 +380,14 @@ export class GroupVideo {
    *
    * CRF ranges from 0 (lossless) to 51 (worst). Presets range from
    * `ultrafast` (larger file, faster) to `veryslow` (smaller file, slower).
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with compression options queued.
    * @example
    * ```yaml
-   * # Compress with CRF 28 at medium preset — good balance of quality and file size
+   * # Compress with CRF 28 at medium preset for a good balance of quality and file size
    * - group: video
    *   name: compress
    *   params:
@@ -410,7 +410,7 @@ export class GroupVideo {
   /**
    * Overlays an image or video on top of the base video at a specified position.
    *
-   * Optionally scales the overlay before compositing. This is an eager operation —
+   * Optionally scales the overlay before compositing. This is an eager operation:
    * it runs FFmpeg immediately, writes a temp file, and resets the Video's source.
    *
    * @param params - The input parameters.
@@ -475,7 +475,7 @@ export class GroupVideo {
   /**
    * Burns a static image watermark onto the video at a specified position.
    *
-   * Optionally scales the watermark before compositing. This is an eager operation —
+   * Optionally scales the watermark before compositing. This is an eager operation:
    * it runs FFmpeg immediately, writes a temp file, and resets the Video's source.
    *
    * @param params - The input parameters.
@@ -533,14 +533,14 @@ export class GroupVideo {
   /**
    * Queues a subtitle burn-in filter using the `subtitles` FFmpeg filter.
    *
-   * This is a lazy operation — it accumulates on the Video object and
+   * This is a lazy operation: it accumulates on the Video object and
    * is only applied to disk when `export` is called.
    *
    * @param params - The input parameters.
    * @returns The same Video instance with the subtitle filter queued.
    * @example
    * ```yaml
-   * # Burn in SRT subtitles — useful for accessibility or social media exports
+   * # Burn in SRT subtitles, useful for accessibility or social media exports
    * - group: video
    *   name: addSubtitles
    *   params:
@@ -597,7 +597,7 @@ export class GroupVideo {
    * @returns The video duration as a floating-point number of seconds.
    * @example
    * ```yaml
-   * # Get duration in seconds — useful for calculating segment counts
+   * # Get duration in seconds, useful for calculating segment counts
    * - group: video
    *   name: getDuration
    *   params:
@@ -633,7 +633,7 @@ export class GroupVideo {
    * @returns `true` when the thumbnail file has been written successfully.
    * @example
    * ```yaml
-   * # Extract a thumbnail at the 5-second mark — useful for preview images
+   * # Extract a thumbnail at the 5-second mark, useful for preview images
    * - group: video
    *   name: getThumbnail
    *   params:
@@ -717,7 +717,7 @@ export class GroupVideo {
    * @returns `true` when the audio file has been written successfully.
    * @example
    * ```yaml
-   * # Extract the audio track as an MP3 file — useful for podcast or transcript workflows
+   * # Extract the audio track as an MP3 file, useful for podcast or transcript workflows
    * - group: video
    *   name: extractAudio
    *   params:
@@ -805,7 +805,7 @@ export class GroupVideo {
    * Blurs one or more rectangular regions for specified time intervals.
    *
    * Each region defines its position, size, time range (`start`/`end` in seconds),
-   * and optional blur strength. This is an eager operation — it runs FFmpeg immediately,
+   * and optional blur strength. This is an eager operation: it runs FFmpeg immediately,
    * writes a temp file, and resets the Video's source.
    *
    * @param params - The input parameters.
@@ -877,7 +877,7 @@ export class GroupVideo {
    * Writes all accumulated lazy filters to disk without cleaning up temp files.
    *
    * Used internally by eager operations and extraction actions. Prefer `export`
-   * as the terminal step in a pipeline — it calls `save` then cleans up temp files.
+   * as the terminal step in a pipeline. It calls `save` then cleans up temp files.
    *
    * @param params - The input parameters.
    * @returns A promise that resolves when the file has been written.

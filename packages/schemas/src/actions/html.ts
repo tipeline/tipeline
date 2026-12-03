@@ -358,7 +358,7 @@ export const validations = {
         },
         inline: {
           description:
-            'Render as an inline fragment instead of a full document — skips wrapping the output in block tags like <p> or <h1>. Use for short snippets (e.g. a single line with a link) that will be inserted into existing HTML. Disabled by default.',
+            'Render as an inline fragment instead of a full document. Skips wrapping the output in block tags like <p> or <h1>. Use for short snippets (e.g. a single line with a link) that will be inserted into existing HTML. Disabled by default.',
         },
       },
     }

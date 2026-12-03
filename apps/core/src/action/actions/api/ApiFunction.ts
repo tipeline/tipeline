@@ -55,7 +55,7 @@ export class ApiFunction {
         body = await response.text();
       } catch {}
       throw new Error(
-        `Request failed: ${response.status} ${response.statusText}${body ? ` — ${body}` : ''}`
+        `Request failed: ${response.status} ${response.statusText}${body ? `: ${body}` : ''}`
       );
     }
 

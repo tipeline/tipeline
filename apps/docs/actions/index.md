@@ -17,7 +17,7 @@ Every action in a workflow YAML has the same structure:
   name: string        # specific action within the group (e.g. goTo, replace, request)
   params:             # action-specific parameters
     key: value
-  destination: string # optional — variable name to store the result
+  destination: string # optional: variable name to store the result
   onError: throw      # 'throw' (default) | 'continue'
   disabled: false     # set to true to skip this action
 ```
@@ -65,7 +65,7 @@ Every action in a workflow YAML has the same structure:
 
 | Category | Actions | Description |
 |----------|---------|-------------|
-| [AI](/actions/ai) | 1 | LLM prompts — OpenAI, Anthropic, DeepSeek |
+| [AI](/actions/ai) | 1 | LLM prompts: OpenAI, Anthropic, DeepSeek |
 | [Email](/actions/email) | 1 | Send email via SMTP |
 | [Database](/actions/database) | 3 | Connect, query, and close SQL databases |
 | [Network](/actions/network) | 6 | DNS, ping, port check, TLS certificate |

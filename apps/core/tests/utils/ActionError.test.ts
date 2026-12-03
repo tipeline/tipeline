@@ -62,7 +62,7 @@ describe('ActionError', () => {
         { path: 'field.0', message: 'Required', code: 'invalid_type' },
         { path: '', message: 'Something else wrong', code: 'custom' },
       ]);
-      expect(result.message).toBe('Required — field.0; Something else wrong');
+      expect(result.message).toBe('Required (field.0); Something else wrong');
     });
 
     it('stringifies a non-array path on a duck-typed issue', () => {

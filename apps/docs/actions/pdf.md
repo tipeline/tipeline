@@ -73,7 +73,7 @@ Returns the total number of pages in a PDF file.
 | `path` | string | ✓ | — | Path to the PDF file to count pages in. |
 
 ```yaml
-# Get page count — useful for conditional branching on multi-page documents
+# Get page count, useful for conditional branching on multi-page documents
 - group: pdf
   name: getPageCount
   params:

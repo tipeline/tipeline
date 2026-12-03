@@ -754,7 +754,7 @@
     "actions": {
       "request": {
         "label": "Solicitar aprobación",
-        "description": "Pausa la ejecución hasta que alguien la apruebe o rechace — desde la página Aprobaciones, las ejecuciones del flujo de trabajo o el componente Aprobaciones de una app. Aprobada: la ejecución continúa con la decisión (approved, comment, decidedBy, decidedAt). Rechazada: la ejecución se cancela, salvo que Al rechazar sea continue. La ejecución en espera se guarda, no se mantiene en memoria, así que necesita historial de ejecuciones; en un subflujo, inícialo con Asíncrono activado.",
+        "description": "Pausa la ejecución hasta que alguien la apruebe o rechace, desde la página Aprobaciones, las ejecuciones del flujo de trabajo o el componente Aprobaciones de una app. Aprobada: la ejecución continúa con la decisión (approved, comment, decidedBy, decidedAt). Rechazada: la ejecución se cancela, salvo que Al rechazar sea continue. La ejecución en espera se guarda, no se mantiene en memoria, así que necesita historial de ejecuciones; en un subflujo, inícialo con Asíncrono activado.",
         "fields": {
           "title": {
             "label": "Título",
@@ -1566,7 +1566,7 @@
       },
       "startHarCapture": {
         "label": "Iniciar Captura HAR",
-        "description": "Comienza a grabar una captura HAR (HTTP Archive) de cada solicitud/respuesta de la página — encabezados, tiempos, estado de caché y cookies. No captura los cuerpos de las respuestas.",
+        "description": "Comienza a grabar una captura HAR (HTTP Archive) de cada solicitud/respuesta de la página: encabezados, tiempos, estado de caché y cookies. No captura los cuerpos de las respuestas.",
         "fields": {
           "browser": {
             "label": "Navegador",

@@ -1,7 +1,7 @@
 # Hubs
 
 A **hub** is a catalog of workflows, apps and plugins you can install with one click. A hub
-can be a website, or just a folder — on your computer or a shared drive — so a team can
+can be a website, or just a folder (on your computer or a shared drive), so a team can
 share its own workflows without publishing them anywhere.
 
 ## The Tipeline Hub
@@ -96,9 +96,9 @@ A remote hub can have an **access token**: Tipeline sends it as
 `Authorization: Bearer <token>` with every request to the hub's own address. It's never
 sent to other sites a catalog links to.
 
-- **Private GitHub repo** — a [fine-grained personal access token](https://github.com/settings/personal-access-tokens)
+- **Private GitHub repo**: a [fine-grained personal access token](https://github.com/settings/personal-access-tokens)
   with read access to the repo's **Contents**.
-- **Your own site** — any token the site accepts as a Bearer token.
+- **Your own site**: any token the site accepts as a Bearer token.
 
 Add the token when you add the hub, or later with the pencil button on the hub in
 **Settings → Hubs** (or `tipeline hub token <id> [token]`; leave out the token to remove
@@ -129,7 +129,7 @@ Reading the file installs nothing. The drawer has its own **Install** button.
   already installed).
 - **Plugins** are downloaded into `~/.tipeline/plugins/hubs/<hub id>/`, and Tipeline runs `npm install` in
   their folder when they list packages (see [Packages](/hub/plugins#packages)). That runs code
-  from the hub, so Tipeline asks first: only continue if you trust the hub. A new plugin starts **turned off** — turn it on in **Plugins**.
+  from the hub, so Tipeline asks first: only continue if you trust the hub. A new plugin starts **turned off**. Turn it on in **Plugins**.
   A plugin whose `group` (the first part of its action names) another installed plugin
   already has isn't installed; the message names the plugin that has it. Plugins installed
   from a hub by an earlier release are moved into their hub's folder when Core starts.
@@ -142,7 +142,7 @@ tipeline hub install plugin <hubId> <itemIdentifier>
 ```
 
 The [assistant](/assistant) also searches your enabled hubs, and offers to install a
-workflow — and to install and turn on the plugin it needs — when that's what fits your
+workflow (and to install and turn on the plugin it needs) when that's what fits your
 request.
 
 ## Updates

@@ -32,7 +32,7 @@ export const validations = {
       color: 'violet',
       description:
         'Run a child task inline and wait for it to finish. Pass values in via props and pull results back via outputs. ' +
-        'Set async to start the child task in the background and continue immediately — async subtasks cannot use outputs.',
+        'Set async to start the child task in the background and continue immediately. Async subtasks cannot use outputs.',
       returns: 'any',
       fieldConfig: {
         identifier: {

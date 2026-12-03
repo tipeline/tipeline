@@ -95,7 +95,7 @@ export class GroupSystem {
    *
    * Pass `args` to run the command with explicit arguments (shell disabled by default).
    * Omit `args` and the command string is tokenized into a program + arguments and run
-   * WITHOUT a shell by default — no `;`, `&&`, `|`, backticks, or `$()` are interpreted,
+   * WITHOUT a shell by default: no `;`, `&&`, `|`, backticks, or `$()` are interpreted,
    * which matters when any part of `command` comes from a template-substituted variable.
    * Set `options.shell: true` only when you deliberately need real shell features (pipes,
    * redirects, chaining) and trust everything that can end up in `command`.
@@ -112,7 +112,7 @@ export class GroupSystem {
    * ```
    * @example
    * ```yaml
-   * # Needs real shell features (here, output redirection) — opt in explicitly
+   * # Needs real shell features (here, output redirection), so opt in explicitly
    * - group: system
    *   name: runApplication
    *   params:

@@ -29,7 +29,7 @@ export class GroupApi {
 
   /**
    * Parses an OpenAPI v3 document and returns a map of endpoint configurations keyed by
-   * their `operationId`. The result is a plain serializable object — not class instances —
+   * their `operationId`. The result is a plain serializable object (not class instances),
    * so it can be safely stored in a pipeline variable and passed to `invoke`.
    *
    * @param params - The input parameters.
@@ -39,7 +39,7 @@ export class GroupApi {
    * @returns A record mapping each `operationId` to its endpoint configuration.
    * @example
    * ```yaml
-   * # Load the Linode API spec — include only the list-instances endpoint
+   * # Load the Linode API spec, including only the list-instances endpoint
    * - group: api
    *   name: load
    *   params:
@@ -254,7 +254,7 @@ export class GroupApi {
 
   /**
    * Base64-encodes a username/password pair for HTTP Basic Auth. Unlike `auth`'s OAuth2 flow,
-   * this makes no network call — Basic Auth has no separate authentication step, since the
+   * this makes no network call. Basic Auth has no separate authentication step, since the
    * credential itself (not a server-issued token) is what gets sent on every request. Use the
    * result the same way an OAuth2 token is used, just with the "Basic" scheme instead of
    * "Bearer": `Authorization: 'Basic {{ _global.drupalBasicAuth }}'`.

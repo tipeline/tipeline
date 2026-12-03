@@ -54,7 +54,7 @@ export class GroupDateTime {
    * @returns The current local `Date`.
    * @example
    * ```yaml
-   * # Get the current local date/time — useful for timestamping pipeline runs
+   * # Get the current local date/time, useful for timestamping pipeline runs
    * - group: datetime
    *   name: getCurrentDateTime
    * ```
@@ -70,7 +70,7 @@ export class GroupDateTime {
    * @returns The current UTC timestamp in ISO format (e.g. `2024-01-15T10:30:00.000Z`).
    * @example
    * ```yaml
-   * # Get the current UTC timestamp — useful for storing event times in a normalized format
+   * # Get the current UTC timestamp, useful for storing event times in a normalized format
    * - group: datetime
    *   name: nowISO
    * ```
@@ -90,7 +90,7 @@ export class GroupDateTime {
    * @returns The number of milliseconds since the Unix epoch.
    * @example
    * ```yaml
-   * # Convert a pipeline timestamp to Unix ms — useful for storing in external systems
+   * # Convert a pipeline timestamp to Unix ms, useful for storing in external systems
    * - group: datetime
    *   name: toTimestamp
    *   params:

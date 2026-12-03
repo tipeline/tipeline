@@ -1,4 +1,4 @@
-# Tipeline Server — Docker Setup
+# Tipeline Server Docker Setup
 
 Running Core + Server with Docker Compose, from a fresh clone to a working remote workspace you can connect the Desktop app to.
 
@@ -14,23 +14,23 @@ Running Core + Server with Docker Compose, from a fresh clone to a working remot
 8. [Production: Nginx + TLS](#_8-production-nginx-tls)
 9. [Backups](#_9-backups)
 
-For what each endpoint actually does, see [API reference](/server/api) — this page is just getting the stack running.
+For what each endpoint actually does, see [API reference](/server/api). This page is just getting the stack running.
 
 ---
 
 ## 1. Prerequisites
 
 - Docker + Docker Compose v2 (`docker compose version` → 2.x+)
-- A PostgreSQL 15+ instance — the compose file below includes one. The server has **no SQLite/file-based fallback**; it always connects to Postgres via `TIPELINE_DB_*` env vars (`apps/server/src/db/DatabaseManager.ts`).
+- A PostgreSQL 15+ instance. The compose file below includes one. The server has **no SQLite/file-based fallback**; it always connects to Postgres via `TIPELINE_DB_*` env vars (`apps/server/src/db/DatabaseManager.ts`).
 
 ---
 
 ## 2. Environment variables
 
-Create `apps/server/resources/.env` (gitignored — never commit real credentials here):
+Create `apps/server/resources/.env` (gitignored; never commit real credentials here):
 
 ```env
-# Seeds the first admin user on first boot. Required — without these, no admin
+# Seeds the first admin user on first boot. Required: without these, no admin
 # account exists and you can't log in at all.
 TIPELINE_ADMIN_EMAIL=admin@yourdomain.com
 TIPELINE_ADMIN_PASSWORD=a-strong-password
@@ -59,7 +59,7 @@ TIPELINE_DB_SSL=false
 | `TIPELINE_IPC_SOCKET_ROOT` | `/tmp/` | Shared volume path for the socket between Server and Core. |
 | `TIPELINE_CORS_ORIGINS` | — | Extra browser origins allowed to call the REST endpoints, comma-separated (`*` = all). The mobile app's origins are always allowed. See [Browser clients](/server/api#browser-clients-cors). |
 | `TIPELINE_SERVER_HOST_PORT` | `4001` | Compose only: the port on your machine. Set another (e.g. `4011`) to run a second stack next to this one. |
-| `TIPELINE_DB_CLIENT` | `pg` | Knex client — `pg`, `mysql2`, etc. |
+| `TIPELINE_DB_CLIENT` | `pg` | Knex client: `pg`, `mysql2`, etc. |
 | `TIPELINE_DB_HOST` / `_PORT` / `_NAME` / `_USER` / `_PASSWORD` / `_SSL` | see compose file | Postgres connection. Use the compose service name (`postgres`) for `_HOST` inside Docker. |
 | `TIPELINE_PUSH_*` | — | Optional push notifications for the phone app. Off unless set. See [Push notifications](/server/api#push-notifications). |
 
@@ -92,7 +92,7 @@ On first boot, `docker compose -f apps/server/resources/docker-compose.yml logs 
 ## 4. Day-to-day operations
 
 ```bash
-# Rebuild after source changes (required — see note below)
+# Rebuild after source changes (required, see note below)
 docker compose -f apps/server/resources/docker-compose.yml up -d --build server
 
 # Logs
@@ -105,14 +105,14 @@ docker compose -f apps/server/resources/docker-compose.yml down
 docker compose -f apps/server/resources/docker-compose.yml down -v
 ```
 
-> **Migrations run automatically on server boot** (`ServerApp.start()` calls `runMigrations()` first thing) — no manual migration step. But Knex tracks *which migration files have run* by filename, not by content: once a migration has been applied, editing that same file later does nothing on a database that already ran it. New schema changes always need a new migration file.
+> **Migrations run automatically on server boot** (`ServerApp.start()` calls `runMigrations()` first thing), so there's no manual migration step. But Knex tracks *which migration files have run* by filename, not by content: once a migration has been applied, editing that same file later does nothing on a database that already ran it. New schema changes always need a new migration file.
 
 ---
 
 ## 5. Connect the Desktop app
 
 1. Open Tipeline Desktop → **Manage workspaces…** in the sidebar's workspace switcher → **Add**
-2. Host: `ws://localhost:4001` (or `wss://` behind TLS — see [§8](#_8-production-nginx-tls))
+2. Host: `ws://localhost:4001` (or `wss://` behind TLS, see [§8](#_8-production-nginx-tls))
 3. Log in with the admin credentials from your `.env`
 
 ---
@@ -146,7 +146,7 @@ wscat -c ws://localhost:4001 -H "Authorization: Bearer $TOKEN"
 
 By default Core runs tasks locally with Bree (worker threads). To distribute execution across separate Docker workers instead:
 
-**Configure Core as orchestrator-only** — edit `~/.tipeline/config.json` on the host:
+**Configure Core as orchestrator-only**: edit `~/.tipeline/config.json` on the host:
 
 ```json
 { "runner": "bullmq", "redis": "redis://redis:6379", "concurrency": 0 }
@@ -185,7 +185,7 @@ server {
 ```bash
 sudo certbot --nginx -d yourdomain.com
 sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw allow 22 && sudo ufw enable
-# then close 4001 to the outside — traffic should only arrive via 443
+# then close 4001 to the outside; traffic should only arrive via 443
 ```
 
 ---
@@ -195,8 +195,8 @@ sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw allow 22 && sudo ufw enable
 | Volume | Contents |
 |---|---|
 | `tipeline-data` | Core's database and task files. The Server mounts it read-only to read Core's IPC token (`.database/core.token`); without it Core drops the Server's connection |
-| `postgres-data` | Server DB — users, tokens, webhooks, audit log |
-| `ipc-socket` | Ephemeral — don't back this up |
+| `postgres-data` | Server DB: users, tokens, webhooks, audit log |
+| `ipc-socket` | Ephemeral, don't back this up |
 
 ```bash
 # Postgres dump, e.g. in a daily cron

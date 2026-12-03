@@ -29,7 +29,7 @@ describe('TemplateField (workflow action params)', () => {
       { text: '{{ customer.name }}', title: null, issue: false },
       {
         text: '{{ ordr }}',
-        title: 'Unknown variable “ordr” — it will silently resolve to an empty value',
+        title: 'Unknown variable “ordr”. It will silently resolve to an empty value',
         issue: true,
       },
     ]);
@@ -45,7 +45,7 @@ describe('TemplateField (workflow action params)', () => {
       props: { modelValue: 'a {% if customer %}b' },
       global: { plugins: [i18n], provide: { taskVariables: ref([{ name: 'customer', type: 'object' }]) } },
     });
-    expect(spans(w)).toEqual([{ text: '{% if customer %}', title: 'Not closed — add {% endif %}', issue: true }]);
+    expect(spans(w)).toEqual([{ text: '{% if customer %}', title: 'Not closed. Add {% endif %}', issue: true }]);
   });
 
   it('has an insert menu only when the editor provides variables', () => {
@@ -231,11 +231,11 @@ describe('BindingInput (app builder)', () => {
 
   it('underlines a malformed binding, which would otherwise render as empty', () => {
     expect(spans(mountBinding('{{ state.tab }'))).toEqual([
-      { text: '{{ state.tab }', title: 'Not closed — add }}', issue: true },
+      { text: '{{ state.tab }', title: 'Not closed. Add }}', issue: true },
     ]);
     expect(spans(mountBinding('Total {= state.total =}'))[0]).toEqual({
       text: '{= state.total =}',
-      title: 'A raw reference {= … =} must be the whole value — inside text, use {{ … }}',
+      title: 'A raw reference {= … =} must be the whole value. Inside text, use {{ … }}',
       issue: true,
     });
   });

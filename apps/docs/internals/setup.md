@@ -4,8 +4,8 @@ This guide is for contributors and developers who want to build Tipeline from so
 
 ## Requirements
 
-- **Node.js 24** (see `.nvmrc` — use `nvm use` to switch automatically)
-- **npm** — only needed to compile and build; not required to run Tipeline once built
+- **Node.js 24** (see `.nvmrc`; use `nvm use` to switch automatically)
+- **npm**: only needed to compile and build; not required to run Tipeline once built
 
 Some features use tools from your system. Install the ones you plan to use:
 
@@ -117,7 +117,7 @@ Tests use Vitest.
 
 ## Database
 
-The engine uses SQLite stored at `~/.tipeline/.database/tipeline.db`. The database and all tables are created automatically on first start via Knex migrations — no manual setup required.
+The engine uses SQLite stored at `~/.tipeline/.database/tipeline.db`. The database and all tables are created automatically on first start via Knex migrations. No manual setup required.
 
 ## Environment Variables
 
@@ -147,13 +147,13 @@ See [Architecture Overview → Repository Layout](/internals/overview#repository
 1. Create the handler in `apps/core/src/action/actions/<group>/` 
 2. Register it in `apps/core/src/action/ActionRegistry.ts`
 3. Add the Zod schema in `packages/schemas/src/` and export it from `packages/schemas/src/index.ts`
-4. Write the JSDoc (description, `@returns`, `@example`) on the action — the
+4. Write the JSDoc (description, `@returns`, `@example`) on the action. The
    [Actions reference](/actions) is generated from it with `npm -w apps/docs run generate`
 
 To add actions without touching Core, write a [plugin](/hub/plugins#writing-a-plugin) instead.
 
 ## Code Style
 
-- **Prettier** — `tabWidth: 2`, `singleQuote: true`, `semi: true`, `trailingComma: "es5"`, `printWidth: 100`
+- **Prettier**: `tabWidth: 2`, `singleQuote: true`, `semi: true`, `trailingComma: "es5"`, `printWidth: 100`
 - **ES modules** throughout (`"type": "module"` in all `package.json` files)
 - Always use `@/` path aliases rather than relative paths that cross directory boundaries

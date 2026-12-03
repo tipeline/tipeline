@@ -16,7 +16,7 @@ Sets the value of an existing pipeline variable by name.
 | `value` | any | ✓ | — | Value to assign to the variable. |
 
 ```yaml
-# Overwrite a task variable mid-pipeline — useful for tracking loop state or computed values
+# Overwrite a task variable mid-pipeline, useful for tracking loop state or computed values
 - group: variable
   name: set
   params:

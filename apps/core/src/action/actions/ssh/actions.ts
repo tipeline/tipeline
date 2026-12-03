@@ -15,7 +15,7 @@ export class GroupSSH {
    * Opens an SSH connection using the provided configuration and returns a live connection object.
    *
    * Store the result in a variable with `destination` and inject it into subsequent actions using
-   * `{= connection =}` — never `{{ }}`, since the connection is a live object, not a string.
+   * `{= connection =}`, never `{{ }}`, since the connection is a live object, not a string.
    *
    * @param params - The input parameters.
    * @returns A connected `NodeSSH` instance to pass to `exec` and `close`.

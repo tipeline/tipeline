@@ -6,7 +6,7 @@ chosen when Core starts, from `~/.tipeline/config.json` (`src/engine/runner/JobR
 | Runner | When | What it does |
 |--------|------|--------------|
 | **Bree** (default) | No config file, or `"runner": "bree"` | Runs each job in a worker thread inside Core. Schedules are Bree cron, interval or date jobs. |
-| **BullMQ** | `"runner": "bullmq"` plus a `redis` URL | Puts jobs on a Redis queue. Workers — in Core, or separate processes on other machines — pick them up. Schedules are BullMQ repeatable or delayed jobs. |
+| **BullMQ** | `"runner": "bullmq"` plus a `redis` URL | Puts jobs on a Redis queue. Workers (in Core, or separate processes on other machines) pick them up. Schedules are BullMQ repeatable or delayed jobs. |
 
 ## Configuration
 
@@ -33,7 +33,7 @@ Restart Core after changing it.
 Both runners take the same schedules (`src/engine/runner/scheduleTiming.ts`):
 
 - **Repeating**: a 5-field cron, or 6 fields with seconds first. Bree is given `hasSeconds` for 6 fields; BullMQ reads both.
-- **Interval**: `schedule.every_seconds`, with no cron, for repeats a cron can't keep even ("every 40 seconds" — `*/40` would fire at :00 and :40). Bree gets an `interval` job, BullMQ `repeat.every`. The first run is one interval after the job is registered, so after a Core restart it starts counting again. `nextRunAt` is worked out from `last_run_at` (or when the schedule was saved or turned on).
+- **Interval**: `schedule.every_seconds`, with no cron, for repeats a cron can't keep even ("every 40 seconds": `*/40` would fire at :00 and :40). Bree gets an `interval` job, BullMQ `repeat.every`. The first run is one interval after the job is registered, so after a Core restart it starts counting again. `nextRunAt` is worked out from `last_run_at` (or when the schedule was saved or turned on).
 - **One-time**: `schedule.run_at`, with no cron. Bree gets a `date` job, BullMQ a delayed job. A time missed while Core was off fires a second after start-up.
 - When a Bree schedule fires, `last_run_at` is set, and a one-time schedule is turned off (`enabled = 0`). BullMQ doesn't record runs yet, so its one-time schedules stay listed as on.
 - Schedules closer than every 10 seconds are refused (`MIN_SCHEDULE_INTERVAL_SECONDS` in `@tipeline/utils`). Bree never starts a job that's still running, so a slow run skips the next tick instead of overlapping it.

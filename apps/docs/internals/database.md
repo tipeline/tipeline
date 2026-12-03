@@ -243,5 +243,5 @@ Stored results of cached steps and workflows.
 ## Migrations
 
 Migration files live in `apps/core/src/database/migrations` and run on Core startup. Knex
-records each file by name, so a migration that already ran is never run again — every
+records each file by name, so a migration that already ran is never run again. Every
 schema change needs a new file. List them with `ls apps/core/src/database/migrations`.

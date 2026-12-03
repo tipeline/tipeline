@@ -90,7 +90,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`Preview stopped after ${ms / 1000} s — the script didn't finish.`)),
+      () => reject(new Error(`Preview stopped after ${ms / 1000}  s. The script didn't finish.`)),
       ms
     );
   });

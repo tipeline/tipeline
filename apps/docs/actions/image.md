@@ -15,7 +15,7 @@ Loads an image from disk and returns a Sharp instance ready for chaining.
 | `path` | string | ✓ | — | File path of the image to load. |
 
 ```yaml
-# Load a JPEG from disk — store the instance for use in subsequent image actions
+# Load a JPEG from disk and store the instance for use in subsequent image actions
 - group: image
   name: load
   params:
@@ -38,7 +38,7 @@ Resizes an image to the specified width and/or height.
 | `height` | number |  | — | Target height in pixels (optional, preserves aspect ratio if only one dimension given). |
 
 ```yaml
-# Resize to a fixed 800×600 thumbnail — useful for email attachments
+# Resize to a fixed 800×600 thumbnail, useful for email attachments
 - group: image
   name: resize
   params:
@@ -62,7 +62,7 @@ Rotates an image by the given angle in degrees.
 | `angle` | number | ✓ | — | Rotation angle in degrees (clockwise). |
 
 ```yaml
-# Rotate 90 degrees clockwise — corrects orientation from some camera scans
+# Rotate 90 degrees clockwise to correct orientation from some camera scans
 - group: image
   name: rotate
   params:
@@ -82,7 +82,7 @@ Flips an image vertically (top-to-bottom mirror).
 | `image` | any | ✓ | — | The image object to flip vertically. |
 
 ```yaml
-# Flip vertically — useful when source image is upside-down
+# Flip vertically, useful when source image is upside-down
 - group: image
   name: flip
   params:
@@ -101,7 +101,7 @@ Flops an image horizontally (left-to-right mirror).
 | `image` | any | ✓ | — | The image object to flip horizontally. |
 
 ```yaml
-# Flop horizontally — mirrors the image along the vertical axis
+# Flop horizontally to mirror the image along the vertical axis
 - group: image
   name: flop
   params:
@@ -124,7 +124,7 @@ Crops an image to the specified rectangle region.
 | `height` | number | ✓ | — | Height of the crop area in pixels. |
 
 ```yaml
-# Crop a 400×300 region starting at (100, 80) — extract a subject from a photo
+# Crop a 400×300 region starting at (100, 80) to extract a subject from a photo
 - group: image
   name: crop
   params:
@@ -147,7 +147,7 @@ Converts an image to grayscale.
 | `image` | any | ✓ | — | The image object to convert to grayscale. |
 
 ```yaml
-# Convert to grayscale — useful for document scans or receipt images
+# Convert to grayscale, useful for document scans or receipt images
 - group: image
   name: grayscale
   params:
@@ -169,7 +169,7 @@ Applies a Gaussian blur to an image with the given sigma radius.
 | `sigma` | number | ✓ | — | Blur radius (0.3–1000). Higher values produce stronger blur. |
 
 ```yaml
-# Apply a light blur (sigma 3) — smooths out compression artefacts before OCR
+# Apply a light blur (sigma 3) to smooth out compression artefacts before OCR
 - group: image
   name: blur
   params:
@@ -189,7 +189,7 @@ Sharpens an image to enhance edges and fine detail.
 | `image` | any | ✓ | — | The image object to sharpen. |
 
 ```yaml
-# Sharpen the image — improves readability of small text in scanned documents
+# Sharpen the image to improve readability of small text in scanned documents
 - group: image
   name: sharpen
   params:
@@ -208,7 +208,7 @@ Inverts the colors of an image (color negative effect).
 | `image` | any | ✓ | — | The image object to invert colors on. |
 
 ```yaml
-# Invert colors — useful for creating a negative of a document scan
+# Invert colors, useful for creating a negative of a document scan
 - group: image
   name: negate
   params:
@@ -230,7 +230,7 @@ Applies an RGB tint overlay to an image.
 | `b` | number | ✓ | — | Blue channel value (0–255). |
 
 ```yaml
-# Apply a warm tint — shift colors toward a reddish tone
+# Apply a warm tint to shift colors toward a reddish tone
 - group: image
   name: tint
   params:
@@ -255,7 +255,7 @@ Adjusts brightness, saturation, and hue of an image.
 | `hue` | number |  | — | Hue rotation in degrees (0–360). |
 
 ```yaml
-# Boost brightness and desaturate slightly — normalizes photos for report covers
+# Boost brightness and desaturate slightly to normalize photos for report covers
 - group: image
   name: modulate
   params:
@@ -311,7 +311,7 @@ Extends the canvas of an image by adding borders on each side with a background 
 | `background` | string |  | "#FFFFFF" | Background fill color for the extended area (e.g. "#FFFFFF"). |
 
 ```yaml
-# Add a 20px grey border around the image — useful for thumbnail frames
+# Add a 20px grey border around the image, useful for thumbnail frames
 - group: image
   name: extend
   params:
@@ -338,7 +338,7 @@ tags, e.g. `exif.DateTimeOriginal` as `2026-05-14 14:30:12` (camera clock, no ti
 | `image` | any | ✓ | — | The image object to read metadata from. |
 
 ```yaml
-# Read metadata after transformations — inspect final format and dimensions
+# Read metadata after transformations to inspect final format and dimensions
 - group: image
   name: metadata
   params:
@@ -375,7 +375,7 @@ Converts an image to the specified output format.
 
 Renders all queued transforms and returns the image as a base64-encoded string.
 
-**Returns:** A base64-encoded string of the final image — useful for embedding or uploading.
+**Returns:** A base64-encoded string of the final image, useful for embedding or uploading.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
@@ -383,7 +383,7 @@ Renders all queued transforms and returns the image as a base64-encoded string.
 | `format` | `jpeg` \| `png` \| `webp` \| `tiff` \| `avif` \| `gif` \| `heif` |  | — | Optional output format for the buffer (jpeg, png, webp, etc.). |
 
 ```yaml
-# Export to a base64 WebP string — useful for embedding in JSON payloads or emails
+# Export to a base64 WebP string, useful for embedding in JSON payloads or emails
 - group: image
   name: toBuffer
   params:
@@ -404,7 +404,7 @@ Writes the final image to disk at the specified output path, creating directorie
 | `output` | string | ✓ | — | Destination file path (format inferred from extension). |
 
 ```yaml
-# Save the processed image to disk — output path is derived from a pipeline variable
+# Save the processed image to disk. The output path is derived from a pipeline variable
 - group: image
   name: toFile
   params:

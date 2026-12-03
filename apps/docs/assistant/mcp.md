@@ -1,7 +1,7 @@
 # Connect AI Tools (MCP)
 
-Core has a built-in **MCP server**, so AI tools and bots — Claude Code, Claude Desktop, Cursor,
-or your own agent — can find your workflows, run them, and draft new ones. The Desktop
+Core has a built-in **MCP server**, so AI tools and bots (Claude Code, Claude Desktop, Cursor,
+or your own agent) can find your workflows, run them, and draft new ones. The Desktop
 [assistant](/assistant) uses this same server.
 
 ## Connection details
@@ -119,7 +119,7 @@ skill for your conventions that tells Claude to use the Tipeline MCP tools for e
 
 | Tool | What it does |
 |------|--------------|
-| `search_workflows` | Finds workflows for a request — installed ones, and ones on your enabled hubs that aren't installed yet — with their public and protected inputs and, when they mark them, their outputs |
+| `search_workflows` | Finds workflows for a request (installed ones, and ones on your enabled hubs that aren't installed yet) with their public and protected inputs and, when they mark them, their outputs |
 | `list_tasks` | Every installed workflow with its public and protected inputs. Drafts are marked `draft: true` |
 | `exec_task` | Runs an installed workflow by identifier with optional variable values, waits for it, and returns `{ status, pipelineIdentifier, durationMs, outputs, outputDetails?, description?, error? }` |
 | `authoring_guide` | How to write a workflow in YAML, with examples |
@@ -139,7 +139,7 @@ installed workflows as sub-workflow steps) → `list_actions` → `describe_acti
 - **Runs show up everywhere.** A run started over MCP appears live in the Desktop app and the
   CLI, and in the workflow's run history, like any other run.
 - **Callers see public and protected.** `exec_task` returns the final values of the workflow's
-  non-secret [outputs](/workflows/files#outputs), public or protected — or, when it marks none,
+  non-secret [outputs](/workflows/files#outputs), public or protected, or, when it marks none,
   of all its public, non-secret variables. `outputDetails` gives each output's label and
   description (what the value means, such as its unit) and `description` the workflow's
   own, so a client can explain the result. Search results list public and protected inputs,
@@ -154,8 +154,8 @@ installed workflows as sub-workflow steps) → `list_actions` → `describe_acti
 
 ::: danger The token is full access
 Core's API token is the same token its WebSocket port accepts. Anyone holding it can run any
-installed workflow on that Core — with any variable values, including private ones (the same
-as `--var` in the CLI) — and save drafts. Give it only to tools you trust, and keep
+installed workflow on that Core, with any variable values, including private ones (the same
+as `--var` in the CLI), and save drafts. Give it only to tools you trust, and keep
 `core.token` private.
 :::
 

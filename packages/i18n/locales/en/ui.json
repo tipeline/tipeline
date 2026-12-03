@@ -406,8 +406,8 @@
       "authorPlaceholder": "Author",
       "version": "Version",
       "versionPlaceholder": "1.0.0",
-      "versionHint": "major.minor.patch — bump patch for fixes, minor for new features, major for breaking changes.",
-      "versionHubManaged": "This workflow is installed from a hub — its version is managed by hub updates.",
+      "versionHint": "major.minor.patch. Bump patch for fixes, minor for new features, major for breaking changes.",
+      "versionHubManaged": "This workflow is installed from a hub, so its version is managed by hub updates.",
       "platformAny": "Any platform",
       "projectPlaceholder": "No projects",
       "tags": "Tags",
@@ -487,7 +487,7 @@
     "overview": {
       "runTask": "Run Workflow",
       "noInputTitle": "Nothing to configure",
-      "noInput": "This workflow runs without variables — just press Run.",
+      "noInput": "This workflow runs without variables. Just press Run.",
       "viewRunning": "View Running Workflow",
       "viewRuns": "Runs",
       "lastRun": "Last Run",
@@ -670,7 +670,7 @@
       "label": "Use files anywhere on this computer",
       "tipelineOnly": "Off: this app can only show and open files inside ~/Tipeline, plus files you drop or pick yourself. Recommended for apps from others.",
       "anywhere": "On: this app can show and open files anywhere on this computer. It still can’t open programs or scripts.",
-      "warning": "Only turn this on for apps you trust — one you made, or from someone you trust. It applies to this computer only."
+      "warning": "Only turn this on for apps you trust: one you made, or one from someone you trust. It applies to this computer only."
     },
     "editDialog": {
       "title": "Edit App",
@@ -708,7 +708,7 @@
     },
     "runtime": {
       "runFailed": "\"{name}\" failed",
-      "invalidSource": "This app can’t be opened — its definition is invalid",
+      "invalidSource": "This app can’t be opened because its definition is invalid",
       "confirmTitle": "Please confirm",
       "awaitingApproval": "{name} is waiting for approval"
     },
@@ -779,7 +779,7 @@
       "noData": "No data to chart"
     },
     "console": {
-      "title": "{name} — run log",
+      "title": "{name}: run log",
       "started": "Started {name}",
       "finished": "{name} finished",
       "failed": "{name} failed",
@@ -910,7 +910,7 @@
         "badSource": "Only web links, data URLs or file paths can be played",
         "playFailed": "This video or audio couldn’t be played",
         "loadFailed": "This video or audio couldn’t be loaded",
-        "decodeFailed": "This file couldn’t be read — it may be damaged, or still being written",
+        "decodeFailed": "This file couldn’t be read. It may be damaged, or still being written",
         "unsupported": "This video or audio format isn’t supported",
         "desktopOnly": "Files can only be played in the desktop app"
       }
@@ -969,11 +969,11 @@
     "open": {
       "saved": "Saved to {path}",
       "errors": {
-        "noUrl": "No link to open — it’s empty",
-        "noPath": "No file to open — the path is empty",
+        "noUrl": "No link to open: it’s empty",
+        "noPath": "No file to open: the path is empty",
         "badUrl": "Only web and mail links can be opened: {target}",
         "notFound": "File not found: {target}",
-        "outsideTipeline": "Outside ~/Tipeline: {target} — to let this app open files anywhere, use its Edit → File access",
+        "outsideTipeline": "Outside ~/Tipeline: {target}. To let this app open files anywhere, use its Edit → File access",
         "program": "Programs and scripts can’t be opened from an app: {target}",
         "notAFile": "Not a file: {target}",
         "remote": "This app runs on a remote Tipeline, so its files aren’t on this computer",
@@ -1652,10 +1652,10 @@
       "switchLocal": "Switch to local",
       "signedInAs": "Signed in as",
       "delete": "Delete workspace",
-      "reconnect": "Credentials updated — workspace reconnected.",
+      "reconnect": "Credentials updated. Workspace reconnected.",
       "savedConnection": "Workspace saved.",
       "editProfile": "Edit profile",
-      "sessionLoadFailed": "Could not load your session — check your connection and reopen this workspace.",
+      "sessionLoadFailed": "Could not load your session. Check your connection and reopen this workspace.",
       "deleteFailed": "Failed to delete workspace"
     }
   },
@@ -1696,7 +1696,7 @@
     "variablesMapping": "Variables mapping",
     "rotateToken": "Rotate token",
     "tokenBanner": {
-      "title": "Copy your webhook URL and token — the token won't be shown again",
+      "title": "Copy your webhook URL and token. The token won't be shown again",
       "description": "Send the token in the X-Webhook-Token header on every request to the URL below. This is the only time the token is displayed; use Rotate Token to generate a new one if lost.",
       "urlLabel": "URL",
       "headerLabel": "Header"
@@ -1742,7 +1742,7 @@
     "updateNow": "Update now",
     "updating": "Updating...",
     "autoUpdate": "Auto-update",
-    "sourceMissing": "This item was removed from the hub's catalog — it keeps running as installed, but won't receive further updates.",
+    "sourceMissing": "This item was removed from the hub's catalog. It keeps running as installed, but won't receive further updates.",
     "syncError": "The last update from this hub didn't go through. The installed copy is unchanged, and Tipeline tries again on the next check.",
     "updateFailed": "Update failed",
     "installFailed": "Install failed",
@@ -1784,7 +1784,7 @@
       "deleteFailed": "Failed to remove hub",
       "tokenLabel": "Access token (optional)",
       "tokenDescription": "For a private hub, like a private GitHub repo. Sent only to the hub's own address.",
-      "tokenSavedPlaceholder": "Token saved — type a new one to replace it",
+      "tokenSavedPlaceholder": "Token saved. Type a new one to replace it",
       "removeToken": "Remove the saved token",
       "builtIn": "Built in",
       "builtInHint": "Comes with Tipeline. You can switch it off, but not edit or remove it.",
@@ -2134,7 +2134,7 @@
   "expressionInput": {
     "insert": "Insert reference",
     "empty": "Nothing to reference yet",
-    "unknownVariable": "Unknown variable “{name}” — it will silently resolve to an empty value",
+    "unknownVariable": "Unknown variable “{name}”. It will silently resolve to an empty value",
     "builtIn_run": "This run",
     "builtIn_core": "The Core running it",
     "builtIn_env": "The environment file",
@@ -2157,15 +2157,15 @@
         "version": "Tipeline version"
       }
     },
-    "valueAsText": "“{name}” is a {type} — here it becomes text",
+    "valueAsText": "“{name}” is a {type}, so here it becomes text",
     "wrongType": "{type} · needs {wanted}",
     "valueAsTextHint": "Passed as text, not as the {type} itself.",
     "valueAsTextFix": "Use {raw}",
     "syntax": {
-      "unclosed": "Not closed — add {closer}",
-      "rawNotAlone": "A raw reference {raw} must be the whole value — inside text, use {template}",
+      "unclosed": "Not closed. Add {closer}",
+      "rawNotAlone": "A raw reference {raw} must be the whole value. Inside text, use {template}",
       "rawPath": "A raw reference {raw} can only hold a path, like state.value",
-      "unfinishedPath": "“{path}” isn't a finished path — add the field it should end in, or remove the last . or []",
+      "unfinishedPath": "“{path}” isn't a finished path. Add the field it should end in, or remove the last . or []",
       "invalid": "Invalid template: {detail}"
     },
     "containerFields": "{type} · {count} field inside | {type} · {count} fields inside",
@@ -2198,7 +2198,7 @@
     "manageConnections": "Manage workspaces…",
     "switchFailed": "Cannot connect to workspace",
     "unreachable": "The server is offline or unreachable.",
-    "unavailableAtStartup": "Your remote workspace was unreachable at startup — switched to local."
+    "unavailableAtStartup": "Your remote workspace was unreachable at startup, so it switched to local."
   },
   "recentActivity": {
     "title": "Recent runs",
@@ -2321,7 +2321,7 @@
       "dateFrom": "Date From",
       "dateTo": "Date To",
       "actionIdentifier": "Action Identifier",
-      "optionalLeaveBlankAll": "(optional — leave blank for all)",
+      "optionalLeaveBlankAll": "(optional, leave blank for all)",
       "allActions": "all actions",
       "variableName": "Variable Name",
       "allVariables": "all variables",
@@ -2334,7 +2334,7 @@
       "paramsInvalid": "Must be a JSON object",
       "stateKey": "State key",
       "stateValue": "Value",
-      "valueHint": "Text, JSON, or a binding — evaluated when the action runs.",
+      "valueHint": "Text, JSON, or a binding, evaluated when the action runs.",
       "message": "Message",
       "messagePlaceholder": "e.g. Invoice approved",
       "variant": "Style",
@@ -2367,7 +2367,7 @@
       "noResettable": "This page has no inputs, forms or tabs.",
       "dateRangeHint": "A date such as 2026-10-01 (the whole day, in your timezone), or a binding to a Date range component’s from / to. Leave one empty for an open range.",
       "refresh": "Skip the cache",
-      "refreshHint": "Run the workflow even when its outputs are cached, and store the new ones — for a refresh button.",
+      "refreshHint": "Run the workflow even when its outputs are cached, and store the new ones. Use it for a refresh button.",
       "refreshShort": "fresh"
     },
     "componentName": "Component name",
@@ -2376,7 +2376,7 @@
       "description": "Remove every component from \"{name}\"? This is saved immediately and cannot be undone."
     },
     "table": {
-      "preview": "Preview — rows come from the Data property",
+      "preview": "Preview: rows come from the Data property",
       "noData": "No rows"
     },
     "props": {
@@ -2466,7 +2466,7 @@
       "search": "Search box",
       "expandDepth": "Levels open at first",
       "intervalSeconds": "Every (seconds)",
-      "running": "Running (on unless false — bindable)",
+      "running": "Running (on unless false, bindable)",
       "repeat": "Repeat",
       "hideControls": "Hide pause / run now buttons",
       "multipleFiles": "Several files",
@@ -2753,7 +2753,7 @@
       "moveDown": "Move down",
       "addField": "Add field",
       "optionsHint": "One per line: value, or value {'|'} label. Or a binding to a list returned by a workflow.",
-      "passwordHint": "Mark the workflow variable this fills as secret — otherwise a run that keeps history stores the password with it.",
+      "passwordHint": "Mark the workflow variable this fills as secret. Otherwise a run that keeps history stores the password with it.",
       "duplicateField": "Another field already uses this name",
       "fromData": "Fields from data",
       "fromDataHint": "Bind to a list of fields a workflow returns, e.g. {'{'}= runnables.type.outputs.fields ={'}'}. Each one is written like a field here (name, label, type, default…); ones that aren’t valid are left out.",
@@ -2764,12 +2764,12 @@
       "generateHint": "Replaces the form’s fields, adds a runnable that sends every field to the workflow, and runs it on Submit.",
       "skippedVariables": "Private variables and ones a form can’t set are not listed.",
       "submittedToast": "{name} started",
-      "pausedToast": "Submitted — {name} is waiting for approval"
+      "pausedToast": "Submitted. {name} is waiting for approval"
     },
     "binding": {
       "title": "This field can show live values",
       "template": "inserts a value into the text",
-      "raw": "uses the value itself (a number, a list…) — must be the whole field",
+      "raw": "uses the value itself (a number, a list…) and must be the whole field",
       "example": "Example:",
       "references": "You can refer to state.NAME, runnables.NAME.outputs.VAR, runnables.NAME.data, a component’s .value, .values or .selectedRow, and page.params.NAME."
     },
@@ -2782,17 +2782,17 @@
       "preview": "Preview"
     },
     "applyCode": "Apply",
-    "previewNotice": "Preview — actions run your real workflows. The app was saved before starting.",
+    "previewNotice": "Preview: actions run your real workflows. The app was saved before starting.",
     "problems": {
       "title": "Problems",
       "none": "No problems found.",
       "recheck": "Check again",
       "codes": {
         "schema": "Invalid: {detail}",
-        "bindingUnclosed": "“{snippet}” isn’t closed — add {closer}. It shows as empty until fixed.",
-        "bindingRawNotAlone": "“{snippet}”: a raw reference {raw} must be the whole value — inside text, use {template}.",
+        "bindingUnclosed": "“{snippet}” isn’t closed. Add {closer}. It shows as empty until fixed.",
+        "bindingRawNotAlone": "“{snippet}”: a raw reference {raw} must be the whole value. Inside text, use {template}.",
         "bindingRawPath": "“{snippet}”: a raw reference {raw} can only hold a path, like state.value.",
-        "bindingUnfinishedPath": "“{snippet}”: this path isn't finished — add the field it should end in, or remove the last . or [].",
+        "bindingUnfinishedPath": "“{snippet}”: this path isn't finished. Add the field it should end in, or remove the last . or [].",
         "bindingInvalid": "“{snippet}”: invalid template ({detail}). It shows as empty until fixed.",
         "workflowMissing": "Workflow “{alias}” is not installed.",
         "inputUnknown": "Runnable “{runnable}” sets “{variable}”, which {workflow} doesn’t have.",
@@ -2805,7 +2805,7 @@
         "runnableUnused": "Runnable “{runnable}” is never run (not on page load, and no action runs it).",
         "stateUnknown": "“{ref}” uses a state value nothing sets.",
         "runnableUnknown": "“{ref}” uses a runnable that isn’t on this page.",
-        "outputNotRequested": "“{ref}” reads “{variable}”, which runnable “{runnable}” doesn’t return — add it to its outputs.",
+        "outputNotRequested": "“{ref}” reads “{variable}”, which runnable “{runnable}” doesn’t return. Add it to its outputs.",
         "componentUnknown": "“{ref}” refers to a component that isn’t on this page.",
         "fieldUnknown": "“{ref}”: form “{form}” has no field “{field}”.",
         "componentFieldUnknown": "“{ref}”: “{component}” has no “{field}”.",
@@ -2958,8 +2958,8 @@
     "awaitingApproval": "Awaiting approval",
     "approve": "Approve",
     "reject": "Reject",
-    "approvedToast": "Approved — the run continues",
-    "rejectedToast": "Rejected — the run continues with the rejection"
+    "approvedToast": "Approved. The run continues",
+    "rejectedToast": "Rejected. The run continues with the rejection"
   },
   "actionsLibrary": {
     "searchPlaceholder": "Search actions...",
@@ -2979,8 +2979,8 @@
     "newVariableInvalidName": "Variable name must use only letters, numbers, and underscores.",
     "newVariableDuplicateName": "A variable with that name already exists.",
     "onError": "On error",
-    "onErrorThrow": "Throw — stop pipeline on error",
-    "onErrorContinue": "Continue — skip error and keep going",
+    "onErrorThrow": "Throw: stop pipeline on error",
+    "onErrorContinue": "Continue: skip error and keep going",
     "save": "Save",
     "noParamDefs": "This plugin action has no param definitions. Set parameters directly in the workflow source YAML.",
     "pluginUnavailable": "The \"{group}\" plugin is currently disabled or missing, so this action can't be configured here. Re-enable it to continue editing.",
@@ -2992,7 +2992,7 @@
     "unsavedTitle": "Discard unsaved changes?",
     "unsavedDescription": "You changed this action but didn't save it. If you close it now, those changes are lost.",
     "keepEditing": "Keep editing",
-    "syntaxBlocked": "Fix this to save — the step would fail when it runs:",
+    "syntaxBlocked": "Fix this to save. The step would fail when it runs:",
     "discardChanges": "Discard changes"
   },
   "actionMenu": {
@@ -3043,7 +3043,7 @@
       "decided": "Decided"
     },
     "history": {
-      "description": "Every decision on approval requests: who approved or rejected what, when and why — including automatic decisions when a request timed out.",
+      "description": "Every decision on approval requests: who approved or rejected what, when and why, including automatic decisions when a request timed out.",
       "empty": "No approval has been decided yet.",
       "decision": "Decision",
       "approved": "Approved",
@@ -3069,13 +3069,13 @@
     "steps": "Steps",
     "search": "Filter variables",
     "finalValues": "Values at the end of the run",
-    "liveNote": "Values as of the last refresh — they update when the run ends",
+    "liveNote": "Values as of the last refresh. They update when the run ends",
     "empty": "This run has no variables.",
     "noMatch": "No variables match.",
     "noValue": "No value",
     "notSaved": "Not saved (a {type} can't be stored)",
-    "hiddenSecret": "Hidden — secret",
-    "hiddenEnv": "Hidden — from the environment",
+    "hiddenSecret": "Hidden (secret)",
+    "hiddenEnv": "Hidden (from the environment)",
     "scope": {
       "global": "global",
       "env": "env",
@@ -3115,9 +3115,9 @@
     "stepHint": "Reuse this step's result when it runs again with the same values. A reused step doesn't run, so it can't do anything else either.",
     "workflowLabel": "Cache outputs",
     "workflowHint": "When an app or a parent workflow asks for this workflow's outputs with the same inputs, hand back the stored outputs without running it.",
-    "workflowBlocked": "This workflow can't be cached: these steps change things outside the run, or their results can't be reused — {steps}.",
+    "workflowBlocked": "This workflow can't be cached: these steps change things outside the run, or their results can't be reused: {steps}.",
     "ttl": {
-      "off": "Off — always run",
+      "off": "Off: always run",
       "1m": "For 1 minute",
       "5m": "For 5 minutes",
       "15m": "For 15 minutes",

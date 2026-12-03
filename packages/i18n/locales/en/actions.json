@@ -134,7 +134,7 @@
       },
       "basicAuth": {
         "label": "HTTP Basic Auth",
-        "description": "Base64-encodes a username/password pair for HTTP Basic Auth. No network call is made — use the result as \"Authorization: Basic {'{'}{'{'} yourVar {'}'}{'}'}\" in any subsequent request.",
+        "description": "Base64-encodes a username/password pair for HTTP Basic Auth. No network call is made. Use the result as \"Authorization: Basic {'{'}{'{'} yourVar {'}'}{'}'}\" in any subsequent request.",
         "fields": {
           "username": {
             "label": "Username",
@@ -754,7 +754,7 @@
     "actions": {
       "request": {
         "label": "Request Approval",
-        "description": "Pause the run until someone approves or rejects it — from the Approvals page, the workflow's runs or an app's Approvals component. Approved: the run continues with the decision (approved, comment, decidedBy, decidedAt). Rejected: the run is canceled, unless On reject is continue. The waiting run is saved, not kept in memory, so it needs run history; in a sub-workflow, start it with Async on.",
+        "description": "Pause the run until someone approves or rejects it, from the Approvals page, the workflow's runs or an app's Approvals component. Approved: the run continues with the decision (approved, comment, decidedBy, decidedAt). Rejected: the run is canceled, unless On reject is continue. The waiting run is saved, not kept in memory, so it needs run history; in a sub-workflow, start it with Async on.",
         "fields": {
           "title": {
             "label": "Title",
@@ -1406,7 +1406,7 @@
           },
           "value": {
             "label": "Value",
-            "description": "Value(s) to select — a single string or array for multi-select."
+            "description": "Value(s) to select: a single string or array for multi-select."
           }
         }
       },
@@ -1560,13 +1560,13 @@
           },
           "categories": {
             "label": "Categories",
-            "description": "Which Lighthouse categories to run: performance, accessibility, best-practices, seo. Defaults to all. Each category bundles many individual audits (e.g. performance includes uses-long-cache-ttl, server-response-time) — you cannot select a single audit directly, only the category it belongs to."
+            "description": "Which Lighthouse categories to run: performance, accessibility, best-practices, seo. Defaults to all. Each category bundles many individual audits (e.g. performance includes uses-long-cache-ttl, server-response-time). You cannot select a single audit directly, only the category it belongs to."
           }
         }
       },
       "startHarCapture": {
         "label": "Start HAR Capture",
-        "description": "Begin recording a HAR (HTTP Archive) capture of every request/response on the page — headers, timing, cache status, and cookies. Does not capture response bodies.",
+        "description": "Begin recording a HAR (HTTP Archive) capture of every request/response on the page: headers, timing, cache status, and cookies. Does not capture response bodies.",
         "fields": {
           "browser": {
             "label": "Browser",
@@ -2168,11 +2168,11 @@
           },
           "iv": {
             "label": "IV",
-            "description": "Initialization vector — must be exactly 16 bytes."
+            "description": "Initialization vector. Must be exactly 16 bytes."
           },
           "key": {
             "label": "Key",
-            "description": "Encryption key — length must match the chosen algorithm."
+            "description": "Encryption key. Its length must match the chosen algorithm."
           }
         }
       },
@@ -2194,11 +2194,11 @@
           },
           "iv": {
             "label": "IV",
-            "description": "Initialization vector — must be exactly 16 bytes."
+            "description": "Initialization vector. Must be exactly 16 bytes."
           },
           "key": {
             "label": "Key",
-            "description": "Decryption key — length must match the chosen algorithm."
+            "description": "Decryption key. Its length must match the chosen algorithm."
           }
         }
       },
@@ -2220,7 +2220,7 @@
           },
           "key": {
             "label": "Key",
-            "description": "Encryption key — length must match the chosen algorithm."
+            "description": "Encryption key. Its length must match the chosen algorithm."
           },
           "inputPath": {
             "label": "Input Path",
@@ -2250,7 +2250,7 @@
           },
           "key": {
             "label": "Key",
-            "description": "Decryption key — length must match the chosen algorithm."
+            "description": "Decryption key. Its length must match the chosen algorithm."
           },
           "inputPath": {
             "label": "Input Path",
@@ -3163,7 +3163,7 @@
           },
           "inline": {
             "label": "Inline",
-            "description": "Render as an inline fragment instead of a full document — skips wrapping the output in block tags like <p> or <h1>. Use for short snippets (e.g. a single line with a link) that will be inserted into existing HTML. Disabled by default."
+            "description": "Render as an inline fragment instead of a full document. Skips wrapping the output in block tags like <p> or <h1>. Use for short snippets (e.g. a single line with a link) that will be inserted into existing HTML. Disabled by default."
           }
         }
       }
@@ -3844,7 +3844,7 @@
       },
       "random": {
         "label": "Random",
-        "description": "Random number in [min, max) — min and max are optional.",
+        "description": "Random number in [min, max). Min and max are optional.",
         "fields": {
           "min": {
             "label": "Min",

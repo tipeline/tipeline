@@ -479,7 +479,7 @@ export const validations = {
       label: 'Random',
       icon: '🎲',
       category: 'generators',
-      description: 'Random number in [min, max) — min and max are optional.',
+      description: 'Random number in [min, max). Min and max are optional.',
       returns: 'number',
       fieldConfig: {
         min: { description: 'Minimum value (inclusive). Defaults to 0.', variableType: 'number' },

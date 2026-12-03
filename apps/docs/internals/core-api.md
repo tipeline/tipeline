@@ -137,21 +137,21 @@ Core.appInstall(path: string, choices?: AppInstallChoices): Promise<App>
 Core.appInstallCheck(path: string): Promise<AppInstallCheck>
 Core.appUninstall(identifier: string): Promise<void>
 
-// Runnables — resolved from the app's stored source, never from the caller
+// Runnables: resolved from the app's stored source, never from the caller
 Core.appRun(
   params: { appIdentifier: string; pageId: string; runnable: string; inputs?: Record<string, unknown> },
   correlationId: string
 ): Promise<{ taskIdentifier: string }>
 Core.appHistoryFetch(params: { appIdentifier: string; pageId: string; runnable: string }): Promise<object[]>
 
-// Approvals — runs paused at an approval.request step
+// Approvals: runs paused at an approval.request step
 Core.approvalList(taskIdentifiers?: string[]): Promise<PendingApproval[]>   // incl. expiresAt / onTimeout when the request has a timeout
 Core.approvalDecide(params: { pipelineIdentifier: string; approved: boolean; comment?: string; decidedBy?: string }): Promise<{ pipelineIdentifier: string; approved: boolean }>
 Core.approvalHistory(params?: { taskIdentifiers?: string[]; limit?: number }): Promise<ApprovalDecision[]>   // newest first
 Core.appApprovalList(params: { appIdentifier: string; workflows?: string[] }): Promise<PendingApproval[]>   // only the app's workflows
 Core.appApprovalDecide(params: { appIdentifier: string; pipelineIdentifier: string; approved: boolean; comment?: string }): Promise<{ pipelineIdentifier: string; approved: boolean }>
 
-// Alerts — raised by alert.raise, kept in the alert table across runs
+// Alerts: raised by alert.raise, kept in the alert table across runs
 Core.alertList(params?: { includeClosed?: boolean; taskIdentifier?: string; ids?: string[] }): Promise<AlertItem[]>   // open only, unless includeClosed
 Core.alertDismiss(params: { id?: string; ids?: string[]; all?: boolean; dismissedBy?: string }): Promise<{ dismissed: number }>   // acknowledge: quiet until resolved
 Core.alertReopen(params: { id: string }): Promise<{ reopened: true }>
@@ -237,7 +237,7 @@ Core.agentRunList() / agentRunCreate() / agentRunComplete() / agentRunFail() …
 ```
 
 The assistant itself (provider calls, search, drafting) runs in `@tipeline/agent`, in the
-Desktop main process or the CLI — not in Core. It reaches Core through the
+Desktop main process or the CLI, not in Core. It reaches Core through the
 [MCP server](/assistant/mcp).
 
 ## Settings

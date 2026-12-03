@@ -6,12 +6,12 @@ It's a label, not a sandbox. Nothing is blocked. It tells you which steps to loo
 
 ## Where you see it
 
-- **Workflow Overview** — the About card has a **Can access** row with one chip per capability. Click a chip to see the steps behind it. A workflow with none of them says *Only works with data*.
-- **Installing from a hub** — before a workflow is installed, a dialog lists what it can do. A workflow that only works with data installs right away. The assistant shows the same list when it suggests a hub workflow.
-- **Restore and project import** — the restore dialog (Settings → Backup) and the project import dialog (Projects → Import) list what the workflows in the file can do, before anything is written.
-- **Assistant drafts** — the draft banner shows what the draft can do. The assistant also mentions it in the draft summary ("It deletes the files it finds in Downloads").
-- **Workflows list** — the **Can access** filter shows only the workflows that have every capability you pick. It's available when Desktop talks to its own Core, not on a Server connection yet.
-- **CLI** — `tipeline workflow info <identifier>` has a *can access* row.
+- **Workflow Overview**: the About card has a **Can access** row with one chip per capability. Click a chip to see the steps behind it. A workflow with none of them says *Only works with data*.
+- **Installing from a hub**: before a workflow is installed, a dialog lists what it can do. A workflow that only works with data installs right away. The assistant shows the same list when it suggests a hub workflow.
+- **Restore and project import**: the restore dialog (Settings → Backup) and the project import dialog (Projects → Import) list what the workflows in the file can do, before anything is written.
+- **Assistant drafts**: the draft banner shows what the draft can do. The assistant also mentions it in the draft summary ("It deletes the files it finds in Downloads").
+- **Workflows list**: the **Can access** filter shows only the workflows that have every capability you pick. It's available when Desktop talks to its own Core, not on a Server connection yet.
+- **CLI**: `tipeline workflow info <identifier>` has a *can access* row.
 
 ## The capabilities
 
@@ -27,7 +27,7 @@ The first four are highlighted when you're about to install or accept a workflow
 | Reads files | No | `file` and `folder` steps that read or check, `ocr.recognize`, `pdf.extractText` and `getPageCount`, the load and open steps of `image`, `audio`, `video` and `spreadsheet`, `cryptography.*File` |
 | Runs a script | No | `script.runScript` (sandboxed: no files or network), `browser.runJavaScript` (runs inside the web page) |
 
-Steps that only work on data — string, math, array, object, date, variable, flow, HTML, XML, approvals — add nothing.
+Steps that only work on data (string, math, array, object, date, variable, flow, HTML, XML, approvals) add nothing.
 
 ## How it's worked out
 

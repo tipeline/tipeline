@@ -38,7 +38,7 @@ Sends an email via an SMTP transporter using the provided credentials and messag
     pass: '{{ smtpPass }}'
     from: 'sender@example.com'
     to: 'recipient@example.com'
-    subject: 'Daily Report — Sales Pipeline'
+    subject: 'Daily Report: Sales Pipeline'
     text: 'Pipeline run completed. See attached report for details.'
     html: '<strong>Pipeline run completed.</strong>'
 ```

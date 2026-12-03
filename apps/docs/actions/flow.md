@@ -54,7 +54,7 @@ Propagates the "branch taken" flag so downstream else/else-if actions skip corre
 | `actions` | any[] |  | — | — |
 
 ```yaml
-# Chain after ifConditional — runs only when the if-branch did not match
+# Chain after ifConditional. It runs only when the if-branch did not match
 - group: flow
   name: elseIfConditional
   params:
@@ -73,7 +73,7 @@ Propagates the "branch taken" flag so downstream else/else-if actions skip corre
 
 Runs the else-branch only when no prior branch has fired.
 
-**Returns:** true always — the chain is resolved either way.
+**Returns:** true always; the chain is resolved either way.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
@@ -96,7 +96,7 @@ Runs the else-branch only when no prior branch has fired.
 Declares the expression that subsequent caseConditional actions will match against.
 Must be immediately followed by one or more caseConditional actions, and optionally
 a defaultConditional. Returns a SwitchState object that caseConditional reads via
-lastResult — the same propagation pattern used by if/elseIf/else.
+lastResult, the same propagation pattern used by if/elseIf/else.
 
 **Returns:** A SwitchState object carrying the resolved expression.
 
@@ -157,7 +157,7 @@ defaultConditional know whether to skip.
 
 Runs the fallback branch when no caseConditional matched.
 
-**Returns:** true always — the switch chain is resolved.
+**Returns:** true always; the switch chain is resolved.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
@@ -295,8 +295,8 @@ Pauses execution for the specified duration.
 ### `fail`
 
 Ends the run as failed with the given message, like any step that fails. Usually
-placed inside an If, to fail on a condition no step catches by itself — a response
-that came back with status 200 but says it went wrong, say.
+placed inside an If, to fail on a condition no step catches by itself, such as a response
+that came back with status 200 but says it went wrong.
 
 **Returns:** Never returns; the step always fails.
 

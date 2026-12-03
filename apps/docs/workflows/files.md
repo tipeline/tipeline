@@ -1,48 +1,48 @@
 # Workflow Files (YAML)
 
-A workflow file is the universal format for defining Tipeline automations — plain YAML (or JSON) that declares variables and a sequence of actions. Workflow files work the same whether you run them from the CLI, load them into the Desktop app, or install them for scheduled execution.
+A workflow file is the universal format for defining Tipeline automations: plain YAML (or JSON) that declares variables and a sequence of actions. Workflow files work the same whether you run them from the CLI, load them into the Desktop app, or install them for scheduled execution.
 
 ## Full Schema
 
 ```yaml
-name: string                    # required — display name
-description: string             # required — Markdown (see below)
+name: string                    # required: display name
+description: string             # required: Markdown (see below)
 author: string                  # optional
-version: 1.0.0                  # optional — semver x.y.z (see Versioning)
-platform: macos                 # optional — windows | linux | macos; leave out for "runs anywhere"
-tags: [string]                  # optional — lowercase letters, numbers, spaces, hyphens (other characters removed); shown in lists, search, assistant
-cache:                          # optional — reuse outputs (see Caching Results)
+version: 1.0.0                  # optional: semver x.y.z (see Versioning)
+platform: macos                 # optional: windows | linux | macos; leave out for "runs anywhere"
+tags: [string]                  # optional: lowercase letters, numbers, spaces, hyphens (other characters removed); shown in lists, search, assistant
+cache:                          # optional: reuse outputs (see Caching Results)
   ttl: 5m                       # how long: seconds, or 30s / 15m / 1h / 1d
-  inputs: [string]              # optional — the inputs that decide "the same call"
-helper: true                    # optional — only other workflows run it; the assistant never offers it (see Helper workflows)
+  inputs: [string]              # optional: the inputs that decide "the same call"
+helper: true                    # optional: only other workflows run it; the assistant never offers it (see Helper workflows)
 
 pipeline:                       # required
   variables:                    # optional
     - name: string              # letters, digits and _; can't start with _
       type: string              # see Variable types below
-      label: string             # optional — shown on run forms instead of the name
-      description: string       # optional — shown on run forms; the assistant reads it too
+      label: string             # optional: shown on run forms instead of the name
+      description: string       # optional: shown on run forms; the assistant reads it too
       value: any                # default value
       required: boolean         # must have a value when the run starts
-      visibility: private       # public | protected | private (default) — see below
-      output: boolean           # filled in by the workflow and returned, never asked for — see Outputs
+      visibility: private       # public | protected | private (default), see below
+      output: boolean           # filled in by the workflow and returned, never asked for (see Outputs)
       secret: boolean           # masked in logs, run details and the UI
       readonly: boolean         # actions can't change it
-      valueFromGlobal: name     # optional — default from a global variable
-      valueFromEnv: KEY         # optional — default from an environment variable
-      valueFromEnvFile: path    # optional — the .env file to read valueFromEnv from
+      valueFromGlobal: name     # optional: default from a global variable
+      valueFromEnv: KEY         # optional: default from an environment variable
+      valueFromEnvFile: path    # optional: the .env file to read valueFromEnv from
 
   actions:                      # required
     - group: string             # action category (e.g. browser, string)
       name: string              # specific action (e.g. goTo, replace)
       params:                   # action-specific parameters (see each action's docs)
         key: value
-      destination: string       # optional — variable to store the result in (_global.name for a global)
+      destination: string       # optional: variable to store the result in (_global.name for a global)
       onError: throw            # throw (default) | continue
       disabled: boolean         # skip this action if true
-      cache:                    # optional — reuse the result (see Caching Results)
+      cache:                    # optional: reuse the result (see Caching Results)
         ttl: 1h
-        key: [string]           # optional — the params that decide "the same call"
+        key: [string]           # optional: the params that decide "the same call"
 ```
 
 See [Caching Results](./caching) for which steps and workflows can be cached, and
@@ -90,7 +90,7 @@ a run and read it after. Mark the ones the workflow fills in with `output: true`
 An output:
 
 - isn't on run forms, the workflow overview or app forms, and the assistant never fills it in;
-- can't be set by an app or a parent workflow — the run stops with an error if one tries;
+- can't be set by an app or a parent workflow; the run stops with an error if one tries;
 - is read by callers when it's `public` or `protected`; a `private` output isn't returned to anyone.
 
 Once a workflow marks any outputs, a run started by the assistant or an MCP client returns
@@ -381,7 +381,7 @@ See [Environment files](/workflows/variables#environment-files) for more.
 
 ## JSON Format
 
-Workflows can also be written as JSON — same schema:
+Workflows can also be written as JSON, with the same schema:
 
 ```json
 {

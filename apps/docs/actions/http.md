@@ -34,7 +34,7 @@ as `Set-Cookie` show `[REDACTED]`.
 | `responseType` | `arraybuffer` \| `document` \| `json` \| `text` \| `stream` \| `blob` |  | — | Expected response type: arraybuffer, document, json, text, stream, or blob. |
 | `responseEncoding` | string |  | — | Encoding used to decode the response (e.g. utf8). |
 | `failOnHttpError` | boolean |  | — | Fail the step when a request gets a 4xx or 5xx response or no response at all. On by default. Turn it off to check the result in a later step: with no response, status is 0 and error says why. |
-| `allowPrivateNetwork` | boolean |  | — | Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here — it cannot reference a variable. |
+| `allowPrivateNetwork` | boolean |  | — | Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here. It cannot reference a variable. |
 
 ```yaml
 # GET a JSON resource from a public API, then read product.status and product.data
@@ -61,7 +61,7 @@ and appended automatically. Parent directories are created if they do not exist.
 | `browser` | any | ✓ | — | Browser instance to use for the download. |
 | `url` | string | ✓ | — | URL of the file to download. |
 | `path` | string | ✓ | — | Local file path to save the downloaded file. |
-| `allowPrivateNetwork` | boolean |  | — | Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here — it cannot reference a variable. |
+| `allowPrivateNetwork` | boolean |  | — | Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here. It cannot reference a variable. |
 
 ```yaml
 # Download into the same directory as the YAML file (relative path)

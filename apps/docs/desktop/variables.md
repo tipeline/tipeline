@@ -1,6 +1,6 @@
 # Variables
 
-The **Variables** section (`/variables`) in the Desktop app manages **global variables** — persistent values shared across all workflows.
+The **Variables** section (`/variables`) in the Desktop app manages **global variables**: persistent values shared across all workflows.
 
 ## Global Variables Table
 
@@ -8,7 +8,7 @@ The variables list shows all global variables with their name, type, and value (
 
 | Column | Description |
 |--------|-------------|
-| Name | Template identifier — use as `{{ _global.name }}` |
+| Name | Template identifier, used as `{{ _global.name }}` |
 | Type | Value type |
 | Value | Current value (hidden if `secret = true`) |
 | Readonly | Can't be overwritten by workflows |
@@ -17,17 +17,17 @@ The variables list shows all global variables with their name, type, and value (
 
 Click **New Variable** to open the creation dialog:
 
-1. **Name** — identifier (lowercase, no spaces recommended)
-2. **Type** — string, number, boolean, date, array, object, workbook, oauthToken, audio or video (live handles like a browser or a connection can't be global)
-3. **Value** — initial value (JSON for array/object)
-4. **Sensitive** — masks the value in UI and logs
-5. **Readonly** — prevents workflows from overwriting it
+1. **Name**: identifier (lowercase, no spaces recommended)
+2. **Type**: string, number, boolean, date, array, object, workbook, oauthToken, audio or video (live handles like a browser or a connection can't be global)
+3. **Value**: initial value (JSON for array/object)
+4. **Sensitive**: masks the value in UI and logs
+5. **Readonly**: prevents workflows from overwriting it
 
 > Live handle types (`browser`, `sshConnection`, `dbConnection`, `image`)
-> aren't offered here — they hold an in-memory connection/process handle
+> aren't offered here. They hold an in-memory connection/process handle
 > that can't survive as durable global state. They're only usable as
 > workflow-scoped variables. See
-> [Variable System — Unsupported Global Types](/internals/variable-system#unsupported-global-types).
+> [Variable System: Unsupported Global Types](/internals/variable-system#unsupported-global-types).
 
 ## Using Global Variables in Workflows
 
@@ -43,7 +43,7 @@ params:
   config: "{= _global.defaultConfig =}"
 ```
 
-Global variables are lazy-loaded — only fetched from the database when a parameter actually references `_global.*`.
+Global variables are lazy-loaded: only fetched from the database when a parameter actually references `_global.*`.
 
 A step that reads a global variable that doesn't exist fails, and the error names it. To make one
 optional, give it a default (`{{ _global.region | default: 'eu' }}`), or test it with
@@ -53,7 +53,7 @@ optional, give it a default (`{{ _global.region | default: 'eu' }}`), or test it
 > have a separate `public` / `protected` / `private` visibility used to hide
 > a variable from the workflow overview form and/or gate whether a parent workflow
 > can read or write it when this workflow runs as a sub-workflow. See
-> [Variable System — Visibility](/internals/variable-system#visibility).
+> [Variable System: Visibility](/internals/variable-system#visibility).
 
 ## Managing via CLI
 

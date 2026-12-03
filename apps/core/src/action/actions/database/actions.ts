@@ -30,7 +30,7 @@ export class GroupDatabase {
    * @returns A Knex connection instance to use in subsequent query and close actions.
    * @example
    * ```yaml
-   * # Open a SQLite connection — store the result for reuse across query and close actions
+   * # Open a SQLite connection and store the result for reuse across query and close actions
    * - group: database
    *   name: connect
    *   params:
@@ -51,7 +51,7 @@ export class GroupDatabase {
    * Executes a raw SQL statement against an open database connection.
    *
    * Use `?` placeholders in `sql` for any value coming from a variable, and pass the
-   * actual values through `bindings` — the driver binds them as parameters rather than
+   * actual values through `bindings`. The driver binds them as parameters rather than
    * this action substituting them into the SQL text, which is what keeps a value like a
    * webhook-supplied id from being interpreted as SQL syntax.
    *
@@ -59,7 +59,7 @@ export class GroupDatabase {
    * @returns The query result rows, or an empty array if no rows are returned.
    * @example
    * ```yaml
-   * # Run a parameterized SELECT — the status value is bound, not interpolated
+   * # Run a parameterized SELECT. The status value is bound, not interpolated
    * - group: database
    *   name: query
    *   params:
@@ -96,7 +96,7 @@ export class GroupDatabase {
    * @returns A promise that resolves once the connection is fully destroyed.
    * @example
    * ```yaml
-   * # Close the connection after all queries are done — always pair with a connect action
+   * # Close the connection after all queries are done. Always pair with a connect action
    * - group: database
    *   name: close
    *   params:

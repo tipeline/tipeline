@@ -11,7 +11,7 @@ export class GroupScript {
   /**
    * Runs a short JavaScript snippet inside a vm2 sandbox and returns its result.
    *
-   * Use it to compute a value — reshape a list, build text, work out a date —
+   * Use it to compute a value (reshape a list, build text, work out a date)
    * from the values you pass in `context`. The code is the body of an async
    * function: `await` works, and `return` hands the value back to the step.
    *
@@ -60,7 +60,7 @@ export class GroupScript {
 
   /**
    * Runs `code` in the sandbox. Shared by the action and the editor's preview
-   * (Core.scriptPreview), so both see exactly the same scope and behavior —
+   * (Core.scriptPreview), so both see exactly the same scope and behavior;
    * the preview only shortens the timeout and collects `log()` output.
    */
   static async execute(

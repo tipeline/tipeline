@@ -194,7 +194,7 @@ Supported encodings: `hex`, `base64`, `binary`.
 
 Encrypts a plain-text string using AES-CBC and returns the ciphertext.
 
-The `key` length must match the algorithm — 16 bytes for `aes-128-cbc`,
+The `key` length must match the algorithm: 16 bytes for `aes-128-cbc`,
 24 for `aes-192-cbc`, 32 for `aes-256-cbc`. The `iv` must always be 16 bytes.
 
 **Returns:** The encrypted string in the requested encoding (`base64` or `hex`).
@@ -204,8 +204,8 @@ The `key` length must match the algorithm — 16 bytes for `aes-128-cbc`,
 | `message` | string | ✓ | — | The plaintext string to encrypt. |
 | `algorithm` | `aes-128-cbc` \| `aes-192-cbc` \| `aes-256-cbc` | ✓ | — | AES cipher algorithm (aes-128-cbc, aes-192-cbc, aes-256-cbc). |
 | `encoding` | `base64` \| `hex` | ✓ | — | Output encoding for the ciphertext: base64 or hex. |
-| `iv` | string | ✓ | — | Initialization vector — must be exactly 16 bytes. |
-| `key` | string | ✓ | — | Encryption key — length must match the chosen algorithm. |
+| `iv` | string | ✓ | — | Initialization vector. Must be exactly 16 bytes. |
+| `key` | string | ✓ | — | Encryption key. Its length must match the chosen algorithm. |
 
 ```yaml
 # Encrypt a sensitive value before storing it as a pipeline variable
@@ -234,8 +234,8 @@ The `key` and `iv` must match the values used during encryption exactly.
 | `encryptedMessage` | string | ✓ | — | The ciphertext string to decrypt. |
 | `algorithm` | `aes-128-cbc` \| `aes-192-cbc` \| `aes-256-cbc` | ✓ | — | AES cipher algorithm (aes-128-cbc, aes-192-cbc, aes-256-cbc). |
 | `encoding` | `base64` \| `hex` | ✓ | — | Encoding of the ciphertext input: base64 or hex. |
-| `iv` | string | ✓ | — | Initialization vector — must be exactly 16 bytes. |
-| `key` | string | ✓ | — | Decryption key — length must match the chosen algorithm. |
+| `iv` | string | ✓ | — | Initialization vector. Must be exactly 16 bytes. |
+| `key` | string | ✓ | — | Decryption key. Its length must match the chosen algorithm. |
 
 ```yaml
 # Decrypt a stored ciphertext to recover the original value
@@ -260,7 +260,7 @@ Reads a file, encrypts its contents with AES-CBC, and writes the ciphertext to a
 | `algorithm` | `aes-128-cbc` \| `aes-192-cbc` \| `aes-256-cbc` | ✓ | — | AES cipher algorithm (aes-128-cbc, aes-192-cbc, aes-256-cbc). |
 | `encoding` | `base64` \| `hex` | ✓ | — | Output encoding for the encrypted file: base64 or hex. |
 | `iv` | string | ✓ | — | Initialization vector (non-empty string). |
-| `key` | string | ✓ | — | Encryption key — length must match the chosen algorithm. |
+| `key` | string | ✓ | — | Encryption key. Its length must match the chosen algorithm. |
 | `inputPath` | string | ✓ | — | Path to the source file to encrypt. |
 | `outputPath` | string | ✓ | — | Path where the encrypted output file will be written. |
 
@@ -290,7 +290,7 @@ Reads an encrypted file, decrypts its contents with AES-CBC, and writes the plai
 | `algorithm` | `aes-128-cbc` \| `aes-192-cbc` \| `aes-256-cbc` | ✓ | — | AES cipher algorithm (aes-128-cbc, aes-192-cbc, aes-256-cbc). |
 | `encoding` | `base64` \| `hex` | ✓ | — | Encoding of the encrypted input file: base64 or hex. |
 | `iv` | string | ✓ | — | Initialization vector (non-empty string). |
-| `key` | string | ✓ | — | Decryption key — length must match the chosen algorithm. |
+| `key` | string | ✓ | — | Decryption key. Its length must match the chosen algorithm. |
 | `inputPath` | string | ✓ | — | Path to the encrypted source file. |
 | `outputPath` | string | ✓ | — | Path where the decrypted output file will be written. |
 

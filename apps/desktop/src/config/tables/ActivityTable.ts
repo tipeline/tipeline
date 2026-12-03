@@ -39,7 +39,7 @@ function statusDot(status: string) {
 
 function failureReasonLabel(metadata: Item['metadata']): string | null {
   if (!metadata?.reason) return null;
-  if (metadata.reason === 'crashed') return 'Crashed — safe to resume';
+  if (metadata.reason === 'crashed') return 'Crashed, safe to resume';
   if (metadata.reason === 'action_error') return metadata.message ? `Error: ${metadata.message}` : 'Action error';
   return null;
 }

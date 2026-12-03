@@ -28,7 +28,7 @@ Secret variables are left out unless you tick **Include secret values**. When yo
    - **Off** (default): items already here are kept as they are. Only missing items are added.
    - **On**: items already here are overwritten with the backup's version.
 
-   The dialog also lists what the workflows in the file can do (change files, run programs, connect to servers…) — see [What a Workflow Can Access](/workflows/capabilities). Check it before restoring a file someone else gave you.
+   The dialog also lists what the workflows in the file can do (change files, run programs, connect to servers…); see [What a Workflow Can Access](/workflows/capabilities). Check it before restoring a file someone else gave you.
 
 Workflows, apps, projects and schedules are matched by their identifier. Global variables are matched by name.
 

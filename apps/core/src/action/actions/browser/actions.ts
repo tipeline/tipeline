@@ -484,7 +484,7 @@ export class GroupBrowser {
    * @param params - The input parameters.
    * @example
    * ```yaml
-   * # Reload and wait for the lenient "no more than 2 connections" condition — the
+   * # Reload and wait for the lenient "no more than 2 connections" condition. The
    * # strict `wait: networkidle` action (zero connections) can hang indefinitely on
    * # real sites with persistent background chatter (analytics, ads, chat widgets).
    * - group: browser
@@ -662,10 +662,10 @@ export class GroupBrowser {
    * Clicks an element, with optional waiting strategy before or after the click.
    *
    * Supported `waitFor.type` values:
-   * - `timeout` — wait for a selector to appear before clicking
-   * - `selector` — click then wait for another selector to appear
-   * - `navigation` — click then wait for navigation to complete
-   * - `networkidle` — click then wait for no pending network requests
+   * - `timeout`: wait for a selector to appear before clicking
+   * - `selector`: click then wait for another selector to appear
+   * - `navigation`: click then wait for navigation to complete
+   * - `networkidle`: click then wait for no pending network requests
    *
    * @param params - The input parameters.
    * @returns `true` on success.
@@ -779,10 +779,10 @@ export class GroupBrowser {
    * `enabled`, `visible`, `exists`, `ordinal`, `innerHTML`, `innerText`, `data-*`, `aria-*`.
    *
    * The optional `waitFor` block controls when to begin reading:
-   * - `timeout` — wait for the element to appear before reading
-   * - `selector` — wait for a different selector first
-   * - `navigation` — wait for navigation to complete
-   * - `networkidle` — wait for network to go idle
+   * - `timeout`: wait for the element to appear before reading
+   * - `selector`: wait for a different selector first
+   * - `navigation`: wait for navigation to complete
+   * - `networkidle`: wait for network to go idle
    *
    * @param params - The input parameters.
    * @returns The attribute value, or `false` if the element is not found and attribute is `exists`.
@@ -885,7 +885,7 @@ export class GroupBrowser {
    * @returns A 2-D array where each inner array is one scraped row of field values.
    * @example
    * ```yaml
-   * # Scrape a product table — each row yields [name, price, link]
+   * # Scrape a product table; each row yields [name, price, link]
    * - group: browser
    *   name: extractStructuredData
    *   params:
@@ -1065,10 +1065,10 @@ export class GroupBrowser {
    * Asserts presence or absence of an element or text substring on the current page.
    *
    * Supported `mode` values:
-   * - `contain-element` — returns `true` if the selector matches at least one element
-   * - `not-contain-element` — returns `true` if no element matches the selector
-   * - `contain-text` — returns `true` if the page HTML contains the text
-   * - `not-contain-text` — returns `true` if the page HTML does not contain the text
+   * - `contain-element`: returns `true` if the selector matches at least one element
+   * - `not-contain-element`: returns `true` if no element matches the selector
+   * - `contain-text`: returns `true` if the page HTML contains the text
+   * - `not-contain-text`: returns `true` if the page HTML does not contain the text
    *
    * @param params - The input parameters.
    * @returns `true` if the condition is met, `false` otherwise.
@@ -1240,7 +1240,7 @@ export class GroupBrowser {
    * in a variable and pass it to `stopScreencast` when done.
    *
    * Note: screencast requires headful mode (`headless: false`) or the new Chromium
-   * headless mode (`headless: 'shell'`) — the legacy headless mode disables the GPU
+   * headless mode (`headless: 'shell'`). The legacy headless mode disables the GPU
    * compositor, causing blank recordings.
    *
    * @param params - The input parameters.
@@ -1314,10 +1314,10 @@ export class GroupBrowser {
    * Pauses execution until a condition is met.
    *
    * Supported `type` values:
-   * - `timeout` — wait a fixed number of milliseconds
-   * - `selector` — wait until an element appears in the DOM
-   * - `navigation` — wait until the page finishes navigating
-   * - `networkidle` — wait until there are no pending network requests
+   * - `timeout`: wait a fixed number of milliseconds
+   * - `selector`: wait until an element appears in the DOM
+   * - `navigation`: wait until the page finishes navigating
+   * - `networkidle`: wait until there are no pending network requests
    *
    * @param params - The input parameters.
    * @returns `true` on success.
@@ -1650,7 +1650,7 @@ export class GroupBrowser {
 
   /**
    * Dispatches a single character as a key event. Unlike `keyboardType`, this does not
-   * send key-down/key-up events — use it for special characters that require it.
+   * send key-down/key-up events. Use it for special characters that require it.
    *
    * @param params - The input parameters.
    * @returns `true` on success.
@@ -1917,7 +1917,7 @@ export class GroupBrowser {
 
   /**
    * Clicks a download link and waits for the file to finish downloading to `path`.
-   * The `path` must be a directory — the browser uses the server-suggested filename.
+   * The `path` must be a directory. The browser uses the server-suggested filename.
    *
    * @param params - The input parameters.
    * @returns `true` on success.
@@ -1997,13 +1997,13 @@ export class GroupBrowser {
   /**
    * Runs a Lighthouse audit against a URL, reusing the given browser's debugging session.
    *
-   * `categories` selects which Lighthouse category groups to run — `performance`,
-   * `accessibility`, `best-practices`, `seo` — each of which bundles many individual audits
+   * `categories` selects which Lighthouse category groups to run (`performance`,
+   * `accessibility`, `best-practices`, `seo`), each of which bundles many individual audits
    * (e.g. `performance` includes `uses-long-cache-ttl`, `server-response-time`,
    * `render-blocking-resources`). Individual audits cannot be selected on their own; they
    * come along with whichever category they belong to. Omit `categories` to run all of them.
    *
-   * Stack packs are not selectable — Lighthouse auto-detects the audited page's tech stack
+   * Stack packs are not selectable. Lighthouse auto-detects the audited page's tech stack
    * (Drupal, WordPress, Magento, Next.js, etc.) and, when it recognizes one, attaches
    * stack-specific advice per audit id to `stackPacks`. If the URL isn't actually running a
    * recognized stack, `stackPacks` comes back empty regardless of `categories`.
@@ -2058,14 +2058,14 @@ export class GroupBrowser {
   }
 
   /**
-   * Begins recording a HAR (HTTP Archive) capture — every request/response on the page,
+   * Begins recording a HAR (HTTP Archive) capture of every request/response on the page,
    * including sub-resources like CSS, JS, images, and CDN-hosted assets, not just the
    * top-level document, with headers, per-resource timing, cache status, and cookies.
    * Response bodies are not captured. Pass the returned id to `stopHarCapture` to build
    * and retrieve the HAR.
    *
    * The live CDP session and its listeners are kept in an in-memory registry, not in the
-   * returned value — pipeline variables get streamed over IPC and persisted to disk, both
+   * returned value. Pipeline variables get streamed over IPC and persisted to disk, both
    * of which require plain, structured-cloneable data, and a raw CDPSession/callback isn't.
    *
    * @param params - The input parameters.
@@ -2105,7 +2105,7 @@ export class GroupBrowser {
   /**
    * Stops a capture started by `startHarCapture`, builds the HAR (HTTP Archive) object from
    * the recorded CDP events via `chrome-har`, and returns it. `log.entries[]` holds one item
-   * per request/response — `entries[].response.headers` is where to check cache/CDN headers,
+   * per request/response. `entries[].response.headers` is where to check cache/CDN headers,
    * `entries[].timings` has the DNS/connect/SSL/wait/receive breakdown per resource.
    *
    * @param params - The input parameters.

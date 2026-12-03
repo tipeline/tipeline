@@ -80,7 +80,7 @@ export class GroupFlow {
    * @returns true if any branch has now fired (prior or this one), false if none have.
    * @example
    * ```yaml
-   * # Chain after ifConditional — runs only when the if-branch did not match
+   * # Chain after ifConditional. It runs only when the if-branch did not match
    * - group: flow
    *   name: elseIfConditional
    *   params:
@@ -112,7 +112,7 @@ export class GroupFlow {
    * @param params - The input parameters.
    * @param task - The running task.
    * @param lastResult - Whether a prior branch (if or else-if) already matched.
-   * @returns true always — the chain is resolved either way.
+   * @returns true always; the chain is resolved either way.
    * @example
    * ```yaml
    * # Fallback when no if/else-if condition matched
@@ -143,7 +143,7 @@ export class GroupFlow {
    * Declares the expression that subsequent caseConditional actions will match against.
    * Must be immediately followed by one or more caseConditional actions, and optionally
    * a defaultConditional. Returns a SwitchState object that caseConditional reads via
-   * lastResult — the same propagation pattern used by if/elseIf/else.
+   * lastResult, the same propagation pattern used by if/elseIf/else.
    *
    * @param params - The input parameters.
    * @returns A SwitchState object carrying the resolved expression.
@@ -225,7 +225,7 @@ export class GroupFlow {
    * @param params - The input parameters.
    * @param task - The running task.
    * @param lastResult - The SwitchState propagated from the last caseConditional.
-   * @returns true always — the switch chain is resolved.
+   * @returns true always; the switch chain is resolved.
    * @example
    * ```yaml
    * - group: flow
@@ -364,7 +364,7 @@ export class GroupFlow {
    * made to variables inside the loop body are reflected in the next check.
    * Throws after 10 000 iterations as a runaway-loop safety guard.
    *
-   * @param _params - Pre-resolved params (unused — loop re-resolves from rawParams each iteration).
+   * @param _params - Pre-resolved params (unused; loop re-resolves from rawParams each iteration).
    * @param task - The running task.
    * @param _lastResult - Not used by loops.
    * @param action - The Action instance; provides rawParams for per-iteration re-resolution.
@@ -459,8 +459,8 @@ export class GroupFlow {
 
   /**
    * Ends the run as failed with the given message, like any step that fails. Usually
-   * placed inside an If, to fail on a condition no step catches by itself — a response
-   * that came back with status 200 but says it went wrong, say.
+   * placed inside an If, to fail on a condition no step catches by itself, such as a response
+   * that came back with status 200 but says it went wrong.
    *
    * @param params - The input parameters.
    * @returns Never returns; the step always fails.

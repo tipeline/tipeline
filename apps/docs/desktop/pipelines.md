@@ -1,6 +1,6 @@
 # Pipelines
 
-The **Pipelines** view shows the execution history of a workflow and lets you inspect, debug, or resume any past run. Every time a workflow executes, Tipeline records the full pipeline — every action, every result, every variable value.
+The **Pipelines** view shows the execution history of a workflow and lets you inspect, debug, or resume any past run. Every time a workflow executes, Tipeline records the full pipeline: every action, every result, every variable value.
 
 ## Pipeline History
 
@@ -9,7 +9,7 @@ Open a workflow, then click the **Pipelines** tab to see all past runs for that 
 <div class="screenshot-placeholder" style="height: 280px;">
   <span class="placeholder-icon">📋</span>
   <span class="placeholder-label">Pipeline History List</span>
-  <span>Table of all runs — status badge, start time, duration, and a Resume button for failed runs</span>
+  <span>Table of all runs: status badge, start time, duration, and a Resume button for failed runs</span>
 </div>
 
 Each row shows:
@@ -29,9 +29,9 @@ Click any pipeline to open the full detail view:
 
 The detail view has three sections:
 
-1. **Action Timeline** — every action in order, with its status, duration, and result. Click any action to expand its result. For structured values (objects, arrays), the result is shown as formatted JSON.
-2. **Variables** — the value each variable ended the run with, in a panel next to the timeline. Close it with the **Variables** button (it stays closed for the next run you open); in a narrow window, switch between **Steps** and **Variables** instead. Secret variables, ones from a secret global and ones from the environment are listed by name only — their value is never shown or exported. Connection-like values (browser, database or SSH connections, images) aren't saved, so they show as *Not saved*. While a run is still going, the values are the ones loaded when you opened it; they refresh when the run ends. **Export** includes the variables too.
-3. **Error Details** — if the pipeline failed, which action threw and the full error message
+1. **Action Timeline**: every action in order, with its status, duration, and result. Click any action to expand its result. For structured values (objects, arrays), the result is shown as formatted JSON.
+2. **Variables**: the value each variable ended the run with, in a panel next to the timeline. Close it with the **Variables** button (it stays closed for the next run you open); in a narrow window, switch between **Steps** and **Variables** instead. Secret variables, ones from a secret global and ones from the environment are listed by name only; their value is never shown or exported. Connection-like values (browser, database or SSH connections, images) aren't saved, so they show as *Not saved*. While a run is still going, the values are the ones loaded when you opened it; they refresh when the run ends. **Export** includes the variables too.
+3. **Error Details**: if the pipeline failed, which action threw and the full error message
 
 When the run raised [alerts](/workflows/alerts), a line above the steps says so and names
 them; click one to see the workflow's alerts on its Overview.
@@ -69,12 +69,12 @@ Runs saved before this was added only link a sub-workflow that finished successf
 
 If a pipeline has status `failed`, a **Resume** button appears in the history list and in the detail view.
 
-Resuming reloads the original workflow source, restores the variable state at the point of failure, skips all already-completed actions, and continues from the action that failed. You can optionally override variable values before resuming — useful for correcting the input that caused the failure.
+Resuming reloads the original workflow source, restores the variable state at the point of failure, skips all already-completed actions, and continues from the action that failed. You can optionally override variable values before resuming, useful for correcting the input that caused the failure.
 
 ## Cancel a Run
 
 A run that's in progress, or waiting for an approval, can be canceled with **Cancel run**
-— in the history list, the detail view (and its own window), [Runs](/desktop/overview#runs)
+in the history list, the detail view (and its own window), [Runs](/desktop/overview#runs)
 and the Approvals page. After you confirm:
 
 - **A running run** ends right away, including the step running now. Steps after it don't run.

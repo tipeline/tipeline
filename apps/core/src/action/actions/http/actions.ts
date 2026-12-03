@@ -221,7 +221,7 @@ export class GroupHTTP {
    * ```
    * @example
    * ```yaml
-   * # Download to an absolute directory — filename is inferred from the URL
+   * # Download to an absolute directory. The filename is inferred from the URL
    * - group: http
    *   name: downloadFile
    *   params:

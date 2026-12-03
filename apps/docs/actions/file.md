@@ -36,7 +36,7 @@ Copies a file or directory to a new location.
 | `dest` | string | ✓ | — | Destination path for the copy. |
 
 ```yaml
-# Back up the report before processing — preserves the original in case of failure
+# Back up the report before processing to preserve the original in case of failure
 - group: file
   name: copy
   params:
@@ -97,7 +97,7 @@ Deletes a file or directory.
 | `src` | string | ✓ | — | Path of the file or directory to delete. |
 
 ```yaml
-# Clean up the renamed archive after processing — keeps the working directory tidy
+# Clean up the renamed archive after processing to keep the working directory tidy
 - group: file
   name: remove
   params:
@@ -208,7 +208,7 @@ Extracts a specific portion of a file path (dirname, basename, extname, filename
 | `part` | `dirname` \| `basename` \| `extname` \| `filename` \| `root` | ✓ | — | Part to extract: dirname, basename, extname, filename, or root. |
 
 ```yaml
-# Extract the directory from a report path — useful for creating sibling files
+# Extract the directory from a report path, useful for creating sibling files
 - group: file
   name: getFilePathPart
   params:
@@ -229,7 +229,7 @@ Reads a file and returns its content encoded as a Base64 string.
 | `src` | string | ✓ | — | Path of the file to encode as Base64. |
 
 ```yaml
-# Encode the report file to Base64 — useful when attaching it to an HTTP or email payload
+# Encode the report file to Base64, useful when attaching it to an HTTP or email payload
 - group: file
   name: convertFileToBase64
   params:

@@ -42,7 +42,7 @@ A `Pipeline` is the top-level execution container for a single task run. It:
 |--------|----------|
 | `run()` | Creates a new pipeline record in the DB and starts from scratch |
 | `resume(pipelineId)` | Loads an existing pipeline and continues from the first incomplete action |
-| `runClean()` | Executes without any DB persistence — used for preview/test runs |
+| `runClean()` | Executes without any DB persistence, used for preview/test runs |
 
 ### Pipeline Status Values
 

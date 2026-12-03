@@ -837,7 +837,7 @@ export const validations = {
         selector: { description: 'Selector for the dropdown (select) element.' },
         selectorType: { description: 'Selector strategy: css, xpath, text, or aria.' },
         value: {
-          description: 'Value(s) to select — a single string or array for multi-select.',
+          description: 'Value(s) to select: a single string or array for multi-select.',
           valueField: true,
           variableType: ['string', 'array'],
         },
@@ -1670,7 +1670,7 @@ export const validations = {
         url: { description: 'URL to audit.' },
         categories: {
           description:
-            'Which Lighthouse categories to run: performance, accessibility, best-practices, seo. Defaults to all. Each category bundles many individual audits (e.g. performance includes uses-long-cache-ttl, server-response-time) — you cannot select a single audit directly, only the category it belongs to.',
+            'Which Lighthouse categories to run: performance, accessibility, best-practices, seo. Defaults to all. Each category bundles many individual audits (e.g. performance includes uses-long-cache-ttl, server-response-time). You cannot select a single audit directly, only the category it belongs to.',
         },
       },
     }
@@ -1686,7 +1686,7 @@ export const validations = {
       icon: '📼',
       category: 'advanced',
       description:
-        'Begin recording a HAR (HTTP Archive) capture of every request/response on the page — headers, timing, cache status, and cookies. Does not capture response bodies.',
+        'Begin recording a HAR (HTTP Archive) capture of every request/response on the page: headers, timing, cache status, and cookies. Does not capture response bodies.',
       returns: 'string',
       fieldConfig: {
         browser: {
