@@ -147,8 +147,8 @@ onMounted(load);
               <div class="text-[13.5px] font-medium">Your account</div>
               <div class="mt-0.5 text-xs text-muted-foreground">
                 <template v-if="loading">Loading…</template>
-                <template v-else-if="mfaEnabled">Enabled — a code is required at every sign-in</template>
-                <template v-else>Not enabled — only a password is required</template>
+                <template v-else-if="mfaEnabled">Enabled. A code is required at every sign-in</template>
+                <template v-else>Not enabled. Only a password is required</template>
               </div>
             </div>
           </div>

@@ -57,7 +57,7 @@ export class GroupFile {
    * @returns `true` on success.
    * @example
    * ```yaml
-   * # Back up the report before processing — preserves the original in case of failure
+   * # Back up the report before processing to preserve the original in case of failure
    * - group: file
    *   name: copy
    *   params:
@@ -120,7 +120,7 @@ export class GroupFile {
    * @returns `true` on success.
    * @example
    * ```yaml
-   * # Clean up the renamed archive after processing — keeps the working directory tidy
+   * # Clean up the renamed archive after processing to keep the working directory tidy
    * - group: file
    *   name: remove
    *   params:
@@ -245,7 +245,7 @@ export class GroupFile {
    * @returns The requested path segment as a string.
    * @example
    * ```yaml
-   * # Extract the directory from a report path — useful for creating sibling files
+   * # Extract the directory from a report path, useful for creating sibling files
    * - group: file
    *   name: getFilePathPart
    *   params:
@@ -282,7 +282,7 @@ export class GroupFile {
    * @returns The Base64-encoded file content.
    * @example
    * ```yaml
-   * # Encode the report file to Base64 — useful when attaching it to an HTTP or email payload
+   * # Encode the report file to Base64, useful when attaching it to an HTTP or email payload
    * - group: file
    *   name: convertFileToBase64
    *   params:

@@ -123,7 +123,7 @@ export class GroupPDF {
    * @returns The page count as a number.
    * @example
    * ```yaml
-   * # Get page count — useful for conditional branching on multi-page documents
+   * # Get page count, useful for conditional branching on multi-page documents
    * - group: pdf
    *   name: getPageCount
    *   params:

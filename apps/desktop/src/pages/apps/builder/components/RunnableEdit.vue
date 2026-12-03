@@ -419,7 +419,7 @@ defineExpose({ submit, canSubmit, selectWorkflow });
             v-if="staleReason(input.key, 'input')"
             class="basis-full text-xs text-destructive m-0"
           >
-            <span class="font-mono">{{ input.key }}</span> —
+            <span class="font-mono">{{ input.key }}</span>:
             {{ t(`builder.runnable.stale.${staleReason(input.key, 'input')}`) }}
           </p>
         </div>
@@ -460,8 +460,8 @@ defineExpose({ submit, canSubmit, selectWorkflow });
               :model-value="true"
               @update:model-value="(on) => toggleOutput(o.name, on === true)"
             />
-            <span class="font-mono">{{ o.name }}</span>
-            <span>— {{ t(`builder.runnable.stale.${o.reason}`) }}</span>
+            <span class="font-mono">{{ o.name }}:</span>
+            <span>{{ t(`builder.runnable.stale.${o.reason}`) }}</span>
           </label>
           <p class="text-xs text-destructive m-0">
             {{ t('builder.runnable.stale.outputsHint') }}
@@ -604,7 +604,7 @@ defineExpose({ submit, canSubmit, selectWorkflow });
           class="text-xs text-destructive m-0 flex items-center gap-2"
         >
           <span>
-            <span class="font-mono">{{ variableName }}</span> —
+            <span class="font-mono">{{ variableName }}</span>:
             {{ t(`builder.runnable.stale.${staleReason(variableName, 'read')}`) }}
           </span>
           <button

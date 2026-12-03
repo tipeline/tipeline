@@ -19,7 +19,7 @@ my-hub/
 ```
 
 For a remote hub, serve the same folder over HTTPS: Tipeline reads `<url>/hub.json` and
-resolves every `file` and `image` against `<url>`. A GitHub repo works the same way —
+resolves every `file` and `image` against `<url>`. A GitHub repo works the same way:
 commit the folder and add the repo's link as the hub (see [A GitHub repo as a hub](/hub#a-github-repo-as-a-hub)).
 
 ## `hub.json`
@@ -58,9 +58,9 @@ commit the folder and add the repo's link as the hub (see [A GitHub repo as a hu
 | `type` | ✓ | `task` (a workflow), `app` or `plugin` |
 | `identifier` | ✓ | Unique id within the hub. Installs and updates are matched on it. |
 | `name` | ✓ | Shown in the Hub browser |
-| `version` | ✓ | Semver `x.y.z`. **This is what update checks compare** — see below. |
+| `version` | ✓ | Semver `x.y.z`. **This is what update checks compare**. See below. |
 | `file` | ✓ | Path to the item, relative to the hub |
-| `checksum` | ✓ | `sha256:<hex>` of the item's file. Tipeline checks it before installing — see [Checksums](#checksums). |
+| `checksum` | ✓ | `sha256:<hex>` of the item's file. Tipeline checks it before installing. See [Checksums](#checksums). |
 | `description`, `author`, `updatedAt` | | Shown in the Hub browser. Cards show the start of `description`, and the detail drawer shows all of it as Markdown. |
 | `image` | | Thumbnail: a path in the hub, or a URL |
 | `group` | plugins | The action group the plugin provides. Lets the assistant find the plugin a workflow needs. |
@@ -115,12 +115,12 @@ Tipeline checks the file after it is fetched and before anything is installed: b
 workflow or app is read, and before a plugin zip is extracted or `npm install` runs. This
 applies to updates as well as first installs, from remote and local folder hubs alike.
 
-- **Matches** — the install goes ahead.
-- **Doesn't match** — nothing is installed. A downloaded file is deleted, and the error
+- **Matches**: the install goes ahead.
+- **Doesn't match**: nothing is installed. A downloaded file is deleted, and the error
   names the item, the hub, and the expected and actual hashes. On an update, the installed
   copy stays as it was and the item is marked with a sync error.
-- **Not `sha256:<hex>`** — refused with an error. No other algorithm is supported.
-- **Missing or empty** — refused with an error, and nothing is downloaded or installed. The
+- **Not `sha256:<hex>`**: refused with an error. No other algorithm is supported.
+- **Missing or empty**: refused with an error, and nothing is downloaded or installed. The
   item still shows in the Hub browser, but it can't be installed, updated or opened in the
   detail drawer until the hub adds a checksum.
 
@@ -128,10 +128,10 @@ applies to updates as well as first installs, from remote and local folder hubs 
 
 Workflows and apps carry a `version` in `major.minor.patch` form (e.g. `1.4.2`): no `v`
 prefix and no pre-release tags. A new workflow starts at `1.0.0`. Nothing forces you to bump
-it correctly, so follow this convention to keep versions meaningful — especially for hub
+it correctly, so follow this convention to keep versions meaningful, especially for hub
 auto-updates.
 
-Ask *what depends on this workflow's current shape?* — a schedule, an app, a sub-workflow
+Ask *what depends on this workflow's current shape?* A schedule, an app, a sub-workflow
 step in another workflow, or someone else's install from your hub.
 
 | Bump | When | Examples |
@@ -160,7 +160,7 @@ refused, so people who already updated would stay on the bad release.
 ## Publishing an update
 
 Update checks compare the installed copy's version with the **catalog entry's**
-`version` in `hub.json`. They never open the file itself — that would mean downloading every
+`version` in `hub.json`. They never open the file itself; that would mean downloading every
 file on every check. So publishing a change takes three edits:
 
 1. Bump `version` inside the workflow or app file. This becomes the installed version.
@@ -267,15 +267,15 @@ requests** before it works. Until then, the hub fails with a 404.
 
 A token is a plain string: everyone who pastes it can read the repo. Pick one of:
 
-- **[Tipeline Server](/server)** — add the hub once on the Server's Core. People install
+- **[Tipeline Server](/server)**: add the hub once on the Server's Core. People install
   through the Server and never see the token.
-- **One shared token from a bot account** — create a GitHub user such as
+- **One shared token from a bot account**: create a GitHub user such as
   `acme-hub-reader` with read access to the repo, and make the token from that account.
   It keeps working when people leave, and only gives read access to this one repo. Replace
   it before it expires; everyone then pastes the new one.
-- **A token per person** — each member makes their own. Access then follows the
+- **A token per person**: each member makes their own. Access then follows the
   organization: removing someone cuts them off.
-- **A public repo** — no token at all, when nothing in the hub is confidential.
+- **A public repo**: no token at all, when nothing in the hub is confidential.
 
 Each computer stores its token in its own Tipeline database, so treat the token as
 read-only access to the hub that anyone with access to that computer could see.

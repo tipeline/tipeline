@@ -126,11 +126,6 @@
       "search": "Buscar flujos y aplicaciones",
       "nothingToAdd": "No queda nada por destacar."
     },
-    "ask": {
-      "label": "Pregunta al Asistente",
-      "placeholder": "Pide al Asistente que cree o ejecute algo…",
-      "send": "Preguntar"
-    },
     "needs": {
       "title": "Te necesita",
       "kind": {
@@ -411,8 +406,8 @@
       "authorPlaceholder": "Autor",
       "version": "Versión",
       "versionPlaceholder": "1.0.0",
-      "versionHint": "mayor.menor.parche — sube parche para correcciones, menor para nuevas funciones, mayor para cambios importantes.",
-      "versionHubManaged": "Este flujo de trabajo está instalado desde un hub — su versión se gestiona mediante las actualizaciones del hub.",
+      "versionHint": "mayor.menor.parche. Sube parche para correcciones, menor para nuevas funciones, mayor para cambios importantes.",
+      "versionHubManaged": "Este flujo de trabajo está instalado desde un hub, así que su versión se gestiona mediante las actualizaciones del hub.",
       "platformAny": "Cualquier plataforma",
       "projectPlaceholder": "Sin proyectos",
       "tags": "Etiquetas",
@@ -492,7 +487,7 @@
     "overview": {
       "runTask": "Ejecutar Flujo de Trabajo",
       "noInputTitle": "Nada que configurar",
-      "noInput": "Este flujo de trabajo se ejecuta sin variables — solo pulsa Ejecutar.",
+      "noInput": "Este flujo de trabajo se ejecuta sin variables. Solo pulsa Ejecutar.",
       "viewRunning": "Ver Flujo de Trabajo en Ejecución",
       "viewRuns": "Ejecuciones",
       "lastRun": "Última Ejecución",
@@ -784,7 +779,7 @@
       "noData": "No hay datos para graficar"
     },
     "console": {
-      "title": "{name} — registro",
+      "title": "{name}: registro",
       "started": "Inicio de {name}",
       "finished": "{name} terminó",
       "failed": "{name} falló",
@@ -915,7 +910,7 @@
         "badSource": "Solo se pueden reproducir enlaces web, data URLs o rutas de archivo",
         "playFailed": "No se pudo reproducir este video o audio",
         "loadFailed": "No se pudo cargar este video o audio",
-        "decodeFailed": "No se pudo leer este archivo — puede estar dañado, o aún escribiéndose",
+        "decodeFailed": "No se pudo leer este archivo. Puede estar dañado, o aún escribiéndose",
         "unsupported": "Este formato de video o audio no es compatible",
         "desktopOnly": "Los archivos solo se pueden reproducir en la app de escritorio"
       }
@@ -1657,10 +1652,10 @@
       "switchLocal": "Cambiar a local",
       "signedInAs": "Sesión iniciada como",
       "delete": "Eliminar espacio de trabajo",
-      "reconnect": "Credenciales actualizadas — espacio de trabajo reconectado.",
+      "reconnect": "Credenciales actualizadas. Espacio de trabajo reconectado.",
       "savedConnection": "Espacio de trabajo guardado.",
       "editProfile": "Editar perfil",
-      "sessionLoadFailed": "No se pudo cargar tu sesión — revisa tu conexión y vuelve a abrir este espacio de trabajo.",
+      "sessionLoadFailed": "No se pudo cargar tu sesión. Revisa tu conexión y vuelve a abrir este espacio de trabajo.",
       "deleteFailed": "No se pudo eliminar el espacio de trabajo"
     }
   },
@@ -1701,7 +1696,7 @@
     "variablesMapping": "Mapeo de variables",
     "rotateToken": "Rotar token",
     "tokenBanner": {
-      "title": "Copia tu URL de webhook y el token — el token no se mostrará de nuevo",
+      "title": "Copia tu URL de webhook y el token. El token no se mostrará de nuevo",
       "description": "Envía el token en el encabezado X-Webhook-Token en cada solicitud a la URL de abajo. Esta es la única vez que se muestra el token; usa Rotar Token para generar uno nuevo si lo pierdes.",
       "urlLabel": "URL",
       "headerLabel": "Encabezado"
@@ -1747,7 +1742,7 @@
     "updateNow": "Actualizar ahora",
     "updating": "Actualizando...",
     "autoUpdate": "Actualización automática",
-    "sourceMissing": "Este elemento fue eliminado del catálogo del hub — sigue funcionando como está instalado, pero no recibirá más actualizaciones.",
+    "sourceMissing": "Este elemento fue eliminado del catálogo del hub. Sigue funcionando como está instalado, pero no recibirá más actualizaciones.",
     "syncError": "La última actualización de este hub no se completó. La copia instalada no cambió, y Tipeline lo reintentará en la próxima comprobación.",
     "updateFailed": "Error al actualizar",
     "installFailed": "Error al instalar",
@@ -1789,7 +1784,7 @@
       "deleteFailed": "Error al eliminar el hub",
       "tokenLabel": "Token de acceso (opcional)",
       "tokenDescription": "Para un hub privado, como un repositorio privado de GitHub. Solo se envía a la dirección del propio hub.",
-      "tokenSavedPlaceholder": "Token guardado — escribe uno nuevo para reemplazarlo",
+      "tokenSavedPlaceholder": "Token guardado. Escribe uno nuevo para reemplazarlo",
       "removeToken": "Quitar el token guardado",
       "builtIn": "Integrado",
       "builtInHint": "Viene con Tipeline. Puedes desactivarlo, pero no editarlo ni quitarlo.",
@@ -2203,7 +2198,7 @@
     "manageConnections": "Administrar espacios de trabajo…",
     "switchFailed": "No se puede conectar al espacio de trabajo",
     "unreachable": "El servidor está caído o no es accesible.",
-    "unavailableAtStartup": "Tu espacio de trabajo remoto no estaba disponible al iniciar — se cambió a local."
+    "unavailableAtStartup": "Tu espacio de trabajo remoto no estaba disponible al iniciar, así que se cambió a local."
   },
   "recentActivity": {
     "title": "Ejecuciones recientes",
@@ -2326,7 +2321,7 @@
       "dateFrom": "Fecha Desde",
       "dateTo": "Fecha Hasta",
       "actionIdentifier": "Identificador de Acción",
-      "optionalLeaveBlankAll": "(opcional — dejar en blanco para todas)",
+      "optionalLeaveBlankAll": "(opcional, dejar en blanco para todas)",
       "allActions": "todas las acciones",
       "variableName": "Nombre de Variable",
       "allVariables": "todas las variables",
@@ -2339,7 +2334,7 @@
       "paramsInvalid": "Debe ser un objeto JSON",
       "stateKey": "Clave de estado",
       "stateValue": "Valor",
-      "valueHint": "Texto, JSON o un enlace — se evalúa al ejecutar la acción.",
+      "valueHint": "Texto, JSON o un enlace; se evalúa al ejecutar la acción.",
       "message": "Mensaje",
       "messagePlaceholder": "p. ej. Factura aprobada",
       "variant": "Estilo",
@@ -2372,7 +2367,7 @@
       "noResettable": "Esta página no tiene entradas, formularios ni pestañas.",
       "dateRangeHint": "Una fecha como 2026-10-01 (el día completo, en tu zona horaria) o un enlace al desde / hasta de un componente Rango de fechas. Deja uno vacío para un rango abierto.",
       "refresh": "Omitir la caché",
-      "refreshHint": "Ejecuta el flujo aunque sus salidas estén en caché, y guarda las nuevas — para un botón de actualizar.",
+      "refreshHint": "Ejecuta el flujo aunque sus salidas estén en caché, y guarda las nuevas. Úsalo para un botón de actualizar.",
       "refreshShort": "renovado"
     },
     "componentName": "Nombre del componente",
@@ -2381,7 +2376,7 @@
       "description": "¿Quitar todos los componentes de \"{name}\"? Se guarda de inmediato y no se puede deshacer."
     },
     "table": {
-      "preview": "Vista previa — las filas vienen de la propiedad Datos",
+      "preview": "Vista previa: las filas vienen de la propiedad Datos",
       "noData": "Sin filas"
     },
     "props": {
@@ -2471,7 +2466,7 @@
       "search": "Caja de búsqueda",
       "expandDepth": "Niveles abiertos al inicio",
       "intervalSeconds": "Cada (segundos)",
-      "running": "Activo (sí salvo false — admite enlace)",
+      "running": "Activo (sí salvo false, admite enlace)",
       "repeat": "Repetir",
       "hideControls": "Ocultar botones de pausa / ejecutar",
       "multipleFiles": "Varios archivos",
@@ -2774,7 +2769,7 @@
     "binding": {
       "title": "Este campo puede mostrar valores en vivo",
       "template": "inserta un valor en el texto",
-      "raw": "usa el valor tal cual (un número, una lista…) — debe ser todo el campo",
+      "raw": "usa el valor tal cual (un número, una lista…) y debe ser todo el campo",
       "example": "Ejemplo:",
       "references": "Puedes usar state.NOMBRE, runnables.NOMBRE.outputs.VAR, runnables.NOMBRE.data, el .value, .values o .selectedRow de un componente, y page.params.NOMBRE."
     },
@@ -2787,7 +2782,7 @@
       "preview": "Vista previa"
     },
     "applyCode": "Aplicar",
-    "previewNotice": "Vista previa — las acciones ejecutan tus flujos de trabajo reales. La app se guardó antes de empezar.",
+    "previewNotice": "Vista previa: las acciones ejecutan tus flujos de trabajo reales. La app se guardó antes de empezar.",
     "problems": {
       "title": "Problemas",
       "none": "No se encontraron problemas.",
@@ -2810,7 +2805,7 @@
         "runnableUnused": "El ejecutable “{runnable}” nunca se ejecuta (ni al cargar la página ni por una acción).",
         "stateUnknown": "“{ref}” usa un valor de estado que nada establece.",
         "runnableUnknown": "“{ref}” usa un ejecutable que no está en esta página.",
-        "outputNotRequested": "“{ref}” lee “{variable}”, que el ejecutable “{runnable}” no devuelve — agrégala a sus salidas.",
+        "outputNotRequested": "“{ref}” lee “{variable}”, que el ejecutable “{runnable}” no devuelve. Agrégala a sus salidas.",
         "componentUnknown": "“{ref}” se refiere a un componente que no está en esta página.",
         "fieldUnknown": "“{ref}”: el formulario “{form}” no tiene el campo “{field}”.",
         "componentFieldUnknown": "“{ref}”: “{component}” no tiene “{field}”.",
@@ -2984,8 +2979,8 @@
     "newVariableInvalidName": "El nombre de la variable solo puede usar letras, números y guiones bajos.",
     "newVariableDuplicateName": "Ya existe una variable con ese nombre.",
     "onError": "Al ocurrir error",
-    "onErrorThrow": "Lanzar — detener el pipeline",
-    "onErrorContinue": "Continuar — omitir el error y seguir",
+    "onErrorThrow": "Lanzar: detener el pipeline",
+    "onErrorContinue": "Continuar: omitir el error y seguir",
     "save": "Guardar",
     "noParamDefs": "Esta acción de plugin no tiene definiciones de parámetros. Define los parámetros directamente en el YAML fuente del flujo de trabajo.",
     "pluginUnavailable": "El plugin \"{group}\" está actualmente deshabilitado o no se encuentra, por lo que esta acción no se puede configurar aquí. Vuelve a activarlo para continuar editando.",
@@ -3074,13 +3069,13 @@
     "steps": "Pasos",
     "search": "Filtrar variables",
     "finalValues": "Valores al terminar la ejecución",
-    "liveNote": "Valores de la última carga — se actualizan cuando termina la ejecución",
+    "liveNote": "Valores de la última carga. Se actualizan cuando termina la ejecución",
     "empty": "Esta ejecución no tiene variables.",
     "noMatch": "Ninguna variable coincide.",
     "noValue": "Sin valor",
     "notSaved": "No se guarda (un valor {type} no se puede almacenar)",
-    "hiddenSecret": "Oculta — secreta",
-    "hiddenEnv": "Oculta — del entorno",
+    "hiddenSecret": "Oculta (secreta)",
+    "hiddenEnv": "Oculta (del entorno)",
     "scope": {
       "global": "global",
       "env": "entorno",
@@ -3120,9 +3115,9 @@
     "stepHint": "Reutiliza el resultado de este paso cuando vuelva a ejecutarse con los mismos valores. Un paso reutilizado no se ejecuta, así que tampoco hace nada más.",
     "workflowLabel": "Guardar salidas en caché",
     "workflowHint": "Cuando una app o un flujo padre pide las salidas de este flujo con las mismas entradas, devuelve las salidas guardadas sin ejecutarlo.",
-    "workflowBlocked": "Este flujo no se puede guardar en caché: estos pasos cambian cosas fuera de la ejecución, o sus resultados no se pueden reutilizar — {steps}.",
+    "workflowBlocked": "Este flujo no se puede guardar en caché: estos pasos cambian cosas fuera de la ejecución, o sus resultados no se pueden reutilizar: {steps}.",
     "ttl": {
-      "off": "Desactivado — ejecutar siempre",
+      "off": "Desactivado: ejecutar siempre",
       "1m": "Durante 1 minuto",
       "5m": "Durante 5 minutos",
       "15m": "Durante 15 minutos",

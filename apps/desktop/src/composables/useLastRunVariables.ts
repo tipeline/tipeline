@@ -121,7 +121,7 @@ export function useLastRunVariables() {
 
   const label = computed(() =>
     realDataAsOf.value
-      ? `Real data from last run — ${formatDistanceToNow(new Date(realDataAsOf.value), { addSuffix: true })}`
+      ? `Real data from last run, ${formatDistanceToNow(new Date(realDataAsOf.value), { addSuffix: true })}`
       : 'Sample placeholder data'
   );
 

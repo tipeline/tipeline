@@ -22,8 +22,8 @@ const { t } = useI18n();
     </TooltipTrigger>
     <TooltipContent class="max-w-72 text-xs leading-relaxed">
       <p class="font-medium m-0 mb-1">{{ t('builder.binding.title') }}</p>
-      <p class="m-0"><code class="font-mono">{{ SAMPLES.template }}</code> — {{ t('builder.binding.template') }}</p>
-      <p class="m-0"><code class="font-mono">{{ SAMPLES.raw }}</code> — {{ t('builder.binding.raw') }}</p>
+      <p class="m-0"><code class="font-mono">{{ SAMPLES.template }}</code>: {{ t('builder.binding.template') }}</p>
+      <p class="m-0"><code class="font-mono">{{ SAMPLES.raw }}</code>: {{ t('builder.binding.raw') }}</p>
       <p class="m-0 mt-1">{{ t('builder.binding.example') }} <code class="font-mono">{{ SAMPLES.example }}</code></p>
       <p class="m-0 mt-1 opacity-80">{{ t('builder.binding.references') }}</p>
     </TooltipContent>

@@ -1,6 +1,6 @@
 # Desktop App Overview
 
-The Tipeline Desktop app provides a visual interface for building, running, and monitoring automation workflows — no terminal required. It connects to the Core engine running in the background and gives you a live view of everything happening in your pipelines.
+The Tipeline Desktop app provides a visual interface for building, running, and monitoring automation workflows, no terminal required. It connects to the Core engine running in the background and gives you a live view of everything happening in your pipelines.
 
 <div class="screenshot-placeholder" style="height: 420px;">
   <span class="placeholder-icon">🖥️</span>
@@ -15,7 +15,7 @@ The sidebar groups every part of the app:
 | Group | Section | What you'll find there |
 |-------|---------|----------------------|
 | | **Home** | What needs you (approvals, alerts, failed and missed runs), your starred and recent items, today's runs, suggestions from the Hub |
-| **Build** | **Workflows** | Every installed workflow — run, edit, see its runs ([builder](/desktop/builder)) |
+| **Build** | **Workflows** | Every installed workflow: run, edit, see its runs ([builder](/desktop/builder)) |
 | | **Apps** | Dashboards and tools built on your workflows ([Apps](/apps)) |
 | | **Projects** | Workflows and apps grouped by project ([Projects](/desktop/projects)) |
 | | **Assistant** | Past requests, drafts and remembered picks ([Assistant](/assistant)) |
@@ -42,11 +42,8 @@ From top to bottom:
 - **A greeting** and today's date, with **New App** and **New Workflow** on the right.
   Under the greeting, one line with today's numbers: runs today, how many failed (opens
   the failed runs), the next scheduled run (opens Schedules) and **All runs**. Days start
-  at midnight in your own time zone; the numbers show — until Core is restarted after an
+  at midnight in your own time zone; the numbers show a dash until Core is restarted after an
   update that adds them.
-- **Ask the Assistant**: type what you want built or run and press Enter. The Assistant
-  panel opens with your request. (Not shown when connected to a server workspace. To find
-  something, use **Search** or ⌘J at the top.)
 - **Needs you**, with how many things are waiting. Newest first, each row says what
   happened and has a button for it:
   - **Approval**: a run waiting for your decision. **Review** opens the Approvals page.
@@ -117,8 +114,8 @@ show tray icons at all.
 ### Core keeps running after you quit
 
 The Desktop app is only a window onto [Core](/internals/overview), the engine that runs
-your workflows. Core is a separate program, so quitting Tipeline completely — **Quit
-Tipeline**, ⌘Q, or closing the window with **Keep running in the menu bar / tray** off —
+your workflows. Core is a separate program, so quitting Tipeline completely (**Quit
+Tipeline**, ⌘Q, or closing the window with **Keep running in the menu bar / tray** off)
 closes the app but **doesn't stop Core**. Scheduled runs still start, runs in progress
 finish, and the [CLI](/cli/commands), AI tools over MCP and other programs can
 still reach it. The next time you open Tipeline, it connects to the Core that's already
@@ -194,16 +191,16 @@ The Workflows list also shows how they're doing. Above it, four numbers for the 
 - **Last 10 runs**: a small bar per run, oldest on the left. Green succeeded, red failed
   (and taller, so a bad streak stands out), amber waiting, grey canceled. Hover for a count.
 - **Last run**: how it went and how long ago.
-- **Next run**: when its next schedule fires, or — when it has none turned on.
+- **Next run**: when its next schedule fires, or a dash when it has none turned on.
 
 ## Running Workflows
 
 From the **Workflows** list, click any workflow to open its detail view. From there you can:
 
-- **Run** — execute the workflow immediately with its default variables
-- **Run (Debug)** — execute in step-through mode, pausing before each action
-- **Edit** — open the workflow in the visual builder
-- **View history** — see all past pipeline runs for this workflow
+- **Run**: execute the workflow immediately with its default variables
+- **Run (Debug)**: execute in step-through mode, pausing before each action
+- **Edit**: open the workflow in the visual builder
+- **View history**: see all past pipeline runs for this workflow
 
 When the workflow has [alerts](/workflows/alerts) that are open or dismissed, its Overview
 lists them in an **Alerts** card, with **Open run**, **Dismiss** and, for dismissed ones,
@@ -227,9 +224,9 @@ it. See [Runs](/desktop/pipelines).
 A few pages can open in their own window with **Open in window**, to keep them in view
 while you work in the main window:
 
-- an **app**, run-only — from the app's page, or the icon in the apps list;
-- a **run's detail**, updating live — from the run's page, or the icon next to a run in
-  Runs or a workflow's Runs tab — to watch a long run while you do something else.
+- an **app**, run-only, from the app's page, or the icon in the apps list;
+- a **run's detail**, updating live, from the run's page or the icon next to a run in
+  Runs or a workflow's Runs tab, to watch a long run while you do something else.
 
 Opening the same page again focuses its window. Editors and settings stay in the main
 window, so there's only ever one copy of each to save. Switching workspace closes these

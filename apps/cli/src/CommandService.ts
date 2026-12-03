@@ -1149,14 +1149,14 @@ export default class CommandService {
           lines.push('  Kept, also in other projects (only taken out of this one):');
           for (const item of elsewhere) {
             const kind = workflows.includes(item) ? 'workflow' : 'app     ';
-            lines.push(`    ${kind}  ${item.name} — also in ${item.alsoIn.map((p: any) => p.name).join(', ')}`);
+            lines.push(`    ${kind}  ${item.name}, also in ${item.alsoIn.map((p: any) => p.name).join(', ')}`);
           }
         }
         if (kept.length) {
           lines.push('  Kept, still used elsewhere (use --include-used to delete them too):');
           for (const workflow of kept) {
             const outside = outsideUsers(workflow, selection);
-            lines.push(`    workflow  ${workflow.name} — used by ${named([...outside.apps, ...outside.workflows])}`);
+            lines.push(`    workflow  ${workflow.name}, used by ${named([...outside.apps, ...outside.workflows])}`);
           }
         }
       }

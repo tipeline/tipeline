@@ -34,10 +34,12 @@ export class GroupSubtask {
    * Database-backed tasks (`identifier`) always persist a full pipeline record; file-based tasks
    * (`path`) never persist.
    *
-   * Set `async: true` to start the child and return immediately instead of waiting — the parent's
+   * Set `async: true` to start the child and return immediately instead of waiting. The parent's
    * next action runs right away while the child keeps executing in the background. `outputs` is
    * rejected in this mode (there is no result yet to read back), and the child's progress does not
    * stream live to the parent's run; it only shows up afterwards in pipeline history.
+   * A child that waits for an approval needs `async: true` and `identifier`. A file run
+   * (`path`) isn't saved, so it can't wait.
    *
    * @param params - The input parameters.
    * @param task - The parent task instance.
@@ -68,7 +70,7 @@ export class GroupSubtask {
    * ```
    * @example
    * ```yaml
-   * # Fire a subtask in the background and continue immediately — no outputs allowed
+   * # Fire a subtask in the background and continue immediately (no outputs allowed)
    * - group: subtask
    *   name: exec
    *   params:
@@ -93,7 +95,7 @@ export class GroupSubtask {
 
     if (runAsync && outputs && Object.keys(outputs).length > 0) {
       throw new Error(
-        'subtask.exec: "outputs" cannot be used with "async" — the parent continues before the ' +
+        'subtask.exec: "outputs" cannot be used with "async". The parent continues before the ' +
           'child produces a result, so there is nothing to read back yet. Remove "outputs" or run synchronously.'
       );
     }
@@ -278,7 +280,7 @@ export class GroupSubtask {
 
   /**
    * The child's final values of the variables the parent reads, to store in the
-   * cache — or null when one of them can't be stored: a private variable (the parent
+   * cache, or null when one of them can't be stored: a private variable (the parent
    * may not read it), a secret (never written to the cache), or a live handle.
    */
   private static cacheableOutputs(names: string[], from: Task): Record<string, unknown> | null {

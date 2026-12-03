@@ -331,7 +331,7 @@ export class Block {
 
     if (destination.startsWith('_global.')) {
       throw new Error(
-        `browser.launch destination "${destination}" cannot be a global variable — a browser handle is a live process reference and must be a pipeline-scoped variable.`
+        `browser.launch destination "${destination}" cannot be a global variable. A browser handle is a live process reference and must be a pipeline-scoped variable.`
       );
     }
 

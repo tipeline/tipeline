@@ -720,7 +720,7 @@ export default class Core {
 
     const hubRef = Object.entries(declared).find(([, ref]) => ref && typeof ref === 'object' && 'hub' in ref);
     if (hubRef) {
-      throw new Error(`Workflow "${hubRef[0]}" comes from a hub — install this app from the hub instead.`);
+      throw new Error(`Workflow "${hubRef[0]}" comes from a hub. Install this app from the hub instead.`);
     }
     splitAppDocument(withIdentifiers(Object.fromEntries(fileRefs.map(([alias]) => [alias, 'pending']))));
     for (const [alias, file] of fileRefs) {

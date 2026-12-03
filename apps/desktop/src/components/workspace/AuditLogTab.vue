@@ -80,7 +80,7 @@ function describe(e: AuditEntry): Segment[] {
     case 'webhook.created': return [who, s(' created webhook '), b(meta.name ?? '')];
     case 'webhook.rotated': return [who, s(' rotated a webhook token')];
     case 'webhook.deleted': return [who, s(' deleted a webhook')];
-    default: return [who, s(` — ${e.action}`)];
+    default: return [who, s(`: ${e.action}`)];
   }
 }
 

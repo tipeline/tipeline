@@ -1621,7 +1621,7 @@ export const appSourceSchema = z
           ctx.addIssue({
             code: 'custom',
             path: at('runnables', name, 'workflow'),
-            message: `unknown workflow alias "${runnable.workflow}" — declare it under workflows`,
+            message: `unknown workflow alias "${runnable.workflow}". Declare it under workflows`,
           });
         }
         checkActions(runnable.onSuccess, at('runnables', name, 'onSuccess'));
@@ -1648,7 +1648,7 @@ export const appSourceSchema = z
               ctx.addIssue({
                 code: 'custom',
                 path: at('components', c, 'props', 'workflows'),
-                message: `unknown workflow alias "${alias}" — declare it under workflows`,
+                message: `unknown workflow alias "${alias}". Declare it under workflows`,
               });
             }
           }
@@ -1686,7 +1686,7 @@ export const appSourceSchema = z
               code: 'custom',
               path: at('components', c, 'props', 'runnable'),
               message: runnable
-                ? `"${component.props.runnable}" reads history — a chat needs a runnable that runs a workflow`
+                ? `"${component.props.runnable}" reads history, but a chat needs a runnable that runs a workflow`
                 : `unknown runnable "${component.props.runnable}" on page "${page.id}"`,
             });
           }

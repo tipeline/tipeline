@@ -332,7 +332,7 @@ const removePair = (i: number) => pairs.value.splice(i, 1)
             />
             <p v-if="jsonError" class="text-xs text-red-500">{{ jsonError }}</p>
             <p v-else-if="sentAsText" class="text-xs text-muted-foreground">
-              Not JSON — sent as text.
+              Not JSON, sent as text.
             </p>
           </div>
 

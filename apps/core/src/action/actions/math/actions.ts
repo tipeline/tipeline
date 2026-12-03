@@ -161,7 +161,7 @@ export class GroupMath {
    * @returns The result of base raised to exponent.
    * @example
    * ```yaml
-   * # Calculate exponential backoff — 2 to the power of the retry count
+   * # Calculate exponential backoff: 2 to the power of the retry count
    * - group: math
    *   name: pow
    *   params:
@@ -185,7 +185,7 @@ export class GroupMath {
    * @returns The smallest integer greater than or equal to the input number.
    * @example
    * ```yaml
-   * # Round up page count so all records fit — e.g., 7.33 pages → 8 pages
+   * # Round up page count so all records fit, e.g., 7.33 pages → 8 pages
    * - group: math
    *   name: ceil
    *   params:
@@ -242,7 +242,7 @@ export class GroupMath {
    * @returns The integer part of the number, truncated toward zero.
    * @example
    * ```yaml
-   * # Truncate a negative offset toward zero — e.g., -7.9 → -7
+   * # Truncate a negative offset toward zero, e.g., -7.9 → -7
    * - group: math
    *   name: trunc
    *   params:
@@ -281,7 +281,7 @@ export class GroupMath {
    * @returns A locale-formatted string representation of the number.
    * @example
    * ```yaml
-   * # Format total revenue for display in a report — e.g., 15000 → "15,000.00"
+   * # Format total revenue for display in a report, e.g., 15000 → "15,000.00"
    * - group: math
    *   name: formatNumber
    *   params:
@@ -387,7 +387,7 @@ export class GroupMath {
    * @returns The middle value of the sorted array, or the mean of the two middle values for even-length arrays.
    * @example
    * ```yaml
-   * # Find the median score from a set of test results — more robust than mean when outliers exist
+   * # Find the median score from a set of test results, more robust than mean when outliers exist
    * - group: math
    *   name: median
    *   params:

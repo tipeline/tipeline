@@ -36,7 +36,7 @@ export class ActionError extends Error {
         code: issue.code,
       }));
       const message = issues
-        .map((i) => (i.path ? `${i.message} — ${i.path}` : i.message))
+        .map((i) => (i.path ? `${i.message} (${i.path})` : i.message))
         .join('; ');
       return new ActionError(group, action, message, issues);
     }

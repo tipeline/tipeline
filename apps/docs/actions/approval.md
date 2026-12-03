@@ -6,24 +6,26 @@
 
 ### `request`
 
-Pauses the run until someone approves or rejects it — from the Approvals page, the
+Pauses the run until someone approves or rejects it, from the Approvals page, the
 workflow's run history or an app's Approvals component. Once decided the run resumes
 (completed steps are skipped). Approved: this step returns the decision. Rejected: the
-run ends as canceled — or, with `onReject: continue`, the step returns the decision
+run ends as canceled, or, with `onReject: continue`, the step returns the decision
 for the workflow to handle (check `decision.approved`). With a `timeout`
-(e.g. `48h`) nobody deciding in time decides automatically — rejected unless
-`onTimeout: approve` — with `decidedBy: timeout`. On a server workspace, `approvers`
+(e.g. `48h`) nobody deciding in time decides automatically (rejected unless
+`onTimeout: approve`), with `decidedBy: timeout`. On a server workspace, `approvers`
 (roles and/or emails) limits who may decide, and `allowSelfApproval: false` keeps the
 person who started the run from deciding it. Inside a loop each iteration is its
-own request. Needs run history, so it fails in runs that aren't saved.
+own request. Needs run history, so it fails in runs that aren't saved. In a sub-workflow,
+the parent must start it with `async: true` (by `identifier`): a parent that waits for the
+child can't wait for the approval too.
 
 **Returns:** The decision: `{ approved, comment, decidedBy, decidedAt }`.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `title` | string | ✓ | — | What is being approved — shown to the approver. |
+| `title` | string | ✓ | — | What is being approved, shown to the approver. |
 | `details` | string |  | — | More context for the approver (optional). |
-| `timeout` | string |  | — | Decide automatically if nobody has after this long, e.g. 30m, 48h, 2d or 1w (optional — waits forever when empty). |
+| `timeout` | string |  | — | Decide automatically if nobody has after this long, e.g. 30m, 48h, 2d or 1w (optional, waits forever when empty). |
 | `onTimeout` | `reject` \| `approve` |  | — | What the automatic decision is: reject (default) or approve. |
 | `approvers` | string[] |  | — | Who may decide on a server workspace: roles (editor, admin) and/or emails. Empty means anyone who can run this workflow. Not enforced on the local workspace, which has no users. |
 | `allowSelfApproval` | boolean |  | — | Turn off to require someone other than the person who started the run (four-eyes rule) on a server workspace. On by default. |

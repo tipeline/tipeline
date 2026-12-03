@@ -81,9 +81,9 @@ describe('tipeline project delete', () => {
     const sent = await deleteWith('Sales', { withContents: true, yes: true });
     expect(printed()).toContain('workflow  Quote');
     expect(printed()).toContain('1 schedule goes with it');
-    expect(printed()).toContain('workflow  CRM lookup — used by Desk (Ops)');
-    expect(printed()).toContain('workflow  Both — also in Ops');
-    expect(printed()).toContain('app       Board — also in Ops');
+    expect(printed()).toContain('workflow  CRM lookup, used by Desk (Ops)');
+    expect(printed()).toContain('workflow  Both, also in Ops');
+    expect(printed()).toContain('app       Board, also in Ops');
     expect(sent.at(-1)?.payload).toEqual({ identifier: 'p-sales', workflows: ['wf-quote'], apps: ['app-deals'] });
     expect(printed()).toContain('Project deleted; 2 items moved to the Trash.');
   });

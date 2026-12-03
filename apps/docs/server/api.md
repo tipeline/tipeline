@@ -1,13 +1,13 @@
-# Tipeline Server — API Reference
+# Tipeline Server API Reference
 
 The server exposes two separate APIs on the same port (`4001` by default):
 
-- **REST (HTTP)** — session/user management, API tokens, webhooks, audit log, run history.
-- **WebSocket** — everything that talks to the Core engine itself: listing and running tasks, pipelines, variables, schedules, hubs, etc.
+- **REST (HTTP)**: session/user management, API tokens, webhooks, audit log, run history.
+- **WebSocket**: everything that talks to the Core engine itself: listing and running tasks, pipelines, variables, schedules, hubs, etc.
 
-They share one authentication mechanism (a bearer token), but you'll use them for different things — see [Which one do I need?](#which-one-do-i-need) below.
+They share one authentication mechanism (a bearer token), but you'll use them for different things. See [Which one do I need?](#which-one-do-i-need) below.
 
-> This is a different system from the CLI's `remote add <name> <host> <token>` command, which connects straight to **Core's own** WebSocket port using Core's own single static token — it never talks to this server at all. If you're scripting against the CLI, that token has nothing to do with anything on this page.
+> This is a different system from the CLI's `remote add <name> <host> <token>` command, which connects straight to **Core's own** WebSocket port using Core's own single static token. It never talks to this server at all. If you're scripting against the CLI, that token has nothing to do with anything on this page.
 
 ## Contents
 
@@ -29,8 +29,8 @@ Every request (REST or WebSocket) authenticates the same way: an `Authorization:
 | Created by | `POST /auth/login` (+ `/auth/login/mfa` if MFA is on) | A human, manually, in the Desktop app's **API Tokens** tab (or `POST /tokens` directly) |
 | Who/what uses it | A person using the Desktop app | A script, CI pipeline, or other non-interactive caller |
 | Expiry | Never, unless you set one | Whatever you chose at creation (30/90/180 days, or never) |
-| Rotatable | No — sign in again instead | Yes (`POST /tokens/:id/rotate`) |
-| Revocable | Yes — shows up in the **Sessions** tab | Yes — shows up in the **API Tokens** tab |
+| Rotatable | No, sign in again instead | Yes (`POST /tokens/:id/rotate`) |
+| Revocable | Yes, shows up in the **Sessions** tab | Yes, shows up in the **API Tokens** tab |
 
 ### Logging in
 
@@ -43,8 +43,8 @@ curl -s -X POST http://localhost:4001/auth/login \
 Two possible responses:
 
 ```jsonc
-{ "token": "a1b2c3..." }                          // MFA not enabled — you're done
-{ "mfaRequired": true, "challengeId": "f09e..." }   // MFA enabled — one more step
+{ "token": "a1b2c3..." }                          // MFA not enabled: you're done
+{ "mfaRequired": true, "challengeId": "f09e..." }   // MFA enabled: one more step
 ```
 
 If you got `mfaRequired`, submit the 6-digit code from the authenticator app:
@@ -70,7 +70,7 @@ curl -s -X POST http://localhost:4001/tokens \
 # → { "token": "f9e8d7...", "id": "...", "scope": "editor", "kind": "api", ... }
 ```
 
-**Copy `token` now — it's only ever returned once**, at creation or rotation. The server stores only its SHA-256 hash and can't recover the raw value.
+**Copy `token` now. It's only ever returned once**, at creation or rotation. The server stores only its SHA-256 hash and can't recover the raw value.
 
 ---
 
@@ -84,7 +84,7 @@ Three roles, each a strict superset of the next (defined in `apps/server/src/aut
 | `editor` | View, run, and edit tasks; manage their own tokens |
 | `viewer` | View tasks only; manage their own tokens |
 
-A user's role is set on their account (`/users`). An **API token's scope** is set at creation and can never exceed the creating user's own role — an `editor` can mint a `viewer`-scoped token for a read-only integration, but not an `admin`-scoped one.
+A user's role is set on their account (`/users`). An **API token's scope** is set at creation and can never exceed the creating user's own role. An `editor` can mint a `viewer`-scoped token for a read-only integration, but not an `admin`-scoped one.
 
 Scope is enforced identically for REST and WebSocket: a `viewer`-scoped token gets `403`/`Permission denied` on anything beyond read-only calls (see [§4](#_4-websocket-gateway) for the exact list over WS).
 
@@ -102,7 +102,7 @@ All bodies/responses are JSON. All require `Authorization: Bearer <token>` excep
 | `POST /auth/login/mfa` | — | `{challengeId, code}` → `{token}` |
 | `GET /auth/me` | any | Returns the calling user's own record |
 | `GET /auth/mfa/status` | any | `{enabled: boolean}` for the calling user |
-| `GET /auth/mfa/enrollment` | admin | `{enabled, total}` — workspace-wide MFA adoption |
+| `GET /auth/mfa/enrollment` | admin | `{enabled, total}`: workspace-wide MFA adoption |
 | `POST /auth/mfa/enroll` | any | Starts enrollment → `{secret, otpauthUrl}` |
 | `POST /auth/mfa/confirm` | any | `{code}` → `{backupCodes: string[]}`, shown once |
 | `POST /auth/mfa/disable` | any | Disables MFA on the calling user's own account |
@@ -113,20 +113,20 @@ All bodies/responses are JSON. All require `Authorization: Bearer <token>` excep
 |---|---|---|
 | `GET /tokens` | any | Own tokens, or everyone's if admin. Includes session tokens too (`kind: "session"` vs `"api"`) |
 | `POST /tokens` | any | `{name, scope?, expiresIn?: "30d"\|"90d"\|"180d"\|null}` → always creates `kind: "api"` |
-| `POST /tokens/:id/rotate` | owner or admin | New secret, same record. **Rejected for session tokens** — sign in again instead |
+| `POST /tokens/:id/rotate` | owner or admin | New secret, same record. **Rejected for session tokens**; sign in again instead |
 | `POST /tokens/:id/revoke` | owner or admin | Revoking your own current session signs you out immediately |
 | `DELETE /tokens/:id` | owner or admin | Same as revoke |
 
-### Users (`/users`) — admin only
+### Users (`/users`), admin only
 
 | Method & path | Notes |
 |---|---|
 | `GET /users` | List all users |
-| `POST /users` | `{email, name, password, role?}` — `role` defaults to `editor`, must be `admin`\|`editor`\|`viewer` |
-| `PATCH /users/:id` | `{name?, role?, is_active?}` — admins can't change their own role away from admin or deactivate themselves |
+| `POST /users` | `{email, name, password, role?}`. `role` defaults to `editor`, must be `admin`\|`editor`\|`viewer` |
+| `PATCH /users/:id` | `{name?, role?, is_active?}`. Admins can't change their own role away from admin or deactivate themselves |
 | `DELETE /users/:id` | Soft-deactivates (same as `PATCH {is_active: 0}`) |
 
-### Webhooks (`/webhooks`) — management is admin only; triggering needs no auth
+### Webhooks (`/webhooks`): management is admin only, triggering needs no auth
 
 | Method & path | Auth | Notes |
 |---|---|---|
@@ -136,9 +136,9 @@ All bodies/responses are JSON. All require `Authorization: Bearer <token>` excep
 | `PATCH /webhooks/:id` | admin | `{name?, task_identifier?, method?, enabled?, variables_mapping?}` |
 | `DELETE /webhooks/:id` | admin | Hard delete |
 | `POST /webhooks/:id/rotate` | admin | New secret → `{webhook, token}` |
-| `POST /webhooks/trigger/:token` | **none** — the 64-hex token in the URL *is* the credential | Runs the mapped task. Request body → `variables.payload`; `variables_mapping` pulls specific fields out by path (e.g. `"userId": "body.user.id"`); query params → `variables.query`. Returns `202` immediately — the task runs async |
+| `POST /webhooks/trigger/:token` | **none**: the 64-hex token in the URL *is* the credential | Runs the mapped task. Request body → `variables.payload`; `variables_mapping` pulls specific fields out by path (e.g. `"userId": "body.user.id"`); query params → `variables.query`. Returns `202` immediately; the task runs async |
 
-Webhooks are the answer to "let an external system (GitHub, Stripe, a cron service) trigger one specific task" — see [§6](#which-one-do-i-need).
+Webhooks are the answer to "let an external system (GitHub, Stripe, a cron service) trigger one specific task". See [§6](#which-one-do-i-need).
 
 ### Task ownership & run history
 
@@ -200,9 +200,9 @@ Tokens travel in the `Authorization` header, never in a cookie, so the Server do
 
 ## 4. WebSocket gateway
 
-This is how you actually **run a task and watch it execute** — there's no REST equivalent, because streaming live progress (`onAction` per step) doesn't fit a single request/response.
+This is how you actually **run a task and watch it execute**. There's no REST equivalent, because streaming live progress (`onAction` per step) doesn't fit a single request/response.
 
-**Connect**, with the bearer token on the upgrade request (validated once, at connect time — not re-checked per message):
+**Connect**, with the bearer token on the upgrade request (validated once, at connect time, not re-checked per message):
 
 ```js
 import WebSocket from 'ws';
@@ -219,13 +219,13 @@ const ws = new WebSocket('wss://your-server:4001', ['tipeline', `bearer.${TOKEN}
 
 A missing or unknown token closes the connection with code `4001`. When both are sent, the `Authorization` header wins.
 
-**Send a command** — every message needs an `event` name and a `correlationId` you choose, so you can match the response:
+**Send a command**: every message needs an `event` name and a `correlationId` you choose, so you can match the response:
 
 ```json
 { "event": "exec", "correlationId": "run-1", "payload": { "identifier": "nightly-etl", "variables": { "env": "prod" } } }
 ```
 
-**Receive events** — same `correlationId` comes back, event name is `on` + the command, capitalized:
+**Receive events**: the same `correlationId` comes back, event name is `on` + the command, capitalized:
 
 ```json
 { "event": "onTaskStart", "correlationId": "run-1" }
@@ -236,7 +236,7 @@ A missing or unknown token closes the connection with code `4001`. When both are
 
 ### Available commands
 
-The full allowlist lives in `apps/server/src/ws/WsGateway.ts` (`ALLOWED_COMMANDS`, ~70 entries) — anything not on that list gets rejected with `{"event":"error","data":{"message":"Unknown command: ..."}}`. Grouped by area:
+The full allowlist lives in `apps/server/src/ws/WsGateway.ts` (`ALLOWED_COMMANDS`, ~70 entries). Anything not on that list gets rejected with `{"event":"error","data":{"message":"Unknown command: ..."}}`. Grouped by area:
 
 - **Tasks**: `taskList`, `taskDetail`, `taskNew`, `taskDuplicate`, `taskUpdateSource`, `taskUpdateMeta`, `taskValidate`, `taskInstall`, `taskExportAll`, `taskReload`, `taskUninstall`, `taskUploadImage`
 - **Execution**: `exec`, `debugNext`, `debugRun`, `debugPause`, `debugStop`
@@ -247,11 +247,11 @@ The full allowlist lives in `apps/server/src/ws/WsGateway.ts` (`ALLOWED_COMMANDS
 
 ### Viewer-scoped tokens
 
-A `viewer`-scoped connection can only call the read-only subset: `taskList`, `taskDetail`, `pipelineList`, `pipelineDetail`, `pipelineStats`, `appList`, `appDetail`, `tableDataFetch`, `variableList`, `variableUsage`, `tagList`, `scheduleList`, `status`, `settingsList`, `settingsGetApiToken`, `pluginList`, `pluginDetail`, `pluginUsage`, `projectList`, `projectDetail`, `connectionList`, `connectionGetActive`, `hubList`, `hubCatalog`. Everything else — including `exec` — gets `{"event":"error","data":{"message":"Permission denied: viewers cannot run \"...\""}}`.
+A `viewer`-scoped connection can only call the read-only subset: `taskList`, `taskDetail`, `pipelineList`, `pipelineDetail`, `pipelineStats`, `appList`, `appDetail`, `tableDataFetch`, `variableList`, `variableUsage`, `tagList`, `scheduleList`, `status`, `settingsList`, `settingsGetApiToken`, `pluginList`, `pluginDetail`, `pluginUsage`, `projectList`, `projectDetail`, `connectionList`, `connectionGetActive`, `hubList`, `hubCatalog`. Everything else (including `exec`) gets `{"event":"error","data":{"message":"Permission denied: viewers cannot run \"...\""}}`.
 
 Task-mutating commands (`taskUpdateSource`, `taskUpdateMeta`, `taskUninstall`, `taskReload`) are additionally gated by **task ownership**: a non-admin gets rejected if someone else owns that specific task, whether it's shared or private.
 
-`taskDetail`, `exec`, `taskValidate`, `taskDuplicate`, and `taskUploadImage` are additionally gated by **visibility**: a non-owner, non-admin calling any of these on a task someone else has marked `private` gets a generic `Task not found` — not a permission error, so probing identifiers can't confirm a private task exists or who owns it. A *shared* task someone else owns can still be viewed/run by anyone (just not edited/reloaded/uninstalled).
+`taskDetail`, `exec`, `taskValidate`, `taskDuplicate`, and `taskUploadImage` are additionally gated by **visibility**: a non-owner, non-admin calling any of these on a task someone else has marked `private` gets a generic `Task not found`, not a permission error, so probing identifiers can't confirm a private task exists or who owns it. A *shared* task someone else owns can still be viewed/run by anyone (just not edited/reloaded/uninstalled).
 
 Runs follow the same rule. `pipelineList` and `pipelineStats` leave out runs of other people's private workflows (the Server sends Core an `excludeTasks` list, so pages stay full), and `pipelineDetail` of such a run answers `Run not found`, like `pipelineCancel` does. Admins see every run. `scheduleList` leaves out their schedules the same way.
 
@@ -311,7 +311,7 @@ Exceeding a rate limit returns `429` with a `Retry-After` header.
 
 ## Which one do I need?
 
-- **Building a UI or a tool a human watches live?** WebSocket — you want the streamed `onAction` progress.
-- **Want one specific external system (GitHub, Stripe, a cron host) to kick off one specific task when something happens over there?** A webhook — no token management on their end, the URL itself is the credential, and it's already wired to one task.
+- **Building a UI or a tool a human watches live?** WebSocket, since you want the streamed `onAction` progress.
+- **Want one specific external system (GitHub, Stripe, a cron host) to kick off one specific task when something happens over there?** A webhook: no token management on their end, the URL itself is the credential, and it's already wired to one task.
 - **Want a script/CI job to run a task on a schedule and check later whether it succeeded, without maintaining a live connection?** An API token: WS to trigger (`exec`), then plain `GET /pipeline-audit` later to check status.
-- **Want a single credential to dynamically pick *which* task to run at call time** (a bot command, a dashboard)? Nothing built for this yet — see the design notes on the [Server overview](/server#design-decisions-worth-knowing-before-you-extend-this). Webhooks and scoped API tokens cover every need we've actually had so far; this would be new surface, not something that already exists under a different name.
+- **Want a single credential to dynamically pick *which* task to run at call time** (a bot command, a dashboard)? Nothing built for this yet. See the design notes on the [Server overview](/server#design-decisions-worth-knowing-before-you-extend-this). Webhooks and scoped API tokens cover every need we've actually had so far; this would be new surface, not something that already exists under a different name.

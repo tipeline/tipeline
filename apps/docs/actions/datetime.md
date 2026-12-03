@@ -11,7 +11,7 @@ Returns the current local date and time as a JavaScript `Date` object.
 **Returns:** The current local `Date`.
 
 ```yaml
-# Get the current local date/time — useful for timestamping pipeline runs
+# Get the current local date/time, useful for timestamping pipeline runs
 - group: datetime
   name: getCurrentDateTime
 ```
@@ -25,7 +25,7 @@ Returns the current UTC date and time as an ISO 8601 string.
 **Returns:** The current UTC timestamp in ISO format (e.g. `2024-01-15T10:30:00.000Z`).
 
 ```yaml
-# Get the current UTC timestamp — useful for storing event times in a normalized format
+# Get the current UTC timestamp, useful for storing event times in a normalized format
 - group: datetime
   name: nowISO
 ```
@@ -41,7 +41,7 @@ Converts a date/time string to a Unix timestamp in milliseconds.
 | `dateTime` | string \| date | ✓ | — | Date/time string to convert (e.g. "2024-01-15T10:30:00"). |
 
 ```yaml
-# Convert a pipeline timestamp to Unix ms — useful for storing in external systems
+# Convert a pipeline timestamp to Unix ms, useful for storing in external systems
 - group: datetime
   name: toTimestamp
   params:

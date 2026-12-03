@@ -119,7 +119,7 @@ export class GroupAlert {
   // --------------------------------------------------
 
   /**
-   * Closes this workflow's alert with this `key` because the problem went away — open
+   * Closes this workflow's alert with this `key` because the problem went away. Open
    * or acknowledged, it leaves Needs you. Does nothing when there is none, so it can
    * run every time things are normal (typically in the other branch of the If that
    * raises it). A later raise with the same key opens a new alert. Without a `key` on

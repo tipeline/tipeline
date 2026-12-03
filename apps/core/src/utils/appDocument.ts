@@ -32,7 +32,7 @@ export function splitAppDocument(doc: any, fallbackVersion = '1.0.0'): AppDocume
   // A workflow file picked in "Install App" by mistake: say so instead of listing
   // every schema mismatch between a workflow and an app.
   if (doc.pipeline !== undefined && doc.pages === undefined) {
-    throw new Error('This file is a workflow, not an app — install it from Workflows instead.');
+    throw new Error('This file is a workflow, not an app. Install it from Workflows instead.');
   }
   if (!doc.name) throw new Error('App YAML must include a name field');
 

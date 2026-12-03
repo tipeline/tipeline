@@ -700,7 +700,7 @@ export class MessageManager {
             payload: { id: null },
           });
           this.localFallback = true;
-          throw new Error(`Cannot reach ${active.connection.host} — server may be offline`);
+          throw new Error(`Cannot reach ${active.connection.host}. The server may be offline`);
         }
       }
 

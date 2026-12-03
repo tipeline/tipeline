@@ -1,11 +1,11 @@
-# Tipeline Server — Bare-Metal Linux Deployment
+# Tipeline Server Bare-Metal Linux Deployment
 
 Running the stack directly on Linux (Ubuntu 22.04+) with **systemd**, no Docker.
 
 Two long-running Node.js processes talk to each other over a Unix socket:
 
-- **tipeline-core** — task execution engine
-- **tipeline-server** — HTTP/WebSocket API, backed by PostgreSQL via Knex (see [Docker setup](/server/docker#_1-prerequisites) — there's no SQLite/file-based fallback; Postgres is required in every environment, including local dev)
+- **tipeline-core**: task execution engine
+- **tipeline-server**: HTTP/WebSocket API, backed by PostgreSQL via Knex (see [Docker setup](/server/docker#_1-prerequisites); there's no SQLite/file-based fallback; Postgres is required in every environment, including local dev)
 
 ---
 
@@ -60,8 +60,8 @@ sudo mkdir -p /var/lib/tipeline /tmp/tipeline
 sudo chown tipeline:tipeline /var/lib/tipeline /tmp/tipeline
 ```
 
-- `/var/lib/tipeline` — Core's persistent SQLite database (Core itself still uses SQLite locally; only the *server*'s data lives in Postgres)
-- `/tmp/tipeline` — IPC socket, ephemeral, recreated on boot
+- `/var/lib/tipeline`: Core's persistent SQLite database (Core itself still uses SQLite locally; only the *server*'s data lives in Postgres)
+- `/tmp/tipeline`: IPC socket, ephemeral, recreated on boot
 
 ## 7. Create the environment file
 
@@ -84,7 +84,7 @@ sudo chmod 600 /etc/tipeline/server.env
 
 ## 8. Create systemd service files
 
-**Core** — `/etc/systemd/system/tipeline-core.service`:
+**Core**: `/etc/systemd/system/tipeline-core.service`:
 
 ```ini
 [Unit]
@@ -107,7 +107,7 @@ StandardError=journal
 WantedBy=multi-user.target
 ```
 
-**Server** — `/etc/systemd/system/tipeline-server.service`:
+**Server**: `/etc/systemd/system/tipeline-server.service`:
 
 ```ini
 [Unit]
@@ -143,7 +143,7 @@ sudo journalctl -u tipeline-core -u tipeline-server -f
 
 ## Nginx + TLS
 
-Same reverse-proxy config as the Docker setup — see [Docker setup §8](/server/docker#_8-production-nginx-tls). Install via `apt install -y nginx certbot python3-certbot-nginx` instead of a container.
+Same reverse-proxy config as the Docker setup. See [Docker setup §8](/server/docker#_8-production-nginx-tls). Install via `apt install -y nginx certbot python3-certbot-nginx` instead of a container.
 
 ---
 
@@ -157,7 +157,7 @@ sudo -u tipeline npm run build
 sudo systemctl restart tipeline-core tipeline-server
 ```
 
-Migrations run automatically on `tipeline-server` startup. Remember: **editing an already-applied migration file does nothing** — a new schema change always needs a new migration file, since Knex tracks completion by filename, not content.
+Migrations run automatically on `tipeline-server` startup. Remember: **editing an already-applied migration file does nothing**. A new schema change always needs a new migration file, since Knex tracks completion by filename, not content.
 
 ---
 
@@ -167,7 +167,7 @@ Migrations run automatically on `tipeline-server` startup. Remember: **editing a
 |---|---|
 | PostgreSQL `tipeline_server` | Users, tokens, webhooks, task ownership, audit log |
 | `~/.tipeline/.database/tipeline.db` (as the `tipeline` user) | Core's own database and task state |
-| `/tmp/tipeline/` | IPC socket — ephemeral |
+| `/tmp/tipeline/` | IPC socket, ephemeral |
 
 ### Backups
 

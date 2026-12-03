@@ -33,7 +33,7 @@ export const isAwaitingApproval = (row: TaskHistoryItem) => row.status === 'paus
 
 function failureReasonLabel(metadata: TaskHistoryItem['metadata']): string | null {
   if (!metadata?.reason) return null;
-  if (metadata.reason === 'crashed') return 'Crashed — safe to resume';
+  if (metadata.reason === 'crashed') return 'Crashed, safe to resume';
   if (metadata.reason === 'action_error') return metadata.message ? `Error: ${metadata.message}` : 'Action error';
   if (metadata.reason === 'approval_rejected') return metadata.message ?? null;
   if (metadata.reason === 'user_canceled') return metadata.message ?? null;

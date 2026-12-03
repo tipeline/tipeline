@@ -8,7 +8,7 @@ Tipeline uses **node-ipc** for local inter-process communication between the CLI
 
 ## Message Format
 
-Every message — in both directions — uses the same envelope:
+Every message, in both directions, uses the same envelope:
 
 ```typescript
 interface IPCMessage<T = unknown> {

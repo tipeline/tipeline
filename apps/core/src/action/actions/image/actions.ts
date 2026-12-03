@@ -73,7 +73,7 @@ export class GroupImage {
    * @returns A Sharp image instance.
    * @example
    * ```yaml
-   * # Load a JPEG from disk — store the instance for use in subsequent image actions
+   * # Load a JPEG from disk and store the instance for use in subsequent image actions
    * - group: image
    *   name: load
    *   params:
@@ -97,7 +97,7 @@ export class GroupImage {
    * @returns The resized image instance.
    * @example
    * ```yaml
-   * # Resize to a fixed 800×600 thumbnail — useful for email attachments
+   * # Resize to a fixed 800×600 thumbnail, useful for email attachments
    * - group: image
    *   name: resize
    *   params:
@@ -120,7 +120,7 @@ export class GroupImage {
    * @returns The rotated image instance.
    * @example
    * ```yaml
-   * # Rotate 90 degrees clockwise — corrects orientation from some camera scans
+   * # Rotate 90 degrees clockwise to correct orientation from some camera scans
    * - group: image
    *   name: rotate
    *   params:
@@ -142,7 +142,7 @@ export class GroupImage {
    * @returns The flipped image instance.
    * @example
    * ```yaml
-   * # Flip vertically — useful when source image is upside-down
+   * # Flip vertically, useful when source image is upside-down
    * - group: image
    *   name: flip
    *   params:
@@ -163,7 +163,7 @@ export class GroupImage {
    * @returns The flopped image instance.
    * @example
    * ```yaml
-   * # Flop horizontally — mirrors the image along the vertical axis
+   * # Flop horizontally to mirror the image along the vertical axis
    * - group: image
    *   name: flop
    *   params:
@@ -184,7 +184,7 @@ export class GroupImage {
    * @returns The cropped image instance.
    * @example
    * ```yaml
-   * # Crop a 400×300 region starting at (100, 80) — extract a subject from a photo
+   * # Crop a 400×300 region starting at (100, 80) to extract a subject from a photo
    * - group: image
    *   name: crop
    *   params:
@@ -213,7 +213,7 @@ export class GroupImage {
    * @returns The grayscale image instance.
    * @example
    * ```yaml
-   * # Convert to grayscale — useful for document scans or receipt images
+   * # Convert to grayscale, useful for document scans or receipt images
    * - group: image
    *   name: grayscale
    *   params:
@@ -234,7 +234,7 @@ export class GroupImage {
    * @returns The blurred image instance.
    * @example
    * ```yaml
-   * # Apply a light blur (sigma 3) — smooths out compression artefacts before OCR
+   * # Apply a light blur (sigma 3) to smooth out compression artefacts before OCR
    * - group: image
    *   name: blur
    *   params:
@@ -256,7 +256,7 @@ export class GroupImage {
    * @returns The sharpened image instance.
    * @example
    * ```yaml
-   * # Sharpen the image — improves readability of small text in scanned documents
+   * # Sharpen the image to improve readability of small text in scanned documents
    * - group: image
    *   name: sharpen
    *   params:
@@ -277,7 +277,7 @@ export class GroupImage {
    * @returns The negated image instance.
    * @example
    * ```yaml
-   * # Invert colors — useful for creating a negative of a document scan
+   * # Invert colors, useful for creating a negative of a document scan
    * - group: image
    *   name: negate
    *   params:
@@ -298,7 +298,7 @@ export class GroupImage {
    * @returns The tinted image instance.
    * @example
    * ```yaml
-   * # Apply a warm tint — shift colors toward a reddish tone
+   * # Apply a warm tint to shift colors toward a reddish tone
    * - group: image
    *   name: tint
    *   params:
@@ -322,7 +322,7 @@ export class GroupImage {
    * @returns The modulated image instance.
    * @example
    * ```yaml
-   * # Boost brightness and desaturate slightly — normalizes photos for report covers
+   * # Boost brightness and desaturate slightly to normalize photos for report covers
    * - group: image
    *   name: modulate
    *   params:
@@ -377,7 +377,7 @@ export class GroupImage {
    * @returns The extended image instance.
    * @example
    * ```yaml
-   * # Add a 20px grey border around the image — useful for thumbnail frames
+   * # Add a 20px grey border around the image, useful for thumbnail frames
    * - group: image
    *   name: extend
    *   params:
@@ -417,7 +417,7 @@ export class GroupImage {
    * @returns An object containing the image metadata.
    * @example
    * ```yaml
-   * # Read metadata after transformations — inspect final format and dimensions
+   * # Read metadata after transformations to inspect final format and dimensions
    * - group: image
    *   name: metadata
    *   params:
@@ -464,10 +464,10 @@ export class GroupImage {
    * Renders all queued transforms and returns the image as a base64-encoded string.
    *
    * @param params - The input parameters.
-   * @returns A base64-encoded string of the final image — useful for embedding or uploading.
+   * @returns A base64-encoded string of the final image, useful for embedding or uploading.
    * @example
    * ```yaml
-   * # Export to a base64 WebP string — useful for embedding in JSON payloads or emails
+   * # Export to a base64 WebP string, useful for embedding in JSON payloads or emails
    * - group: image
    *   name: toBuffer
    *   params:
@@ -489,7 +489,7 @@ export class GroupImage {
    * @returns `true` when the file has been written successfully.
    * @example
    * ```yaml
-   * # Save the processed image to disk — output path is derived from a pipeline variable
+   * # Save the processed image to disk. The output path is derived from a pipeline variable
    * - group: image
    *   name: toFile
    *   params:

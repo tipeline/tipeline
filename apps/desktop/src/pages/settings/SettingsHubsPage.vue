@@ -51,7 +51,7 @@ const fieldConfig = {
     },
   },
   target: {
-    description: `${t('hub.manage.targetPlaceholderRemote')} — ${t('hub.manage.targetPlaceholderLocalFolder')}`,
+    description: `${t('hub.manage.targetPlaceholderRemote')} or ${t('hub.manage.targetPlaceholderLocalFolder')}`,
   },
   token: {
     label: t('hub.manage.tokenLabel'),

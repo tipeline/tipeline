@@ -8,7 +8,7 @@ previous step. Tipeline fills them in right before each step runs.
 | Syntax | Result | Use it for |
 |--------|--------|-----------|
 | `{{ name }}` | Always a **string** (LiquidJS) | Text: messages, URLs, file names. Supports filters and logic: `{{ name \| upcase }}`, `{% if %}` |
-| `{= name =}` | The value **as it is** — number, object, array, browser, connection | Passing data and live handles to the next step. Must be the whole parameter value, with no text around it |
+| `{= name =}` | The value **as it is**: number, object, array, browser, connection | Passing data and live handles to the next step. Must be the whole parameter value, with no text around it |
 
 Both take dot and bracket paths: `{{ order.items[0].sku }}`, `{= response.data.users =}`.
 
@@ -26,10 +26,10 @@ Both take dot and bracket paths: `{{ order.items[0].sku }}`, `{= response.data.u
 |-----------|-------------|
 | `name` | A variable of this workflow |
 | `_global.name` | A [global variable](/desktop/variables) |
-| `_env.KEY` | An environment value — see [Environment files](#environment-files) |
+| `_env.KEY` | An environment value. See [Environment files](#environment-files) |
 | `_previous` | The result of the step right before this one |
-| `_run.field` | This run — see [`_run` and `_core`](#run-and-core) |
-| `_core.field` | The Core running it — see [`_run` and `_core`](#run-and-core) |
+| `_run.field` | This run. See [`_run` and `_core`](#run-and-core) |
+| `_core.field` | The Core running it. See [`_run` and `_core`](#run-and-core) |
 
 Names starting with `_` are reserved for Tipeline, so a workflow variable can't be called
 `_env`, `_global`, `_previous`, `_run` or `_core` (variable names must start with a letter or digit).

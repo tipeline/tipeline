@@ -199,7 +199,7 @@ const cardClass = computed(() => {
           v-if="isUnavailable"
           :is="getIconComponent('TriangleAlert')"
           class="size-4 text-amber-500 shrink-0"
-          title="Plugin is disabled — this action will fail when run"
+          title="Plugin is disabled. This action will fail when run"
         />
         <component
           v-if="hasOrderingError"
@@ -211,7 +211,7 @@ const cardClass = computed(() => {
           v-if="hasFieldError"
           :is="getIconComponent('CircleAlert')"
           class="size-4 text-red-500 shrink-0"
-          title="Required fields are missing — click to configure"
+          title="Required fields are missing. Click to configure"
         />
 
         <span class="item-title flex-1 min-w-0 font-medium text-foreground transition-colors duration-200 ease-in-out">

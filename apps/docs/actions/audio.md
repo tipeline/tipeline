@@ -189,7 +189,7 @@ For a 10-second clip with a 2-second fade at the end, use `start: 8, duration: 2
 Queues a pitch-preserving speed change to be applied when the audio is exported.
 
 Uses ffmpeg's `atempo` filter (range 0.5–2.0 per stage). For speeds outside that
-range, multiple atempo stages are chained automatically — e.g. 3.0x becomes
+range, multiple atempo stages are chained automatically; e.g. 3.0x becomes
 `atempo=2.0,atempo=1.5`.
 
 **Returns:** The updated Audio instance with the speed filter(s) queued.
@@ -237,7 +237,7 @@ Calling the same position twice overrides the previous value.
 
 Overlays a second audio track onto the current audio and resets the pipeline state.
 
-This is an eager operation — like `concatenate`, it flushes all queued operations
+This is an eager operation. Like `concatenate`, it flushes all queued operations
 to a temp file first, then runs the mix. The Audio instance is reset to point at
 the mixed result with a clean queue.
 

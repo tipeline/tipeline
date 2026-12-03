@@ -124,7 +124,7 @@ export const createGlobalSchema = (type: GlobalTypeOption) => {
   const schema = schemas[type];
   if (!schema) {
     throw new Error(
-      `Variable type "${type}" cannot be used for a global variable — it holds a live, non-serializable handle that can't survive as DB-durable global state.`
+      `Variable type "${type}" cannot be used for a global variable: it holds a live, non-serializable handle that can't survive as DB-durable global state.`
     );
   }
   return schema;

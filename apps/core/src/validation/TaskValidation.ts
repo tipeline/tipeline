@@ -45,7 +45,7 @@ export class TaskValidator {
         const blocking = uncacheableSteps(task.pipeline?.actions ?? [], isPluginActionCacheable);
         if (blocking.length > 0) {
           throw new ValidationFormatError(
-            `This workflow can't be cached: these steps change things outside the run or can't be reused — ${blocking.join(', ')}.`
+            `This workflow can't be cached: these steps change things outside the run or can't be reused: ${blocking.join(', ')}.`
           );
         }
       }
@@ -112,7 +112,7 @@ export class TaskValidator {
           : isCacheableAction(action.group, action.name);
       if (!cacheable) {
         throw new ValidationFormatError(
-          `Invalid action at ${path}: ${action.group}.${action.name} can't be cached — it changes things outside the run, or its result can't be reused.`
+          `Invalid action at ${path}: ${action.group}.${action.name} can't be cached. It changes things outside the run, or its result can't be reused.`
         );
       }
     }
@@ -132,7 +132,7 @@ export class TaskValidator {
       typeof action.params.allowPrivateNetwork !== 'boolean'
     ) {
       throw new ValidationFormatError(
-        `Invalid action at ${path}: allowPrivateNetwork must be a literal true/false — it cannot reference a variable or template.`
+        `Invalid action at ${path}: allowPrivateNetwork must be a literal true/false. It cannot reference a variable or template.`
       );
     }
 

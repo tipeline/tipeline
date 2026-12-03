@@ -15,7 +15,7 @@ Converts a string to camelCase format.
 | `string` | string | ✓ | — | The string to convert to camelCase. |
 
 ```yaml
-# Convert task name to camelCase — useful for generating variable identifiers
+# Convert task name to camelCase, useful for generating variable identifiers
 - group: string
   name: camelCase
   params:
@@ -35,7 +35,7 @@ Capitalizes the first character of a string and lowercases the rest.
 | `string` | string | ✓ | — | The string to capitalize. |
 
 ```yaml
-# Capitalize action label — useful for display in UI headings
+# Capitalize action label, useful for display in UI headings
 - group: string
   name: capitalize
   params:
@@ -53,7 +53,7 @@ Converts a string to kebab-case format.
 | `string` | string | ✓ | — | The string to convert to kebab-case. |
 
 ```yaml
-# Convert task name to kebab-case — useful for URL slugs and CLI flags
+# Convert task name to kebab-case, useful for URL slugs and CLI flags
 - group: string
   name: kebabCase
   params:
@@ -71,7 +71,7 @@ Lowercases the first character of a string, leaving the rest unchanged.
 | `string` | string | ✓ | — | The string to lowercase the first character of. |
 
 ```yaml
-# Lowercase only the first character — useful when class names need camelCase normalization
+# Lowercase only the first character, useful when class names need camelCase normalization
 - group: string
   name: lowerFirst
   params:
@@ -89,7 +89,7 @@ Converts a string to snake_case format.
 | `string` | string | ✓ | — | The string to convert to snake_case. |
 
 ```yaml
-# Convert task name to snake_case — useful for database column names or file identifiers
+# Convert task name to snake_case, useful for database column names or file identifiers
 - group: string
   name: snakeCase
   params:
@@ -107,7 +107,7 @@ Converts a string to Start Case format, capitalizing the first letter of each wo
 | `string` | string | ✓ | — | The string to convert to Start Case. |
 
 ```yaml
-# Convert to Start Case — useful for rendering task names in report titles
+# Convert to Start Case, useful for rendering task names in report titles
 - group: string
   name: startCase
   params:
@@ -125,7 +125,7 @@ Converts a string to lowercase.
 | `string` | string | ✓ | — | The string to lowercase. |
 
 ```yaml
-# Lowercase the entire string — useful for normalizing status values before comparison
+# Lowercase the entire string, useful for normalizing status values before comparison
 - group: string
   name: toLowerCase
   params:
@@ -143,7 +143,7 @@ Converts a string to uppercase.
 | `string` | string | ✓ | — | The string to uppercase. |
 
 ```yaml
-# Uppercase the entire string — useful for log-level labels and status badges
+# Uppercase the entire string, useful for log-level labels and status badges
 - group: string
   name: toUpperCase
   params:
@@ -161,7 +161,7 @@ Uppercases only the first character of a string, leaving the rest unchanged.
 | `string` | string | ✓ | — | The string to uppercase the first character of. |
 
 ```yaml
-# Uppercase only the first character — useful for sentence-casing dynamic messages
+# Uppercase only the first character, useful for sentence-casing dynamic messages
 - group: string
   name: upperFirst
   params:
@@ -421,7 +421,7 @@ Extracts a substring between the given start and end indices.
 | `end` | number | ✓ | — | End index (exclusive). |
 
 ```yaml
-# Extract a substring by fixed indices — e.g., pull the group prefix from an action ID
+# Extract a substring by fixed indices, e.g., pull the group prefix from an action ID
 - group: string
   name: substring
   params:
@@ -480,7 +480,7 @@ Removes whitespace from the end of a string.
 | `string` | string | ✓ | — | The string to trim trailing whitespace from. |
 
 ```yaml
-# Remove trailing whitespace only — e.g., after log line formatting
+# Remove trailing whitespace only, e.g., after log line formatting
 - group: string
   name: trimEnd
   params:
@@ -498,7 +498,7 @@ Removes whitespace from the start of a string.
 | `string` | string | ✓ | — | The string to trim leading whitespace from. |
 
 ```yaml
-# Remove leading whitespace only — e.g., after YAML indentation read
+# Remove leading whitespace only, e.g., after YAML indentation read
 - group: string
   name: trimStart
   params:
@@ -734,8 +734,8 @@ by the pipeline before this action runs.
 
 ### `renderTemplate`
 
-Renders a Liquid template kept as data — a variable, a database row, a file read
-earlier — with the values in `data`. Step params only fill in `{{ }}` typed into the
+Renders a Liquid template kept as data (a variable, a database row, a file read
+earlier) with the values in `data`. Step params only fill in `{{ }}` typed into the
 step itself and leave the contents of variables alone, so a stored template needs
 this step to be filled in. Loops (`{% for %}`), conditions (`{% if %}`) and filters
 (`date`, `join`, `truncate`…) all work; `include`, `render` and `layout` don't.

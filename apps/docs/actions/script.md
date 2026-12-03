@@ -8,7 +8,7 @@
 
 Runs a short JavaScript snippet inside a vm2 sandbox and returns its result.
 
-Use it to compute a value — reshape a list, build text, work out a date —
+Use it to compute a value (reshape a list, build text, work out a date)
 from the values you pass in `context`. The code is the body of an async
 function: `await` works, and `return` hands the value back to the step.
 

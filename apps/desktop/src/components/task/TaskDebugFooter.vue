@@ -174,7 +174,7 @@ watch(
               class="text-violet-400 dark:text-violet-500 mr-1 font-medium"
             >[subtask]</span>
             {{ entry.label }}
-            <span v-if="entry.detail" class="text-muted-foreground ml-1 whitespace-pre-wrap">— {{ displayDetail(i, entry.detail) }}</span>
+            <span v-if="entry.detail" class="text-muted-foreground ml-1 whitespace-pre-wrap">· {{ displayDetail(i, entry.detail) }}</span>
             <button
               v-if="entry.detail && detailNeedsExpand(entry.detail)"
               class="flex items-center gap-0.5 text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 font-medium underline-offset-2 hover:underline mt-0.5"

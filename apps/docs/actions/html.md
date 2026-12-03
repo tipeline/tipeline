@@ -233,7 +233,7 @@ Converts Markdown text into HTML.
 |-----------|------|:--------:|---------|-------------|
 | `markdown` | string | ✓ | — | Markdown source text to convert. |
 | `sanitize` | boolean |  | true | Strip potentially unsafe HTML (scripts, event handlers) from the output. Enabled by default. |
-| `inline` | boolean |  | false | Render as an inline fragment instead of a full document — skips wrapping the output in block tags like &lt;p&gt; or &lt;h1&gt;. Use for short snippets (e.g. a single line with a link) that will be inserted into existing HTML. Disabled by default. |
+| `inline` | boolean |  | false | Render as an inline fragment instead of a full document. Skips wrapping the output in block tags like &lt;p&gt; or &lt;h1&gt;. Use for short snippets (e.g. a single line with a link) that will be inserted into existing HTML. Disabled by default. |
 
 ```yaml
 # Render a markdown-authored email body as HTML
