@@ -754,7 +754,7 @@
     "actions": {
       "request": {
         "label": "Request Approval",
-        "description": "Pause the run until someone approves or rejects it — from the Approvals page, the workflow's runs or an app's Approvals component. Approved: the run continues with the decision (approved, comment, decidedBy, decidedAt). Rejected: the run is canceled, unless On reject is continue.",
+        "description": "Pause the run until someone approves or rejects it — from the Approvals page, the workflow's runs or an app's Approvals component. Approved: the run continues with the decision (approved, comment, decidedBy, decidedAt). Rejected: the run is canceled, unless On reject is continue. The waiting run is saved, not kept in memory, so it needs run history; in a sub-workflow, start it with Async on.",
         "fields": {
           "title": {
             "label": "Title",
@@ -5161,6 +5161,10 @@
           "outputs": {
             "label": "Outputs",
             "description": "Mapping of child workflow output variable names to local variable names."
+          },
+          "async": {
+            "label": "Async",
+            "description": "Start the child workflow in the background and continue right away, without waiting for it. Cannot be combined with outputs. Needed when the child waits for an approval (use identifier: a file run is not saved, so it cannot wait)."
           }
         }
       }

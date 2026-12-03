@@ -45,7 +45,8 @@ export const validations = {
         async: {
           description:
             'Run the child task in the background without waiting for it to finish. The parent continues immediately. ' +
-            'Cannot be combined with outputs, since the child has not produced a result yet when the parent moves on.',
+            'Cannot be combined with outputs, since the child has not produced a result yet when the parent moves on. ' +
+            'Needed when the child waits for an approval (use identifier: a file run is not saved, so it cannot wait).',
         },
       },
     }

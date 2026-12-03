@@ -15,7 +15,9 @@ for the workflow to handle (check `decision.approved`). With a `timeout`
 `onTimeout: approve` — with `decidedBy: timeout`. On a server workspace, `approvers`
 (roles and/or emails) limits who may decide, and `allowSelfApproval: false` keeps the
 person who started the run from deciding it. Inside a loop each iteration is its
-own request. Needs run history, so it fails in runs that aren't saved.
+own request. Needs run history, so it fails in runs that aren't saved. In a sub-workflow,
+the parent must start it with `async: true` (by `identifier`): a parent that waits for the
+child can't wait for the approval too.
 
 **Returns:** The decision: `{ approved, comment, decidedBy, decidedAt }`.
 

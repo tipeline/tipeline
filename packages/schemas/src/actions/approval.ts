@@ -58,7 +58,7 @@ export const validations = {
       icon: '✅',
       category: 'approval',
       description:
-        'Pause the workflow until a person approves or rejects it, or until the timeout. A rejection cancels the run unless onReject is continue. Returns { approved, comment, decidedAt, decidedBy } — decidedBy is "timeout" for an automatic decision.',
+        'Pause the workflow until a person approves or rejects it, or until the timeout. A rejection cancels the run unless onReject is continue. Returns { approved, comment, decidedAt, decidedBy } — decidedBy is "timeout" for an automatic decision. The waiting run is saved, not kept in memory, so it needs run history; in a sub-workflow, start it with async: true.',
       returns: 'object',
       fieldConfig: {
         title: {

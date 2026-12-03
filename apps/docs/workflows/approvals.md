@@ -31,6 +31,50 @@ once someone decides:
           text: 'Refund rejected by {{ decision.decidedBy }}: {{ decision.comment }}'
 ```
 
+## What happens while a run waits
+
+A waiting run is saved in run history, not kept in memory. When the run reaches
+`approval.request`, it stores the request on the run and marks the step and the run as
+**Awaiting approval**. The run then stops and frees its worker. Nothing runs while it waits,
+and it survives Core restarting or the computer turning off.
+
+Once someone decides, Core starts the run again from its saved state:
+
+- it uses the **copy of the workflow saved when the run started**, so editing the workflow
+  while a run waits doesn't change that run;
+- it restores the run's variables, who started it, and the parent run or app it came from;
+- it goes through the workflow again but **skips every step that already completed**, so
+  nothing before the approval runs twice. The `approval.request` step finds the decision and
+  returns it, and the run carries on from there.
+
+Because of this, approvals need run history. They fail in runs that aren't saved: a
+workflow run from a file, or an app runnable with `persist: false`.
+
+## Approvals in sub-workflows
+
+By default, [`subtask.exec`](/actions/subtask) waits for the sub-workflow to finish before
+the parent goes on. A sub-workflow the parent waits for can't wait for an approval, because
+the parent would have to wait too. `approval.request` fails there with an error that says so.
+
+You can do either of these instead:
+
+- **Put the approval in the parent workflow**, before the `subtask.exec` step. Do this when
+  the parent needs the sub-workflow's `outputs`.
+- **Start the sub-workflow with `async: true`.** The parent doesn't wait: it goes on right
+  away, and the sub-workflow becomes a run of its own that can wait for its approval. Start it
+  by `identifier`, not `path`, because a sub-workflow started from a file isn't saved. You
+  can't use `outputs` with `async: true`.
+
+```yaml
+- group: subtask
+  name: exec
+  params:
+    identifier: pay-invoice # contains an approval.request step
+    async: true
+    props:
+      invoiceNumber: '{{ invoiceNumber }}'
+```
+
 ## Open connections after the approval
 
 A run waiting for approval keeps its variables, but not live ones: an SSH or database
