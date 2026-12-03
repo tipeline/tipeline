@@ -143,7 +143,7 @@ defineExpose({ submit: triggerSubmit });
               v-if="isExternallySourced(field)"
               class="text-sm text-muted-foreground italic px-3 py-2 rounded-md border bg-muted/40"
             >
-              {{ field.secret ? '•••••••• (configured elsewhere)' : 'Resolved automatically — not editable here' }}
+              {{ field.secret ? '•••••••• (configured elsewhere)' : 'Resolved automatically, not editable here' }}
             </div>
             <fieldset v-else :disabled="field.readonly === true" class="border-0 p-0 m-0">
               <VariableComponent

@@ -87,7 +87,7 @@ describe('parseAppSource', () => {
 
     expect(lines[0]).toBe('app.validationFailed');
     expect(lines).toContain(
-      'pages[0].runnables.invoices.workflow: unknown workflow alias "missing" — declare it under workflows'
+      'pages[0].runnables.invoices.workflow: unknown workflow alias "missing". Declare it under workflows'
     );
     expect(lines).toContain(
       'pages[0].components[0].events.click[0].runnable: unknown runnable "nope" on page "queue"'
@@ -332,7 +332,7 @@ describe('parseAppSource — table pagination (phase 4)', () => {
       parseAppSource(withInbox({ title: 'Waiting', workflows: ['listInvoices'] }))
     ).not.toThrow();
     expect(errorLines(() => parseAppSource(withInbox({ workflows: ['payInvoices'] })))).toContain(
-      'pages[0].components[2].props.workflows: unknown workflow alias "payInvoices" — declare it under workflows'
+      'pages[0].components[2].props.workflows: unknown workflow alias "payInvoices". Declare it under workflows'
     );
   });
 

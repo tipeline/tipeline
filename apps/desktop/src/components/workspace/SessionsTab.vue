@@ -112,7 +112,7 @@ onMounted(load);
 
     <WsCard
       title="Sessions"
-      description="One entry per sign-in, created automatically — sign one out to revoke that device"
+      description="One entry per sign-in, created automatically. Sign one out to revoke that device"
     >
       <div v-if="loading" class="py-6 text-center text-sm text-muted-foreground">Loading…</div>
       <p v-else-if="sessions.length === 0" class="py-6 text-center text-sm text-muted-foreground">

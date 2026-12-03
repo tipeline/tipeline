@@ -30,7 +30,7 @@ Spawns a system command or application and returns its stdout output.
 
 Pass `args` to run the command with explicit arguments (shell disabled by default).
 Omit `args` and the command string is tokenized into a program + arguments and run
-WITHOUT a shell by default — no `;`, `&&`, `|`, backticks, or `$()` are interpreted,
+WITHOUT a shell by default: no `;`, `&&`, `|`, backticks, or `$()` are interpreted,
 which matters when any part of `command` comes from a template-substituted variable.
 Set `options.shell: true` only when you deliberately need real shell features (pipes,
 redirects, chaining) and trust everything that can end up in `command`.

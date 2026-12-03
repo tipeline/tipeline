@@ -106,13 +106,13 @@ export class ActionFactory {
     const plugin = await PluginService.getByGroup(group);
     if (!plugin) return `Unknown action: ${key}`;
     if (plugin.status === 'missing') {
-      return `Unknown action: ${key} — plugin "${plugin.name}" is missing (its folder could not be found at ${plugin.path})`;
+      return `Unknown action: ${key}. Plugin "${plugin.name}" is missing (its folder could not be found at ${plugin.path})`;
     }
     if (plugin.status === 'conflict') {
-      return `Unknown action: ${key} — plugin "${plugin.name}" could not be loaded (its group "${group}" conflicts with a built-in action group)`;
+      return `Unknown action: ${key}. Plugin "${plugin.name}" could not be loaded (its group "${group}" conflicts with a built-in action group)`;
     }
     if (!plugin.enabled) {
-      return `Unknown action: ${key} — plugin "${plugin.name}" is disabled`;
+      return `Unknown action: ${key}. Plugin "${plugin.name}" is disabled`;
     }
     return `Unknown action: ${key}`;
   }

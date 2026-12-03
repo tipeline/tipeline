@@ -78,7 +78,7 @@ const contextEntries = computed(() => Object.entries(props.output?.context ?? {}
 
       <section v-else>
         <p class="mb-1 font-medium">Returned</p>
-        <p v-if="!output.hasResult" class="text-muted-foreground">Nothing — the script has no <code>return</code>.</p>
+        <p v-if="!output.hasResult" class="text-muted-foreground">Nothing. The script has no <code>return</code>.</p>
         <div v-else-if="isStructured" class="max-h-80 overflow-auto rounded-md border" style="--app-pad: 0.5rem">
           <JsonWidget :props="{ data: output.result, expandDepth: 2 }" />
         </div>
@@ -103,7 +103,7 @@ const contextEntries = computed(() => Object.entries(props.output?.context ?? {}
             <span
               v-if="sampleKeys.has(key)"
               class="ml-auto shrink-0 rounded bg-amber-500/15 px-1 font-sans text-[10px] text-amber-700 dark:text-amber-400"
-              title="Built from a variable with no value from a real run yet — a sample value was used."
+              title="Built from a variable with no value from a real run yet, so a sample value was used."
             >
               sample
             </span>

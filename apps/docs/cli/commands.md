@@ -215,7 +215,7 @@ tipeline workflow export abc123def456ghi7890xy --output ./backup/report.yml
 Secret values stay out of the file. `--include-secrets` writes them, in plain text.
 
 ### `tipeline workflow export-all`
-Save every installed workflow as YAML files in one zip —
+Save every installed workflow as YAML files in one zip:
 `tipeline-workflows-export-<timestamp>.zip`, or `--output <path>`. Each file is named after its
 workflow; two workflows with the same name get the start of their identifier added
 (`invoice-report-a1b2c3.yml`).
@@ -429,9 +429,9 @@ tipeline project delete Sales --with-contents
 #               1 schedule goes with it
 #     app       Deals
 #   Kept, also in other projects (only taken out of this one):
-#     workflow  Prices — also in Ops
+#     workflow  Prices, also in Ops
 #   Kept, still used elsewhere (use --include-used to delete them too):
-#     workflow  CRM lookup — used by Desk (Ops)
+#     workflow  CRM lookup, used by Desk (Ops)
 # Delete? [y/N]
 ```
 
@@ -497,7 +497,7 @@ files next to it (`path: ./child.yml`) can't be sent this way and is refused: in
 remote and call them by identifier. Paths inside a workflow's steps always mean the machine that runs it.
 
 This talks to Core directly, with Core's single token. To work with a
-[Tipeline Server](/server) — user accounts, roles, audit — add it as a workspace in the Desktop app
+[Tipeline Server](/server) (user accounts, roles, audit): add it as a workspace in the Desktop app
 (**Manage workspaces…** in the workspace switcher).
 
 ### `tipeline remote list`

@@ -159,7 +159,7 @@ export class OAuth2Client {
           return await this.refreshTokens(existingToken);
         } catch (error) {
           if (!(error instanceof RefreshTokenRejectedError)) throw error;
-          console.log(`${error.message}\nThe refresh token is no longer valid — asking for consent again.`);
+          console.log(`${error.message}\nThe refresh token is no longer valid. Asking for consent again.`);
         }
       }
     }
@@ -216,7 +216,7 @@ export class OAuth2Client {
               error === 'access_denied'
                 ? 'The sign-in was declined in the browser (access_denied).'
                 : error
-                  ? `The sign-in failed: ${error}${description ? ` — ${description}` : ''}`
+                  ? `The sign-in failed: ${error}${description ? ` (${description})` : ''}`
                   : 'No authorization code received in redirect'
             )
           );
@@ -229,7 +229,7 @@ export class OAuth2Client {
           error.code === 'EADDRINUSE'
             ? new Error(
                 `Port ${this.port} is in use, so the sign-in can't wait for the browser there. ` +
-                  'Another sign-in may still be waiting — finish or cancel it, or set a different port.'
+                  'Another sign-in may still be waiting. Finish or cancel it, or set a different port.'
               )
             : error
         );

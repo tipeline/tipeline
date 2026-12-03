@@ -79,7 +79,7 @@ export const validations = {
       icon: '🔑',
       category: 'api',
       description:
-        'Base64-encodes a username/password pair for HTTP Basic Auth. No network call is made — use the result as "Authorization: Basic {{ yourVar }}" in any subsequent request.',
+        'Base64-encodes a username/password pair for HTTP Basic Auth. No network call is made. Use the result as "Authorization: Basic {{ yourVar }}" in any subsequent request.',
       returns: 'string',
       fieldConfig: {
         username: { description: 'Username for HTTP Basic Auth.' },

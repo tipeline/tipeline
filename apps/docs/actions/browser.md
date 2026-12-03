@@ -219,7 +219,7 @@ Reloads the current page.
 | `timeout` | number |  | — | Navigation timeout in milliseconds. |
 
 ```yaml
-# Reload and wait for the lenient "no more than 2 connections" condition — the
+# Reload and wait for the lenient "no more than 2 connections" condition. The
 # strict `wait: networkidle` action (zero connections) can hang indefinitely on
 # real sites with persistent background chatter (analytics, ads, chat widgets).
 - group: browser
@@ -359,10 +359,10 @@ Moves the mouse cursor over an element without clicking it.
 Clicks an element, with optional waiting strategy before or after the click.
 
 Supported `waitFor.type` values:
-- `timeout` — wait for a selector to appear before clicking
-- `selector` — click then wait for another selector to appear
-- `navigation` — click then wait for navigation to complete
-- `networkidle` — click then wait for no pending network requests
+- `timeout`: wait for a selector to appear before clicking
+- `selector`: click then wait for another selector to appear
+- `navigation`: click then wait for navigation to complete
+- `networkidle`: click then wait for no pending network requests
 
 **Returns:** `true` on success.
 
@@ -438,10 +438,10 @@ Supported `attribute` values: `text`, `id`, `class`, `title`, `href`, `src`,
 `enabled`, `visible`, `exists`, `ordinal`, `innerHTML`, `innerText`, `data-*`, `aria-*`.
 
 The optional `waitFor` block controls when to begin reading:
-- `timeout` — wait for the element to appear before reading
-- `selector` — wait for a different selector first
-- `navigation` — wait for navigation to complete
-- `networkidle` — wait for network to go idle
+- `timeout`: wait for the element to appear before reading
+- `selector`: wait for a different selector first
+- `navigation`: wait for navigation to complete
+- `networkidle`: wait for network to go idle
 
 **Returns:** The attribute value, or `false` if the element is not found and attribute is `exists`.
 
@@ -507,7 +507,7 @@ corresponds to one entry in `fieldSelectors`, read from the matched child elemen
 | `fieldSelectors` | object[] | ✓ | — | Array of field definitions, each with a selector and attribute to extract. |
 
 ```yaml
-# Scrape a product table — each row yields [name, price, link]
+# Scrape a product table; each row yields [name, price, link]
 - group: browser
   name: extractStructuredData
   params:
@@ -584,7 +584,7 @@ Selects one or more options in a `<select>` element by their value attributes.
 | `browser` | any | ✓ | — | The browser instance. |
 | `selector` | string | ✓ | — | Selector for the dropdown (select) element. |
 | `selectorType` | string |  | — | Selector strategy: css, xpath, text, or aria. |
-| `value` | string \| string[] | ✓ | — | Value(s) to select — a single string or array for multi-select. |
+| `value` | string \| string[] | ✓ | — | Value(s) to select: a single string or array for multi-select. |
 
 ```yaml
 # Select a country from a dropdown
@@ -624,10 +624,10 @@ Returns the currently selected option values from a `<select>` element.
 Asserts presence or absence of an element or text substring on the current page.
 
 Supported `mode` values:
-- `contain-element` — returns `true` if the selector matches at least one element
-- `not-contain-element` — returns `true` if no element matches the selector
-- `contain-text` — returns `true` if the page HTML contains the text
-- `not-contain-text` — returns `true` if the page HTML does not contain the text
+- `contain-element`: returns `true` if the selector matches at least one element
+- `not-contain-element`: returns `true` if no element matches the selector
+- `contain-text`: returns `true` if the page HTML contains the text
+- `not-contain-text`: returns `true` if the page HTML does not contain the text
 
 **Returns:** `true` if the condition is met, `false` otherwise.
 
@@ -734,7 +734,7 @@ Starts recording the browser viewport to a video file. Store the returned record
 in a variable and pass it to `stopScreencast` when done.
 
 Note: screencast requires headful mode (`headless: false`) or the new Chromium
-headless mode (`headless: 'shell'`) — the legacy headless mode disables the GPU
+headless mode (`headless: 'shell'`). The legacy headless mode disables the GPU
 compositor, causing blank recordings.
 
 **Returns:** The screencast recorder handle (pass to `stopScreencast`).
@@ -802,10 +802,10 @@ Exports the current page to a PDF file.
 Pauses execution until a condition is met.
 
 Supported `type` values:
-- `timeout` — wait a fixed number of milliseconds
-- `selector` — wait until an element appears in the DOM
-- `navigation` — wait until the page finishes navigating
-- `networkidle` — wait until there are no pending network requests
+- `timeout`: wait a fixed number of milliseconds
+- `selector`: wait until an element appears in the DOM
+- `navigation`: wait until the page finishes navigating
+- `networkidle`: wait until there are no pending network requests
 
 **Returns:** `true` on success.
 
@@ -1062,7 +1062,7 @@ Presses and immediately releases a keyboard key.
 ### `keyboardSendCharacter`
 
 Dispatches a single character as a key event. Unlike `keyboardType`, this does not
-send key-down/key-up events — use it for special characters that require it.
+send key-down/key-up events. Use it for special characters that require it.
 
 **Returns:** `true` on success.
 
@@ -1272,7 +1272,7 @@ Uploads one or more files to a `<input type="file">` element. File paths must be
 ### `downloadFile`
 
 Clicks a download link and waits for the file to finish downloading to `path`.
-The `path` must be a directory — the browser uses the server-suggested filename.
+The `path` must be a directory. The browser uses the server-suggested filename.
 
 **Returns:** `true` on success.
 
@@ -1297,13 +1297,13 @@ The `path` must be a directory — the browser uses the server-suggested filenam
 
 Runs a Lighthouse audit against a URL, reusing the given browser's debugging session.
 
-`categories` selects which Lighthouse category groups to run — `performance`,
-`accessibility`, `best-practices`, `seo` — each of which bundles many individual audits
+`categories` selects which Lighthouse category groups to run (`performance`,
+`accessibility`, `best-practices`, `seo`), each of which bundles many individual audits
 (e.g. `performance` includes `uses-long-cache-ttl`, `server-response-time`,
 `render-blocking-resources`). Individual audits cannot be selected on their own; they
 come along with whichever category they belong to. Omit `categories` to run all of them.
 
-Stack packs are not selectable — Lighthouse auto-detects the audited page's tech stack
+Stack packs are not selectable. Lighthouse auto-detects the audited page's tech stack
 (Drupal, WordPress, Magento, Next.js, etc.) and, when it recognizes one, attaches
 stack-specific advice per audit id to `stackPacks`. If the URL isn't actually running a
 recognized stack, `stackPacks` comes back empty regardless of `categories`.
@@ -1315,7 +1315,7 @@ result, keyed by audit id), and `stackPacks` (auto-detected stack-specific advic
 |-----------|------|:--------:|---------|-------------|
 | `browser` | any | ✓ | — | The browser instance to audit against (its debugging port is reused). |
 | `url` | string | ✓ | — | URL to audit. |
-| `categories` | `performance` \| `accessibility` \| `best-practices` \| `seo`[] |  | — | Which Lighthouse categories to run: performance, accessibility, best-practices, seo. Defaults to all. Each category bundles many individual audits (e.g. performance includes uses-long-cache-ttl, server-response-time) — you cannot select a single audit directly, only the category it belongs to. |
+| `categories` | `performance` \| `accessibility` \| `best-practices` \| `seo`[] |  | — | Which Lighthouse categories to run: performance, accessibility, best-practices, seo. Defaults to all. Each category bundles many individual audits (e.g. performance includes uses-long-cache-ttl, server-response-time). You cannot select a single audit directly, only the category it belongs to. |
 
 ```yaml
 # Audit only performance and best-practices
@@ -1334,14 +1334,14 @@ result, keyed by audit id), and `stackPacks` (auto-detected stack-specific advic
 
 ### `startHarCapture`
 
-Begins recording a HAR (HTTP Archive) capture — every request/response on the page,
+Begins recording a HAR (HTTP Archive) capture of every request/response on the page,
 including sub-resources like CSS, JS, images, and CDN-hosted assets, not just the
 top-level document, with headers, per-resource timing, cache status, and cookies.
 Response bodies are not captured. Pass the returned id to `stopHarCapture` to build
 and retrieve the HAR.
 
 The live CDP session and its listeners are kept in an in-memory registry, not in the
-returned value — pipeline variables get streamed over IPC and persisted to disk, both
+returned value. Pipeline variables get streamed over IPC and persisted to disk, both
 of which require plain, structured-cloneable data, and a raw CDPSession/callback isn't.
 
 **Returns:** A capture id (pass to `stopHarCapture`).
@@ -1362,7 +1362,7 @@ of which require plain, structured-cloneable data, and a raw CDPSession/callback
 
 Stops a capture started by `startHarCapture`, builds the HAR (HTTP Archive) object from
 the recorded CDP events via `chrome-har`, and returns it. `log.entries[]` holds one item
-per request/response — `entries[].response.headers` is where to check cache/CDN headers,
+per request/response. `entries[].response.headers` is where to check cache/CDN headers,
 `entries[].timings` has the DNS/connect/SSL/wait/receive breakdown per resource.
 
 **Returns:** The HAR object. Also written to `path` if provided.

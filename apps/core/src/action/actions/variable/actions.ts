@@ -24,7 +24,7 @@ export class GroupVariable {
    * @returns `true` when the variable is updated, `undefined` if not found.
    * @example
    * ```yaml
-   * # Overwrite a task variable mid-pipeline — useful for tracking loop state or computed values
+   * # Overwrite a task variable mid-pipeline, useful for tracking loop state or computed values
    * - group: variable
    *   name: set
    *   params:
@@ -33,7 +33,7 @@ export class GroupVariable {
    * ```
    * @example
    * ```yaml
-   * # Set a variable to an object using raw injection — value must be the entire field
+   * # Set a variable to an object using raw injection. The value must be the entire field
    * - group: variable
    *   name: set
    *   params:

@@ -82,7 +82,7 @@ export const validations = {
           description: 'Fail the step when a request gets a 4xx or 5xx response or no response at all. On by default. Turn it off to check the result in a later step: with no response, status is 0 and error says why.',
         },
         allowPrivateNetwork: {
-          description: 'Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here — it cannot reference a variable.',
+          description: 'Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here. It cannot reference a variable.',
         },
       },
     }
@@ -114,7 +114,7 @@ export const validations = {
         url: { description: 'URL of the file to download.' },
         path: { description: 'Local file path to save the downloaded file.' },
         allowPrivateNetwork: {
-          description: 'Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here — it cannot reference a variable.',
+          description: 'Allow this specific call to reach private/internal addresses (localhost, LAN, cloud metadata). Off by default to prevent SSRF via a templated url. Must be set to a fixed true/false here. It cannot reference a variable.',
         },
       },
     }

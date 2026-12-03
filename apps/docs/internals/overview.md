@@ -12,10 +12,10 @@ else is a way to reach it.
 ```
 tipeline/
 ├── apps/
-│   ├── core/          # Execution engine (Node.js) — runs workflows, owns the SQLite database
-│   ├── desktop/       # Electron + Vue 3 app — build workflows and apps, watch runs
+│   ├── core/          # Execution engine (Node.js): runs workflows, owns the SQLite database
+│   ├── desktop/       # Electron + Vue 3 app: build workflows and apps, watch runs
 │   ├── cli/           # Commander.js terminal client (`tipeline …`)
-│   ├── server/        # Tipeline Server — multi-user gateway in front of a Core (Postgres)
+│   ├── server/        # Tipeline Server: multi-user gateway in front of a Core (Postgres)
 │   └── docs/          # This documentation site (VitePress)
 ├── packages/
 │   ├── schemas/       # Zod schemas for actions, workflows and apps
@@ -83,8 +83,8 @@ uses it, and so can any MCP client. See [Connect AI tools (MCP)](/assistant/mcp)
 Runs are handed to a **job runner**:
 
 - **Bree** (default): each run is a worker thread inside Core. Nothing to install.
-- **BullMQ**: runs go on a Redis queue, and worker processes — possibly on other
-  machines — pick them up. Opt-in through `~/.tipeline/config.json`.
+- **BullMQ**: runs go on a Redis queue, and worker processes (possibly on other
+  machines) pick them up. Opt-in through `~/.tipeline/config.json`.
 
 Schedules are registered with the same runner (Bree cron, interval or date jobs, or BullMQ
 repeatable and delayed jobs),
@@ -97,7 +97,7 @@ apps/core     ──┬──▶ @tipeline/schemas  (Zod validation)
 apps/desktop  ──┼──▶ @tipeline/types    (TypeScript types)
 apps/cli      ──┼──▶ @tipeline/utils    (generateIdentifier)
 apps/server   ──┼──▶ @tipeline/i18n     (translations)
-                └──▶ @tipeline/agent    (assistant — Desktop main process and CLI)
+                └──▶ @tipeline/agent    (assistant: Desktop main process and CLI)
 ```
 
 ## Technology Stack
@@ -119,9 +119,9 @@ apps/server   ──┼──▶ @tipeline/i18n     (translations)
 
 ## Detailed Sections
 
-- [Core Engine](/internals/core-engine) — action system, task factory, engine API
-- [Pipeline System](/internals/pipeline) — blocks, resume, debug, events
-- [Variable System](/internals/variable-system) — scopes, substitution, global variables
-- [Execution Flow](/internals/execution-flow) — step-by-step walkthrough of a run
-- [Job Runners](/internals/job-runners) — Bree, BullMQ and distributed workers
+- [Core Engine](/internals/core-engine): action system, task factory, engine API
+- [Pipeline System](/internals/pipeline): blocks, resume, debug, events
+- [Variable System](/internals/variable-system): scopes, substitution, global variables
+- [Execution Flow](/internals/execution-flow): step-by-step walkthrough of a run
+- [Job Runners](/internals/job-runners): Bree, BullMQ and distributed workers
 - [Database Schema](/internals/database)

@@ -4,9 +4,9 @@ A workflow can stop and wait for a person with the
 [`approval.request`](/actions/approval) action. The run is saved as **Awaiting approval**;
 once someone decides:
 
-- **Approved** — the run continues from that step, which returns the decision (`approved`,
+- **Approved**: the run continues from that step, which returns the decision (`approved`,
   `comment`, `decidedBy`, `decidedAt`).
-- **Rejected** — the run ends as **Canceled** right there: the following steps never run, and
+- **Rejected**: the run ends as **Canceled** right there: the following steps never run, and
   the run shows who rejected it and why. A request rejected by its timeout ends the same way.
   To handle rejections yourself (notify the requester, record it…), set `onReject: continue`:
   the step then returns the decision and the workflow checks `decision.approved`.
@@ -79,7 +79,7 @@ You can do either of these instead:
 
 A run waiting for approval keeps its variables, but not live ones: an SSH or database
 connection, a browser, an image, audio or video. These can't be saved, so they come back
-empty when the run continues — the run may even continue after Core has restarted. Put the
+empty when the run continues, and the run may even continue after Core has restarted. Put the
 steps that open them (`ssh.connect`, `database.connect`, `browser.launch`…) **after** the
 `approval.request` step. Variables of these types that are still empty when the run waits
 are fine: they stay empty until a step fills them.
@@ -94,7 +94,7 @@ Decide from:
 - the **Approvals** page in the sidebar: **Waiting** lists every waiting run (the sidebar
   badge shows how many you can decide), **Decided** is the history of who approved or
   rejected what, when and with which comment, including automatic decisions. New requests
-  show a notification — a system notification when Tipeline isn't in front — and clicking it
+  show a notification (a system notification when Tipeline isn't in front), and clicking it
   opens the page. Home's **Needs you** list shows the ones waiting for you;
 - the workflow's **Runs** tab (Approve / Reject on the run); or
 - an `approvals` component in an app, which lists pending approvals of the app's workflows
@@ -103,7 +103,7 @@ Decide from:
 ## Timeouts
 
 With a `timeout` (`30m`, `48h`, `2d`, `1w`), a request nobody decides in time is decided
-automatically — rejected, or approved with `onTimeout: approve` — and the decision has
+automatically (rejected, or approved with `onTimeout: approve`), and the decision has
 `decidedBy: timeout`. Core checks every 30 seconds, and catches up on requests that expired
 while it was stopped:
 
@@ -130,11 +130,11 @@ decision as `ed@acme.com (app:Expenses)`) and written to the audit log as
 |---|---|
 | not set | editors and admins who can see the workflow |
 | roles, e.g. `[editor]` | that role and the roles above it |
-| emails, e.g. `[finance@acme.com]` | those users — even viewers, e.g. a manager who only approves |
+| emails, e.g. `[finance@acme.com]` | those users, even viewers, e.g. a manager who only approves |
 
 Admins can always decide. Runs of private workflows owned by someone else don't appear.
 
-**Four-eyes rule** — add `allowSelfApproval: false` and the person who started the run
+**Four-eyes rule**: add `allowSelfApproval: false` and the person who started the run
 (directly or through an app) can't decide it, admins included; the request shows "started
 by …" and someone else has to decide. It's off by default so a single-person server isn't
 left with requests nobody can approve. Runs started by a schedule or webhook have no

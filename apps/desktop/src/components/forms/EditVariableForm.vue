@@ -215,7 +215,7 @@ defineExpose({ submit: triggerSubmit });
           <FormLabel>{{ t('variable.form.value') }}</FormLabel>
           <FormControl>
             <div class="text-sm text-muted-foreground italic px-3 py-2 rounded-md border bg-muted/40">
-              {{ isSecret ? '•••••••• (configured elsewhere)' : 'Resolved automatically — not editable here' }}
+              {{ isSecret ? '•••••••• (configured elsewhere)' : 'Resolved automatically, not editable here' }}
             </div>
           </FormControl>
         </FormItem>

@@ -38,7 +38,7 @@ export const validations = {
       returns: 'object',
       fieldConfig: {
         title: {
-          description: 'What happened, in a few words — the alert’s headline.',
+          description: 'What happened, in a few words: the alert’s headline.',
         },
         message: {
           component: 'codemirror-template',

@@ -176,13 +176,13 @@ onMounted(load);
     </div>
 
     <WsNote>
-      Named, scoped, revocable tokens for scripts, CI pipelines, and integrations — not tied to a login session.
+      Named, scoped, revocable tokens for scripts, CI pipelines, and integrations, not tied to a login session.
     </WsNote>
 
     <!-- Revealed secret — only shown once, right after create/rotate -->
     <div v-if="revealedToken" class="border border-green-500/30 bg-green-500/5 rounded-lg p-4 space-y-2">
       <p class="text-sm font-medium text-green-700 dark:text-green-400">
-        Copy this token now — it won't be shown again
+        Copy this token now. It won't be shown again
       </p>
       <div class="flex items-center gap-2">
         <code class="flex-1 text-xs font-mono bg-muted px-2 py-1.5 rounded break-all">{{ revealedToken.raw }}</code>

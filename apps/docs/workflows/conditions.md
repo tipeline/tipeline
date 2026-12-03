@@ -33,14 +33,14 @@ In the builder you pick **Compare as** first; the **Operator** list then shows o
 
 A self-checking workflow in the repository tries a few cases of each type. Each check prints ✅ or ❌ and the last step says whether all of them passed:
 
-- **`examples/actions/flow/conditions.yml`** — text, numbers, dates, booleans, arrays and objects, plus the array steps and a Conditional Loop. At the end, two commented-out steps show the messages you get for values that can't be compared.
+- **`examples/actions/flow/conditions.yml`**: text, numbers, dates, booleans, arrays and objects, plus the array steps and a Conditional Loop. At the end, two commented-out steps show the messages you get for values that can't be compared.
 
 ## Why the type matters
 
 A value is converted to the chosen type **before** it's compared, and both sides are converted the same way. This is what makes text from templates compare correctly:
 
 - `{{ }}` always produces **text**. `{{ count }}` gives `"10"`, not `10`, and compared as text `"10"` is *smaller* than `"9"` (it compares letter by letter). With `compareAs: number`, both become numbers and `10 > 9` is true.
-- `{= =}` passes the **value itself** — a list stays a list, an object stays an object. Use it for `array` and `object` conditions: `{{ fruits }}` would turn the list into text (`applebananacherry`).
+- `{= =}` passes the **value itself**: a list stays a list, an object stays an object. Use it for `array` and `object` conditions: `{{ fruits }}` would turn the list into text (`applebananacherry`).
 
 If a value can't be read as the chosen type, the step **fails with a message** saying which value and why, instead of quietly going to the else branch:
 
@@ -57,7 +57,7 @@ To check first whether a value can be read as a type, use `isValid` (below).
 
 ## Operators by type
 
-### Text — `compareAs: string`
+### Text: `compareAs: string`
 
 Numbers and true/false are read as their text (`42` → `"42"`). Lists and objects aren't text and fail.
 
@@ -78,7 +78,7 @@ Numbers and true/false are read as their text (`42` → `"42"`). Lists and objec
 | `lengthGt` / `lengthGte` | has more than / at least this many characters | `3` |
 | `lengthLt` / `lengthLte` | has fewer than / at most this many characters | `255` |
 
-Comparisons are case-sensitive: `Banana` doesn't equal `banana`. Add `ignoreCase: true` to make them equal — it applies to `eq`, `neq`, the `contains`, `startsWith` and `endsWith` families, and the regex operators.
+Comparisons are case-sensitive: `Banana` doesn't equal `banana`. Add `ignoreCase: true` to make them equal. It applies to `eq`, `neq`, the `contains`, `startsWith` and `endsWith` families, and the regex operators.
 
 ```yaml
 firstOperand: "{{ status }}"
@@ -88,7 +88,7 @@ secondOperand: inactive
 ignoreCase: true          # "Inactive" and "INACTIVE" match too
 ```
 
-### Number — `compareAs: number`
+### Number: `compareAs: number`
 
 Text that is a number is read as one (`"1250"`, `" 42 "`, `"42.0"`). Empty text and anything else (`"n/a"`) fail.
 
@@ -108,7 +108,7 @@ operator: gte
 secondOperand: 1000
 ```
 
-### Date & time — `compareAs: date`
+### Date & time: `compareAs: date`
 
 Reads ISO text like `2026-10-01` or `2026-10-01T14:30:00Z`, dates, and timestamps in milliseconds. A date without a time is **midnight in your time zone**, the same as a date you type.
 
@@ -128,7 +128,7 @@ operator: before
 secondOperand: "2026-12-31"
 ```
 
-### Boolean — `compareAs: boolean`
+### Boolean: `compareAs: boolean`
 
 Reads `true` / `false`, and also `"true"`, `"yes"`, `"on"`, `"1"`, `1` as true and `"false"`, `"no"`, `"off"`, `"0"`, `0` as false (any case). Anything else fails.
 
@@ -145,9 +145,9 @@ compareAs: boolean
 operator: isTrue
 ```
 
-### Array — `compareAs: array`
+### Array: `compareAs: array`
 
-The value must be a list — pass it with `{= list =}`.
+The value must be a list. Pass it with `{= list =}`.
 
 | Operator | True when the list… | Example `secondOperand` |
 |---|---|---|
@@ -171,9 +171,9 @@ operator: contains
 secondOperand: admin
 ```
 
-### Object — `compareAs: object`
+### Object: `compareAs: object`
 
-The value must be an object (not a list) — pass it with `{= object =}`.
+The value must be an object (not a list). Pass it with `{= object =}`.
 
 | Operator | True when the object… | Example `secondOperand` |
 |---|---|---|
@@ -197,7 +197,7 @@ These work with any `compareAs` and take no `secondOperand`. Only `isValid` depe
 | `notExists` | is null or missing |
 | `empty` | is null, missing, empty text `""`, an empty list `[]` or an empty object `{}` |
 | `notEmpty` | isn't empty. Numbers, true/false and dates are never empty. |
-| `isValid` | can be read as `compareAs` — e.g. `"1250"` is a valid number, `"Banana"` isn't; `"2026-10-01"` is a valid date |
+| `isValid` | can be read as `compareAs`, e.g. `"1250"` is a valid number, `"Banana"` isn't; `"2026-10-01"` is a valid date |
 
 ```yaml
 # Only parse the date if the form field really holds one
@@ -249,7 +249,7 @@ It stops after 10,000 passes as a safety guard.
   destination: bigInvoices
 ```
 
-Leave out `key` to compare each element itself. One difference from If: an **element** whose value can't be read as the type (an amount of `"n/a"`, a missing date) simply doesn't match — the step doesn't fail. A `value` that can't be read (comparing as a number with `"lots"`) still fails the step, since that's a mistake in the workflow.
+Leave out `key` to compare each element itself. One difference from If: an **element** whose value can't be read as the type (an amount of `"n/a"`, a missing date) simply doesn't match; the step doesn't fail. A `value` that can't be read (comparing as a number with `"lots"`) still fails the step, since that's a mistake in the workflow.
 
 ## App color rules
 

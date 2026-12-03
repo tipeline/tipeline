@@ -6,14 +6,14 @@ tokens, webhooks, and an audit log. Source lives in `apps/server/`.
 
 | Page | For |
 |---|---|
-| [Docker setup](/server/docker) | Running it with Docker Compose — first run, day-to-day ops, distributed workers, TLS, backups |
+| [Docker setup](/server/docker) | Running it with Docker Compose: first run, day-to-day ops, distributed workers, TLS, backups |
 | [Bare-metal setup](/server/bare-metal) | Running it directly on Linux with systemd, no Docker |
 | [API reference](/server/api) | Authentication, every REST endpoint and WebSocket command, rate limits |
 
 ## Connecting
 
-- **Desktop app:** add the server as a workspace — **Manage workspaces…** in the sidebar's
-  workspace switcher — and sign in. See [Workspaces](/desktop/settings#workspaces).
+- **Desktop app:** add the server as a workspace (**Manage workspaces…** in the sidebar's
+  workspace switcher) and sign in. See [Workspaces](/desktop/settings#workspaces).
 - **Scripts and CI:** create an API token in the workspace's **API Tokens** tab and call the
   [REST or WebSocket API](/server/api), or trigger a workflow with a webhook.
 - **CLI:** `tipeline remote` connects to a Core's own WebSocket port with Core's token, not
@@ -65,11 +65,11 @@ API/WS ───┘                          └── forwards WS commands to C
 clients
 ```
 
-- **Core** doesn't know about users, roles, or tokens — it just runs tasks. It's reachable locally via IPC (CLI, Desktop) or, if you start it with `TIPELINE_BIND_HOST`, directly from other machines over its own WebSocket port with its single shared token (`apps/core/src/engine/Server.ts`). That's a separate, simpler mechanism from everything described here.
+- **Core** doesn't know about users, roles, or tokens. It just runs tasks. It's reachable locally via IPC (CLI, Desktop) or, if you start it with `TIPELINE_BIND_HOST`, directly from other machines over its own WebSocket port with its single shared token (`apps/core/src/engine/Server.ts`). That's a separate, simpler mechanism from everything described here.
 - **Server** sits in front of Core for remote/multi-user access: it owns its own Postgres database (accounts, roles, API tokens, webhooks, audit log), and forwards task-execution commands through to Core over the shared IPC socket.
 
 ## Design decisions worth knowing before you extend this
 
-- **No generic "run task by id" REST endpoint, and that's deliberate.** Webhooks already solve "let something external trigger this specific task" — the webhook token is pre-wired to one task and doubles as the credential. A generic trigger-by-id endpoint would only earn its place if something needs *one* credential to dynamically pick *which* task to run at call time (a bot command, a dashboard with a task picker) — nothing in this codebase needs that yet, so it hasn't been built. If that need shows up, it also needs a `GET /tasks` discovery endpoint alongside it, since the caller wouldn't know task identifiers up front the way a webhook's creator does.
-- **Sessions and API tokens are the same underlying mechanism, split by `kind`.** A session (`kind: "session"`) is created by `/auth/login` for a human in the Desktop app; an API token (`kind: "api"`) is created manually for a script/CI/integration. Sessions can be revoked but not rotated — rotating the token you're actively authenticated with would silently log you out.
-- **Migrations are append-only.** Knex tracks which migration files have run by filename, not content — editing an already-applied migration does nothing on a database that already ran it. Every schema change after the fact needs a new migration file.
+- **No generic "run task by id" REST endpoint, and that's deliberate.** Webhooks already solve "let something external trigger this specific task": the webhook token is pre-wired to one task and doubles as the credential. A generic trigger-by-id endpoint would only earn its place if something needs *one* credential to dynamically pick *which* task to run at call time (a bot command, a dashboard with a task picker), and nothing in this codebase needs that yet, so it hasn't been built. If that need shows up, it also needs a `GET /tasks` discovery endpoint alongside it, since the caller wouldn't know task identifiers up front the way a webhook's creator does.
+- **Sessions and API tokens are the same underlying mechanism, split by `kind`.** A session (`kind: "session"`) is created by `/auth/login` for a human in the Desktop app; an API token (`kind: "api"`) is created manually for a script/CI/integration. Sessions can be revoked but not rotated: rotating the token you're actively authenticated with would silently log you out.
+- **Migrations are append-only.** Knex tracks which migration files have run by filename, not content, so editing an already-applied migration does nothing on a database that already ran it. Every schema change after the fact needs a new migration file.

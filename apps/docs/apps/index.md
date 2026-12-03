@@ -1,6 +1,6 @@
 # Apps
 
-Apps are dashboards you build in the desktop app. Every action in an app — loading a table, clicking a button, refreshing a KPI — runs a **workflow**. The app collects values from the page, passes them to the workflow as inputs, and shows what the workflow returns.
+Apps are dashboards you build in the desktop app. Every action in an app (loading a table, clicking a button, refreshing a KPI) runs a **workflow**. The app collects values from the page, passes them to the workflow as inputs, and shows what the workflow returns.
 
 Apps are a desktop feature: you build them in the App Builder and open them from **Apps** in the sidebar.
 
@@ -10,7 +10,7 @@ Apps are a desktop feature: you build them in the App Builder and open them from
 
 | Concept | What it is |
 |---|---|
-| **Page** | A 12-column grid of components, in rows of 10px (`layout: { x, y, w, h }` — `x`/`w` in columns, `y`/`h` in rows). An app has one or more pages; a page can be hidden from the page menu and reached only by navigation. |
+| **Page** | A 12-column grid of components, in rows of 10px (`layout: { x, y, w, h }`, with `x`/`w` in columns, `y`/`h` in rows). An app has one or more pages; a page can be hidden from the page menu and reached only by navigation. |
 | **Component** | Something drawn on the page: Text, Button, KPI Card, Table. Each has an **ID** used to reference it from bindings. |
 | **Runnable** | A named connection from a page to a workflow. It either **runs** the workflow (inputs in, outputs back) or **reads the history** of its past runs. |
 | **Action** | What happens on an event: run a runnable, navigate, set state, show a message. Actions run in order; a failed run stops the rest. |
@@ -31,13 +31,13 @@ Apps are a desktop feature: you build them in the App Builder and open them from
 |---|---|
 | Undo / redo | ⌘/Ctrl+Z, ⌘/Ctrl+Shift+Z, or the toolbar arrows |
 | Duplicate | ⌘/Ctrl+D, or the copy icon on a component |
-| Copy / paste | ⌘/Ctrl+C, ⌘/Ctrl+V — also into another page (actions pointing to things missing there are removed) |
+| Copy / paste | ⌘/Ctrl+C, ⌘/Ctrl+V, also into another page (actions pointing to things missing there are removed) |
 | Delete | Delete / Backspace, the ✕ on a component, or drop it on Trash |
 | Layers | Left sidebar → **Layers**: every component of the page, in reading order, indented under its container or tab |
-| Autocomplete | In any field marked **fx** — every text and JSON prop, form-field and tab labels — type `{{` or `{=` (or click **{}**) to pick a state value, runnable output, field value or selected row |
+| Autocomplete | In any field marked **fx** (every text and JSON prop, form-field and tab labels), type `{{` or `{=` (or click **{}**) to pick a state value, runnable output, field value or selected row |
 | Problems | Toolbar badge: missing workflows, inputs/outputs the workflow doesn't allow, bindings to things that don't exist or aren't closed, runnables nothing runs. Click one to jump to it. The same problems show in **Properties** under the field, event or runnable they're about |
 | YAML | Edit the whole app as YAML; **Apply** validates it first |
-| Preview | Runs the page (with dialogs) against your real workflows — the app is saved first |
+| Preview | Runs the page (with dialogs) against your real workflows. The app is saved first |
 | Phone layout | Toolbar **Desktop \| Phone**: arrange the page for the phone app (see [On phones](#on-phones)) |
 
 Renaming a component or a runnable updates every binding that refers to it.
@@ -62,18 +62,18 @@ A workflow decides what an app may touch through **variable visibility**:
 
 Secret variables are never returned to an app. Mark the variables your app needs as `public` in the workflow.
 
-**Keep in run history** — turn it off for read-only lookups (loading a table, filling a KPI) so they don't fill the workflow's history. Leave it on for actions that change something, so every run is auditable.
+**Keep in run history**: turn it off for read-only lookups (loading a table, filling a KPI) so they don't fill the workflow's history. Leave it on for actions that change something, so every run is auditable.
 
-**Confirmation message** — when set, the user must confirm before the workflow runs (e.g. `Approve invoice {{ invoiceTable.selectedRow.number }}?`).
+**Confirmation message**: when set, the user must confirm before the workflow runs (e.g. `Approve invoice {{ invoiceTable.selectedRow.number }}?`).
 
 ## Bindings
 
 | Syntax | Result |
 |---|---|
-| `{{ expr }}` | LiquidJS template — always text; filters and `{% if %}` work |
-| `{= path =}` | The value itself, with its type (array, object, number) — must be the whole value |
+| `{{ expr }}` | LiquidJS template, always text; filters and `{% if %}` work |
+| `{= path =}` | The value itself, with its type (array, object, number). Must be the whole value |
 
-When you leave a field, its bindings are highlighted. A reference to something that isn't on the page gets a red (or amber) underline, and so does a malformed binding such as `{{ state.tab }` — at runtime that would show as an empty value without any error. JSON props (table columns, chart series, …) are edited in a code editor that marks invalid JSON and the bindings inside it the same way.
+When you leave a field, its bindings are highlighted. A reference to something that isn't on the page gets a red (or amber) underline, and so does a malformed binding such as `{{ state.tab }`. At runtime that would show as an empty value without any error. JSON props (table columns, chart series, …) are edited in a code editor that marks invalid JSON and the bindings inside it the same way.
 
 What you can reference:
 
@@ -157,7 +157,7 @@ pages:
 
 A `workflows` entry can point at a workflow file (relative to the app file) instead of an
 installed workflow. Installing the app installs those workflows too and stores their
-identifiers — so an app and its workflows install in one step. The app and every
+identifiers, so an app and its workflows install in one step. The app and every
 referenced workflow are validated before anything is installed.
 
 A bundled workflow that is already installed is reused instead of copied: one with the
@@ -185,7 +185,7 @@ from a local file.
 | `button` | `label`, `variant`, `disabled`, `icon` | `click` | — |
 | `kpi` | `label`, `value`, `format` (`text`/`number`/`currency`/`percent`), `currency`, `trend`, `trendDirection`, `spark`, `sparkKey`, `linkText`, `color`, `colorRules` | `click` (with actions, the card shows a link line — `linkText`, or “View details” — and the whole card is clickable) | — |
 | `table` | `data`, `columns` (`key`, `header`, `sortable`, `format`, `currency`, `colors`, `linkText`, `filter`, `copy`, `highlight`, `editable`, `editor`, `options`, `required`, `default`, `width`, `minWidth`), `fit`, `expandable`, `detailFields`, `rowActions` (`id`, `label`, `variant`), `multiSelect`, `bulkActions` (`id`, `label`, `variant`), `searchable`, `exportable`, `sortable`, `sortBy`, `sortOrder`, `pageSize`, `pagination`, `total`, `rowKey`, `allowAdd`, `allowDelete`, `saveLabel` | `rowClick`, `pageChange`, `action:<rowActionId>`, `bulk:<bulkActionId>`, `selectionChange`, `save` | `selectedRow`, `selectedRows`, `page`, `pageSize`, `changes` (`added`, `updated`, `deleted`), `hasChanges` |
-| `form` | `title`, `fields` (a list, or a binding to one — see [Fields from data](#fields-from-data)), `submitLabel`, `resetLabel` | `submit` (only when valid) | `values`, `errors` |
+| `form` | `title`, `fields` (a list, or a binding to one; see [Fields from data](#fields-from-data)), `submitLabel`, `resetLabel` | `submit` (only when valid) | `values`, `errors` |
 | `input` | `inputType` (`text`/`number`/`textarea`/`date`/`file`/`email`/`password`/`phone`/`currency`/`time`/`datetime`/`code`/`richtext`/`slider`/`color`), `label`, `placeholder`, `description`, `required`, `default`; currency: `currency`; number and slider: `min`, `max`, `step`, `range`, `unit`; richtext: `format`; color: `alpha`, `swatches`; code: `language`, `preview`, `previewHtml`, `variables` (see [Code with a preview](#code-with-a-preview)) | `change`, `preview` (code) | `value` |
 | `select` | `options`, `multiple`, `display` (`dropdown`/`list`/`buttons`), `search` (`off`/`local`/`remote`), `label`, `placeholder`, `description`, `required`, `default` | `change`, `search` (remote) | `value`, `selectedOptions`, `search` |
 | `checkbox` | `label`, `description`, `default`, `display` (`switch`/`checkbox`) | `change` | `value` |
@@ -254,8 +254,8 @@ Turn on **Properties → Fill to bottom**, or set `fill: true` next to `layout`:
   layout: { x: 0, y: 10, w: 12, h: 35 }
 ```
 
-When the app runs, the component grows down to the bottom of the page — or of the
-container or tab it sits in, minus its padding — and follows the window as it resizes.
+When the app runs, the component grows down to the bottom of the page (or of the
+container or tab it sits in, minus its padding) and follows the window as it resizes.
 It only grows when nothing sits below it in its own columns: a directory list on the left
 can fill while a details card and a table share the right. It never gets shorter than
 its `h`, and when the page is taller than the window it reaches down to the lowest
@@ -269,7 +269,7 @@ and marks the component "Fills to bottom".
 The phone app, a client of a [Tipeline Server](/server), shows apps too, one page at a time on a narrow screen. Until
 you arrange a page, phones place its components from the desktop layout: in reading
 order (top to bottom, then left to right), each the full width, except small ones that
-sat side by side — KPIs, buttons, badges, up to 4 of the 12 columns — which share a row
+sat side by side (KPIs, buttons, badges, up to 4 of the 12 columns), which share a row
 in pairs. A component keeps its desktop height. A list view's items keep their own
 layout: each item is a full-width card.
 
@@ -307,7 +307,7 @@ it's `mobile` next to `layout`, with `layout` on the 4 phone columns and the sam
 
 Turn on `markdown` and a `text` component renders its content as Markdown: headings,
 **bold** / *italic*, lists, quotes, code, tables, horizontal rules, images and links. A
-single line break is kept as a break. Bindings work as anywhere else — they're filled in
+single line break is kept as a break. Bindings work as anywhere else: they're filled in
 first, then the result is rendered:
 
 ```yaml
@@ -321,7 +321,7 @@ first, then the result is rendered:
 ```
 
 It is safe with any data: HTML in the text (or in a bound value) is shown as written,
-never run; links open in the system browser (`http`, `https` and `mailto` only — others
+never run; links open in the system browser (`http`, `https` and `mailto` only; others
 show as plain text); images load from `https` (or inline `data:` images). `fontSize`,
 `fontWeight` and `color` apply to the whole text.
 
@@ -330,7 +330,7 @@ show as plain text); images load from `https` (or inline `data:` images). `fontS
 A `container` (a titled box) and `tabs` (one box per tab) each have their own 12-column
 grid. In the builder, drop components straight into them; for tabs, into the tab that's
 open (click a tab on the canvas to switch). Drag a component that's already on the canvas
-into a container or tab, or out of one, to move it — or pick its **Location** in Properties.
+into a container or tab, or out of one, to move it, or pick its **Location** in Properties.
 Duplicating, copying or deleting a container takes everything inside it along.
 `examples/apps/layout-showcase.yml` shows tabs, containers, a section shown on demand and
 buttons that switch tab.
@@ -377,12 +377,12 @@ A form's `fields` each have a `name` (its value is `FORM_ID.values.NAME`), a `ty
 (`text`, `number`, `textarea`, `date`, `select`, `multiselect`, `checkbox`, `file`, `color` and more),
 and optional `label`, `required`, `placeholder`, `description`, `options`, `default`.
 A `checkbox` field (like the `checkbox` component) is drawn as a switch; `display: checkbox`
-makes it a tick box instead — e.g. for "I accept the terms". The value is true/false either way.
+makes it a tick box instead, e.g. for "I accept the terms". The value is true/false either way.
 
 A `select` (component or field) is a dropdown; with a few options it often reads better
 with all of them on screen: `display: list` shows radio buttons, `display: buttons` a row of
 buttons with the chosen one pressed. With `multiple` (or a `multiselect` field) the choices
-are `list` — tick boxes, the default — and `buttons`, where several can be pressed. The
+are `list` (tick boxes, the default) and `buttons`, where several can be pressed. The
 value is the same in every display. `examples/apps/choice-fields.yml` shows every look side by side,
 with the values live.
 Submit checks required fields and numbers first; `submit` only fires when the form is valid.
@@ -392,7 +392,7 @@ finished, the last one, and the elapsed time. When it ends, the footer says how 
 done (with its duration, for a few seconds), failed (naming the step and the error), or
 waiting for approval. The last two stay until the next submit, and **View run** opens the
 run in its own window. While the run is going (or waiting for approval), **Cancel run**
-stops it — see [Cancel a run](/desktop/pipelines#cancel-a-run). A canceled run is neither
+stops it (see [Cancel a run](/desktop/pipelines#cancel-a-run)). A canceled run is neither
 a success nor a failure: `onSuccess` and `onError` don't run, and the footer says
 **Canceled**.
 
@@ -505,17 +505,17 @@ and saves a label's see-through colors from a form.
 |---|---|
 | `run` | `runnable`, optional `refresh` |
 | `navigate` | `page`, optional `params` |
-| `openModal` | `page`, optional `params`, `display` (`dialog`/`drawer`), `side` (`right`/`left`, drawers), `size` (`sm`/`md`/`lg`/`xl`) — shows the page in a dialog or a side drawer. The rest of the list runs if it's closed with `closeModal`, and stops if it's dismissed |
-| `closeModal` | — closes the dialog the page is shown in |
-| `openUrl` | `url` — opens an `http`, `https` or `mailto` link in the browser or mail app |
-| `openFile` | `path`, `mode` (`open`/`reveal`/`save`) — a file a workflow wrote: open it with its default app (only files inside `~/Tipeline`, never programs), show it in its folder, or **Save as…** a copy |
-| `reset` | `component` — puts an input, form or tabs back to its defaults, drops a table's unsaved edits and unchecks its rows, or forgets a list view's selected item |
+| `openModal` | `page`, optional `params`, `display` (`dialog`/`drawer`), `side` (`right`/`left`, drawers), `size` (`sm`/`md`/`lg`/`xl`). Shows the page in a dialog or a side drawer. The rest of the list runs if it's closed with `closeModal`, and stops if it's dismissed |
+| `closeModal` | Closes the dialog the page is shown in |
+| `openUrl` | `url`. Opens an `http`, `https` or `mailto` link in the browser or mail app |
+| `openFile` | `path`, `mode` (`open`/`reveal`/`save`). A file a workflow wrote: open it with its default app (only files inside `~/Tipeline`, never programs), show it in its folder, or **Save as…** a copy |
+| `reset` | `component`. Puts an input, form or tabs back to its defaults, drops a table's unsaved edits and unchecks its rows, or forgets a list view's selected item |
 | `setState` | `key`, `value` |
 | `toast` | `message`, `variant` (`default`/`success`/`error`) |
 
 ### List view
 
-A `listView` repeats one item's template for every element of `data` — a card per
+A `listView` repeats one item's template for every element of `data`: a card per
 record. Its children (`parent: { id: <listId> }`, placed like a container's) are that
 template; inside them, `item` is the element and `index` its position (from 0):
 
@@ -539,14 +539,14 @@ Like a forEach loop's `currentItem` / `indexVariable`, a list view can name them
 `itemName: record` and the template writes `{{ record.name }}` (`indexName` names the
 position). Without them they're `item` and `index`. The names can't be a component id on
 the page or a reserved name (`state`, `page`…). Renaming them in the builder updates the
-template's bindings — and the page's runnables, unless another list still uses the old
+template's bindings, and the page's runnables, unless another list still uses the old
 name. In the builder, the template's header shows the names, and autocomplete
-offers `record.<field>` once the builder knows the items' fields — from items written
+offers `record.<field>` once the builder knows the items' fields: from items written
 into `data`, from what the list showed in **Preview** (open it once), or from the
 workflow's latest saved run. The list view's properties show which fields are known and
 where they came from. The builder never runs a workflow to find out.
 
-An event inside an item — a button's click — first makes that item the list's
+An event inside an item (a button's click) first makes that item the list's
 `selectedItem` / `selectedIndex`, then runs its handlers; they, and the inputs,
 confirmation and onSuccess / onError of the runnables they start, can use `item` and
 `index`. Clicking an item anywhere selects it and fires `itemClick`. When the data
@@ -575,8 +575,8 @@ container's `visible`. `examples/apps/page-sections.yml` is a settings page buil
 
 ### Status badges
 
-A status reads faster as a colored pill. A `badge` component shows one (`value: "{= record.status =}"`)
-— or one per element when the value is a list (tags) — with an optional `label` above.
+A status reads faster as a colored pill. A `badge` component shows one (`value: "{= record.status =}"`),
+or one per element when the value is a list (tags), with an optional `label` above.
 Table columns and Details fields do the same with `format: badge`:
 
 ```yaml
@@ -585,9 +585,9 @@ columns:
 ```
 
 Colors are `gray`, `blue`, `green`, `amber`, `red` and `purple`. `colors` sets them per value
-(any case); values it doesn't list keep the usual meaning of common status words — active,
+(any case); values it doesn't list keep the usual meaning of common status words (active,
 done, approved, paid… green; pending, waiting, draft… amber; failed, error, rejected… red;
-new, open, running… blue; closed, archived, inactive… gray — and any other value gets a
+new, open, running… blue; closed, archived, inactive… gray), and any other value gets a
 color of its own, always the same one. A badge component's `defaultColor` replaces that
 for every unlisted value.
 
@@ -595,7 +595,7 @@ for every unlisted value.
 
 An `image` shows a picture from `src`, which can be:
 
-- a **file** a workflow saved — its path, absolute or relative to `~/Tipeline` (or
+- a **file** a workflow saved: its path, absolute or relative to `~/Tipeline` (or
   starting with `~/`). Files inside your Tipeline folder always show (have the workflow
   save there, e.g. `{{ _env.HOME }}/Tipeline/output/chart.png`); files elsewhere only for
   an app you trust (the app's **Edit → File access**) or a file you picked yourself;
@@ -606,7 +606,7 @@ A workflow often writes the same file on every run (a screenshot, a QR code): th
 reloads whenever a run it's bound to finishes, so it always shows the latest. `fit`
 decides how it fills its box (`contain` shows all of it), `caption` adds a line under
 it, and `zoomable` opens it full size on click (`click` fires either way). If the file
-is missing — or outside ~/Tipeline for an app you haven't trusted — the image says so. Images can also go inside a list
+is missing (or outside ~/Tipeline for an app you haven't trusted), the image says so. Images can also go inside a list
 view's template (`src: "{{ record.photo }}"`).
 
 On a remote workspace, files live on the server: use web addresses, data URLs or
@@ -614,8 +614,8 @@ base64 there. `examples/apps/qr-code-maker.yml` makes a QR code and shows it.
 
 ### Pagination and breadcrumbs
 
-A **table** pages by itself. For anything else a workflow returns one page at a time —
-cards in a list view, a gallery — add a `pagination` component: give it the `total`
+A **table** pages by itself. For anything else a workflow returns one page at a time
+(cards in a list view, a gallery), add a `pagination` component: give it the `total`
 (usually the workflow's count), and bind the runnable's inputs to its state:
 
 ```yaml
@@ -639,17 +639,17 @@ components:
 
 The state is `page` (from 1), `pageSize`, `offset` (rows before the page), `from` and
 `to`; **On change** fires on every move. **Reset** on a pagination goes back to page 1
-and keeps the chosen page size — do that when a filter changes. `compact` shows fewer
+and keeps the chosen page size. Do that when a filter changes. `compact` shows fewer
 numbers; `hideSummary` hides "1–10 of 57".
 
-A `breadcrumbs` component shows where you are — "Orders › Acme › #A-1042". Each step of
+A `breadcrumbs` component shows where you are: "Orders › Acme › #A-1042". Each step of
 `items` has a `label` (bindings allowed) and can name a `page` (and `params`): it's then a
 link there, like a Navigate action. A step without a page is plain text, and the last step
 is the current page. `examples/apps/orders-browser.yml` uses both.
 
 ### Gallery
 
-A `gallery` shows many pictures from rows (or a plain list of srcs) — each picture's src
+A `gallery` shows many pictures from rows (or a plain list of srcs); each picture's src
 works like an Image's (file, web link, data URL or base64), found at `srcKey` or the usual
 names (src / url / image / path…), with a caption from `captionKey` (caption / title /
 name…).
@@ -666,7 +666,7 @@ to finishes. `examples/apps/gallery.yml` shows postcards a workflow draws as fil
 
 ### Tree view
 
-A `tree` shows items in a hierarchy — folders, categories, departments — to pick from (to
+A `tree` shows items in a hierarchy (folders, categories, departments) to pick from (to
 just *look* at nested data, use the JSON viewer). Its `data` is rows that hold their
 `children`, or a flat list where each row names its parent (`parentId`):
 
@@ -685,7 +685,7 @@ just *look* at nested data, use the JSON viewer). Its `data` is rows that hold t
 
 `idKey`, `childrenKey` and `parentKey` name other keys (defaults `id`, `children`,
 `parentId`); a row without an id gets its position. `expandDepth` is how many levels start
-open (default 1, the top nodes; 0 for all closed) — what's open stays open when the data
+open (default 1, the top nodes; 0 for all closed). What's open stays open when the data
 comes again.
 
 - A click selects a node: **On item click**, with `<id>.selectedNode` (its row) and
@@ -693,8 +693,8 @@ comes again.
 - `selection: multiple` adds a tick box to each node. Ticking a parent ticks all the leaves
   under it, and a parent with only some ticked shows a dash. **On change** fires with
   `<id>.checked` (ids of the fully ticked nodes, parents included) and
-  `<id>.checkedLeaves` (the ticked leaves' rows). `defaultChecked` ticks ids at the start —
-  a parent's id ticks everything under it — and **Reset** goes back to them.
+  `<id>.checkedLeaves` (the ticked leaves' rows). `defaultChecked` ticks ids at the start
+  (a parent's id ticks everything under it), and **Reset** goes back to them.
 
 The keyboard works as in a file explorer: the arrows move, ← and → close and open, Enter
 selects and Space ticks. `examples/apps/document-library.yml` has a folder tree that picks
@@ -734,7 +734,7 @@ comes from the row's `srcKey`. `examples/apps/team-directory.yml` shows all of t
 
 ### Details
 
-A `keyValue` component (**Details** in the builder) shows one object as labeled fields —
+A `keyValue` component (**Details** in the builder) shows one object as labeled fields,
 usually the row clicked in a table:
 
 ```yaml
@@ -759,7 +759,7 @@ no value, `copyable` adds a copy button to each value, and `emptyText` is shown 
 ### Writing data in
 
 A table's, chart's, Details' or list view's **Data** takes either a binding
-(`{= runnables.records.outputs.records =}`) or the data itself, written as JSON —
+(`{= runnables.records.outputs.records =}`) or the data itself, written as JSON,
 handy for a fixed list or to try a layout before the workflow exists:
 
 ```json
@@ -776,16 +776,16 @@ that opens them in a full-screen editor; the change is saved when it closes.
 
 Besides the value formats (number, currency, date, badge…), a column can be:
 
-- `format: link` — the value is a URL, shown as a link that opens in your browser
+- `format: link`: the value is a URL, shown as a link that opens in your browser
   (`http`, `https`, `mailto`; anything else stays text). `linkText: Open` shows the same
   text on every row instead of the URL.
-- `format: image` — a thumbnail of the value: a web address, a data URL, base64 or a file
+- `format: image`: a thumbnail of the value: a web address, a data URL, base64 or a file
   in ~/Tipeline (like the Image component).
 
 `copy: true` adds a copy button to each cell of the column, shown when you hover it. It copies
-the raw value — `1234.5`, not `$1,234.50` — and lists or objects as JSON; empty cells have none.
+the raw value (`1234.5`, not `$1,234.50`) and lists or objects as JSON; empty cells have none.
 
-`highlight` colors a cell by its value — the first rule that matches wins:
+`highlight` colors a cell by its value. The first rule that matches wins:
 
 ```yaml
 - key: amount
@@ -798,10 +798,10 @@ the raw value — `1234.5`, not `$1,234.50` — and lists or objects as JSON; em
     - { compareAs: string, operator: eq, value: overdue, ignoreCase: true, color: red }
 ```
 
-A rule is the same condition a workflow's If uses — `compareAs`, `operator`, `value` and
-optional `ignoreCase` (see [Conditions](/workflows/conditions) for every operator) — plus a badge
+A rule is the same condition a workflow's If uses (`compareAs`, `operator`, `value` and
+optional `ignoreCase`; see [Conditions](/workflows/conditions) for every operator), plus a badge
 `color`. A cell that can't be read as `compareAs` (`n/a` in a number column) simply doesn't
-match. A progress bar's `colorRules` work the same way, checked against its percentage —
+match. A progress bar's `colorRules` work the same way, checked against its percentage,
 which goes past 100 when the value is over `max` (210 of 200 shows 105% or "210 / 200"
 with a full bar), so `{ compareAs: number, operator: gt, value: 100, color: red }` flags it.
 A KPI card's `colorRules` color its number and are checked against the raw value, not
@@ -816,7 +816,7 @@ load: `compareAs` is worked out from the value, and text comparisons keep ignori
 the column's own values) or `date` (a day). With server pagination they only filter the
 page that's loaded.
 
-`expandable: true` puts a **›** on each row that shows its fields underneath — all of them,
+`expandable: true` puts a **›** on each row that shows its fields underneath: all of them,
 or the ones in `detailFields` (the same shape as a Details component's `fields`, so
 `format: badge` and friends work there too). Expanding doesn't click the row.
 `examples/apps/table-features.yml` shows all of this, offline.
@@ -825,18 +825,18 @@ or the ones in `detailFields` (the same shape as a Details component's `fields`,
 
 `fit` sets what happens when the columns don't fit across the table:
 
-- `truncate` — the columns share the width: short values (amounts, dates, statuses)
+- `truncate`: the columns share the width: short values (amounts, dates, statuses)
   keep all the room they need, the columns with longer text share the rest, and a value
   that still doesn't fit ends in **…** (hover it to read all of it). Rows stay one line
   high. New tables start with this.
-- `wrap` — the same column widths, but long values wrap onto more lines instead.
-- `scroll` — every column is as wide as its content and the table scrolls sideways.
+- `wrap`: the same column widths, but long values wrap onto more lines instead.
+- `scroll`: every column is as wide as its content and the table scrolls sideways.
   Tables without a `fit` (made before it existed) work this way.
 
 Columns are squeezed down to about 9 characters (96px), or to their content when it is
 shorter; past that the table scrolls sideways, so a table with many columns stays
 readable on a phone. A column can also set `width` (exactly that many pixels) or
-`minWidth` (never narrower — past that the table scrolls sideways instead of squeezing
+`minWidth` (never narrower; past that the table scrolls sideways instead of squeezing
 it further):
 
 ```yaml
@@ -1005,7 +1005,7 @@ The dialog page reads `page.params.id` and shares app `state` with the page that
 
 ### History runnables
 
-`mode: history` reads results of a workflow's past runs instead of running it — useful for dashboards over scheduled workflows:
+`mode: history` reads results of a workflow's past runs instead of running it, useful for dashboards over scheduled workflows:
 
 ```yaml
 recent:
@@ -1025,7 +1025,7 @@ empty for an open range.
 
 ### Date range
 
-A `dateRange` component picks a span of days — typically to filter a history runnable.
+A `dateRange` component picks a span of days, typically to filter a history runnable.
 Its button opens a two-month calendar (pick the first day, then the last) next to quick
 presets: Today, Yesterday, Last 7 days, Last 30 days, This month, Last month, This year
 (`hidePresets` leaves them out). `default` is one of those preset names (`today`,
@@ -1055,7 +1055,7 @@ components:
 
 ### Charts
 
-A chart draws rows from a binding — one series per numeric key, colored in a fixed order,
+A chart draws rows from a binding: one series per numeric key, colored in a fixed order,
 so a series keeps its color when others are filtered out. A pie or doughnut uses the first
 series and shows at most 8 slices, folding the rest into "Other".
 
@@ -1121,7 +1121,7 @@ See `examples/apps/signup-wizard.yml` and `accordion.yml`.
 
 ### Button groups
 
-A `buttonGroup` is a row of buttons — or, with `display: menu`, one button that opens a
+A `buttonGroup` is a row of buttons or, with `display: menu`, one button that opens a
 menu. Each item fires `action:<itemId>`, and `<id>.clicked` holds the last one.
 
 ```yaml
@@ -1146,7 +1146,7 @@ and `maxFiles`. See `examples/apps/file-intake.yml`.
 ### Progress
 
 A `progress` bar (or `display: circle`) shows `value` out of `max` (default 100), with
-`showValue` and a `color` — or `colorRules` on the percentage, like a KPI's. It can go past
+`showValue` and a `color`, or `colorRules` on the percentage, like a KPI's. It can go past
 100%. See `examples/apps/progress-showcase.yml`.
 
 ### JSON viewer
@@ -1157,13 +1157,13 @@ many levels start open. Handy for a raw record or a workflow's whole output.
 ### Runs list
 
 A `runs` component lists the latest runs of the app's workflows (or the ones in
-`workflows`), live, with their status — and buttons to cancel a run or open it in its own
+`workflows`), live, with their status, and buttons to cancel a run or open it in its own
 window (hide them with `hideCancel` / `hideOpen`). Clicking one fires `rowClick` with
 `<id>.selectedRun`. Filter with `statuses` and `limit`. See `examples/apps/runs-monitor.yml`.
 
 ### Timer
 
-A `timer` fires `tick` every `interval` seconds (default 30) — to refresh data, for
+A `timer` fires `tick` every `interval` seconds (default 30), to refresh data, for
 example. Bind `running` to pause it from elsewhere; `repeat: false` ticks once, as a
 countdown. It keeps ticking while hidden. See `examples/apps/live-dashboard.yml`.
 
@@ -1179,7 +1179,7 @@ countdown. It keeps ticking while hidden. See `examples/apps/live-dashboard.yml`
 
 A `chat` component sends each message to a runnable, which reads `<id>.message` (the text
 just sent) and `<id>.messages` (the conversation), and returns the answer in its `reply`
-output — shown as Markdown. `welcome` is the first message; `suggestions` are offered as
+output, shown as Markdown. `welcome` is the first message; `suggestions` are offered as
 buttons while the conversation is empty. `examples/apps/chat.yml` has an echo chat and one
 that asks Claude.
 
@@ -1200,7 +1200,7 @@ components:
 ### PDF viewer
 
 A `pdf` component shows a PDF from a web link, a file a workflow wrote (inside
-`~/Tipeline`), or base64 data — usually `{{ runnables.invoice.outputs.path }}`. It has
+`~/Tipeline`), or base64 data, usually `{{ runnables.invoice.outputs.path }}`. It has
 page and zoom controls (`hideToolbar` removes them); `<id>.page` and `<id>.pages` follow
 along. See `examples/apps/pdf-viewer.yml`.
 
@@ -1214,8 +1214,8 @@ like badges; `popupFields` lists what a marker's popup shows. Clicking one fires
 ### Calendar
 
 A `calendar` shows rows as events by their `start` (and optional `end`), in month, week, day
-or list view. Moving to other dates fires `rangeChange` with `<id>.from` and `<id>.to` —
-run a workflow then to load just the visible days. `colorKey` colors events (hex values work
+or list view. Moving to other dates fires `rangeChange` with `<id>.from` and `<id>.to`.
+Run a workflow then to load just the visible days. `colorKey` colors events (hex values work
 too, e.g. each Google calendar's color). See `examples/apps/calendar.yml`.
 
 ```yaml
@@ -1247,7 +1247,7 @@ CSS and JavaScript. It gets **Data** as `tipeline.data`, fires its own events wi
 
 A `media` component (**Video / audio** in the builder) plays:
 
-- a **file** a workflow wrote — e.g. `src: "{{ runnables.record.outputs.path }}"`. Same
+- a **file** a workflow wrote, e.g. `src: "{{ runnables.record.outputs.path }}"`. Same
   rule as images: inside `~/Tipeline`, or anywhere for an app you trust (**Edit → File
   access**). Files are streamed, so long recordings seek instantly, and they're played
   again from the start whenever a run they're bound to finishes;
@@ -1263,7 +1263,7 @@ second), `<id>.duration` and `<id>.ended`, and fires **On play**, **On pause** a
 
 ### Timeline
 
-A `timeline` shows rows as events in order — a record's history, an order's steps, a
+A `timeline` shows rows as events in order: a record's history, an order's steps, a
 log:
 
 ```yaml
@@ -1280,7 +1280,7 @@ log:
       - { key: by, label: By }
 ```
 
-Each event shows its time, title and description — found by `timeKey`, `titleKey` and
+Each event shows its time, title and description, found by `timeKey`, `titleKey` and
 `descriptionKey`, or by the usual names (title / name / event, description / message /
 note). `timeFormat` shows times as `datetime` (default), `date`, `time` or `relative`
 ("3 hours ago", kept current, with the exact time on hover). Events without a time go
@@ -1289,7 +1289,7 @@ last. **On item click** gives `<id>.selectedItem` (its row).
 
 ### Kanban board
 
-A `kanban` component shows rows as cards in columns — one column per value of
+A `kanban` component shows rows as cards in columns, one column per value of
 `groupKey` (default `status`): to do, doing, done.
 
 ```yaml
@@ -1317,7 +1317,7 @@ count turns red past its `limit`.
 
 **Moving cards.** Drag a card to another column or place, or use its **⇄ Move to** menu.
 The card moves at once and **On card moved** fires, with `<id>.lastMove`:
-`{ card, from, to, fromIndex, index }` — e.g. a runnable with inputs
+`{ card, from, to, fromIndex, index }`. For example, a runnable with inputs
 `id: "{= taskBoard.lastMove.card.id =}"` and `status: "{= taskBoard.lastMove.to =}"`.
 The card stays where it was dropped until the board's data is read again; then the data
 decides. So have the move's runnable read the list again **both** on success and on
@@ -1347,7 +1347,7 @@ A workflow can stop and wait for a person with an
 
 An app runnable whose workflow stops at an approval neither succeeds nor fails: its
 `onSuccess`/`onError` and the rest of the action list don't run. Instead its `onPaused`
-handler runs, with `result.pipelineIdentifier` set to the waiting run — use it to confirm
+handler runs, with `result.pipelineIdentifier` set to the waiting run. Use it to confirm
 the submission and clear the form. Without `onPaused`, the user is told it's waiting for
 approval.
 
@@ -1360,7 +1360,7 @@ submit:
     - { type: toast, message: Approved automatically, variant: success }
     - { type: reset, component: expenseForm }
   onPaused:
-    - { type: toast, message: Submitted — waiting for approval }
+    - { type: toast, message: Submitted, waiting for approval }
     - { type: reset, component: expenseForm }
 ```
 
@@ -1385,13 +1385,13 @@ category.
 ## Running an app
 
 **Open in window** on the app's page opens it on its own, without the builder or the
-Tipeline sidebar — handy for operators who only use the app. Opening it again focuses the
+Tipeline sidebar, handy for operators who only use the app. Opening it again focuses the
 existing window. Switching workspace closes it (see
 [Separate windows](/desktop/overview#separate-windows)).
 
 A run belongs to Tipeline, not to the window that started it. Any window showing the same
-page — the app's own window, the main one, or the same window after you navigate away and
-back — shows a run that's in progress and won't start the same runnable again until it
+page (the app's own window, the main one, or the same window after you navigate away and
+back) shows a run that's in progress and won't start the same runnable again until it
 ends. What happens after the run (`onSuccess`, `onError`, `onPaused`) only happens in the
 window that started it; the others just show the result. On a server workspace this
 covers the runs you started from this computer.
@@ -1411,13 +1411,13 @@ but can't run them. For who can decide approvals on a server, see
 
 ## Validation
 
-Apps are validated when saved, installed or updated from a hub — unknown components or keys, broken references (a runnable using an undeclared workflow alias, an action running a missing runnable, a navigation to a missing page), layouts outside the grid and duplicate IDs are reported with their location, e.g.:
+Apps are validated when saved, installed or updated from a hub. Unknown components or keys, broken references (a runnable using an undeclared workflow alias, an action running a missing runnable, a navigation to a missing page), layouts outside the grid and duplicate IDs are reported with their location, e.g.:
 
 ```
 App definition validation failed:
-pages[0].runnables.approve.workflow: unknown workflow alias "aprove" — declare it under workflows
+pages[0].runnables.approve.workflow: unknown workflow alias "aprove". Declare it under workflows
 ```
 
-Apps from an older `schemaVersion` are migrated automatically when opened, installed or updated (version 3 switched to 10px rows — an older layout's `y` and `h` are multiplied by 7, so nothing moves; version 4 made color rules use the same conditions as a workflow's If, e.g. `{ compareAs: number, operator: gt, value: 1000 }`).
+Apps from an older `schemaVersion` are migrated automatically when opened, installed or updated (version 3 switched to 10px rows: an older layout's `y` and `h` are multiplied by 7, so nothing moves; version 4 made color rules use the same conditions as a workflow's If, e.g. `{ compareAs: number, operator: gt, value: 1000 }`).
 
 See `examples/apps/` for complete examples and a companion workflow.

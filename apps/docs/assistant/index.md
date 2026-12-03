@@ -20,8 +20,8 @@ The assistant never runs anything on its own. Every run starts with your click.
 
 The assistant works with the local workspace. It's turned off while you're connected to a remote Core.
 
-The same assistant runs in the terminal — see [From the terminal](/assistant/cli) — and any
-other AI tool can use your workflows through MCP — see [Connect AI tools (MCP)](/assistant/mcp).
+The same assistant runs in the terminal (see [From the terminal](/assistant/cli)), and any
+other AI tool can use your workflows through MCP (see [Connect AI tools (MCP)](/assistant/mcp)).
 
 ## Setting it up
 
@@ -149,7 +149,7 @@ A draft is a workflow the assistant wrote that you haven't checked yet. It has a
 | An app | No |
 | A sub-workflow step in another workflow | No |
 | An MCP client (`exec_task`) | No; drafts aren't listed in search either |
-| A Tipeline Server webhook | Yes — a webhook starts the run the way a direct Run does |
+| A Tipeline Server webhook | Yes, a webhook starts the run the way a direct Run does |
 
 When it does what you want, click **Mark as ready** in the banner. From then on it's a normal workflow.
 

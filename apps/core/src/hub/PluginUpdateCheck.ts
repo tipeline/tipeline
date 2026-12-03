@@ -182,7 +182,7 @@ export function describeProblems(problems: PluginStepProblem[]): string {
   return problems
     .map(
       (p) =>
-        `${p.workflow.name}, step ${p.position} (${p.action}): ${KIND_TEXT[p.kind]}${p.detail ? ` — ${p.detail}` : ''}`
+        `${p.workflow.name}, step ${p.position} (${p.action}): ${KIND_TEXT[p.kind]}${p.detail ? ` (${p.detail})` : ''}`
     )
     .join('\n');
 }

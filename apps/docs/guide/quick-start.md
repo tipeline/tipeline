@@ -14,7 +14,7 @@ Core for you.
 tipeline start
 ```
 
-The first start creates the `~/.tipeline` folder, the database and Core's keys. Core then starts its IPC socket, its WebSocket server (port 4000) and its MCP server (port 4002). It keeps running in the background — you can close the terminal and it will continue.
+The first start creates the `~/.tipeline` folder, the database and Core's keys. Core then starts its IPC socket, its WebSocket server (port 4000) and its MCP server (port 4002). It keeps running in the background. You can close the terminal and it will continue.
 
 ## 2. Write a Workflow File
 
@@ -105,7 +105,7 @@ tipeline workflow run my-first-workflow.yaml --var url=https://github.com
 | Syntax | When to use |
 |--------|-------------|
 | `{{ varName }}` | String interpolation (LiquidJS template) |
-| `{= varName =}` | Raw injection — keeps the original type (object, array, browser handle, …) |
+| `{= varName =}` | Raw injection, keeps the original type (object, array, browser handle, …) |
 | `{{ _global.name }}` | A global variable, set on the Variables page. The usual place for shared values and secrets |
 | `{{ _env.KEY }}` | An environment value: Core's environment, a `.env` file next to the workflow, or `~/.tipeline/.env`. For values that change from one computer or server to another |
 | `{{ _previous }}` | The previous step's result |
@@ -125,13 +125,13 @@ Each action supports an `onError` field:
   destination: response
 ```
 
-- `throw` — stops the run immediately and marks it failed (default)
-- `continue` — ignores the error and goes on to the next step; the step's result is empty
+- `throw`: stops the run immediately and marks it failed (default)
+- `continue`: ignores the error and goes on to the next step; the step's result is empty
 
 ## Next Steps
 
-- [Workflow Files](/workflows/files) — full workflow file schema and examples
-- [Actions Reference](/actions) — browse all 30+ action categories
-- [Tipeline Hub](https://hub.tipeline.com) — plugins and ready-made workflows to install ([how](/hub#the-tipeline-hub))
-- [CLI Reference](/cli/commands) — all available CLI commands
-- [Desktop App](/desktop/overview) — build workflows visually
+- [Workflow Files](/workflows/files): full workflow file schema and examples
+- [Actions Reference](/actions): browse all 30+ action categories
+- [Tipeline Hub](https://hub.tipeline.com): plugins and ready-made workflows to install ([how](/hub#the-tipeline-hub))
+- [CLI Reference](/cli/commands): all available CLI commands
+- [Desktop App](/desktop/overview): build workflows visually

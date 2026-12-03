@@ -4,7 +4,7 @@
 In the app and user docs, tasks are called **workflows** (and subtasks **sub-workflows**). The code, database, IPC messages and CLI keep the original `task` naming, which is what this page uses.
 :::
 
-The Core engine exposes a **WebSocket server** (default port `4000`) that uses the same IPC message protocol as the local socket. This enables remote clients — on other machines or in external integrations — to control a Tipeline instance over the network.
+The Core engine exposes a **WebSocket server** (default port `4000`) that uses the same IPC message protocol as the local socket. This enables remote clients (on other machines or in external integrations) to control a Tipeline instance over the network.
 
 ## Connection
 
@@ -156,8 +156,8 @@ Through the [Tipeline Server](/server)'s gateway (not Core's own port), these ru
 `pipelineCancel` isn't available to viewers. A run named by `pipelineIdentifier` follows the
 same rule as `exec`: a run of someone else's private workflow is reported as `Run not
 found`. A run named by `correlationId` (one that doesn't persist) can only be canceled from
-the connection that started it. The cancel is recorded under the signed-in user's email —
-a `canceledBy` sent by the client is ignored — and written to the audit log (`run.cancel`).
+the connection that started it. The cancel is recorded under the signed-in user's email
+(a `canceledBy` sent by the client is ignored) and written to the audit log (`run.cancel`).
 
 `appRunsActive` answers only with the runs the asking connection started.
 
@@ -181,5 +181,5 @@ tipeline workflow exec abc123def456ghi7890xy
 
 - Run the WebSocket server behind a TLS-terminating reverse proxy (nginx, Caddy) in production
 - Use a strong, randomly-generated API token
-- Restrict network access to the WebSocket port — only expose it to trusted IPs or VPN clients
+- Restrict network access to the WebSocket port. Only expose it to trusted IPs or VPN clients
 - Rotate the API token periodically via the Settings page

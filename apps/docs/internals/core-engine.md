@@ -21,12 +21,12 @@ The Core engine (`apps/core`) is the long-lived background process that runs eve
 
 | Entry | Purpose |
 |-------|---------|
-| `src/engine/Server.ts` | Starts IPC + WebSocket listeners — the main production entry |
-| `src/engine/Core.ts` | Static API class — all business logic is here |
+| `src/engine/Server.ts` | Starts IPC + WebSocket listeners, the main production entry |
+| `src/engine/Core.ts` | Static API class; all business logic is here |
 | `src/engine/IpcTaskListener.ts` | Routes incoming IPC/WebSocket messages to handlers |
 | `src/engine/handlers/` | One file per area (`taskHandlers`, `appHandlers`, `hubHandlers`, `agentHandlers`, …) |
-| `src/engine/McpServer.ts` | The MCP tool server the assistant and outside AI clients use — see [Connect AI tools (MCP)](/assistant/mcp) |
-| `src/engine/runner/` | Job runners: `BreeRunner` (default) and `BullMQRunner` — see [Job Runners](/internals/job-runners) |
+| `src/engine/McpServer.ts` | The MCP tool server the assistant and outside AI clients use. See [Connect AI tools (MCP)](/assistant/mcp) |
+| `src/engine/runner/` | Job runners: `BreeRunner` (default) and `BullMQRunner`. See [Job Runners](/internals/job-runners) |
 
 ## Process Lifecycle
 
@@ -137,7 +137,7 @@ static async prompt(params: PromptParams): Promise<string> {
 
 - `name`, `description`, `identifier`, `correlationId`
 - A `Pipeline` instance
-- `callStack` — tracks nested subtask calls for debugging
+- `callStack`: tracks nested subtask calls for debugging
 - Methods: `run()`, `resume(pipelineId)`, `loadVariables()`, `loadActions()`
 
 ### Task Factory (`src/task/TaskFactory.ts`)
@@ -192,7 +192,7 @@ Core.run(payload, correlationId)       // from in-memory source
 Core.exec(identifier, variables?, stepMode?, debugMode?)  // by identifier
 ```
 
-Both submit a job to the active job runner — Bree worker threads by default, or a BullMQ queue when `~/.tipeline/config.json` says so. See [Job Runners](/internals/job-runners).
+Both submit a job to the active job runner: Bree worker threads by default, or a BullMQ queue when `~/.tipeline/config.json` says so. See [Job Runners](/internals/job-runners).
 
 ### Pipeline Management
 

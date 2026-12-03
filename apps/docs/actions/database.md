@@ -15,7 +15,7 @@ Opens a database connection using the provided Knex configuration object.
 | `configuration` | object | ✓ | — | Database configuration object or reference string (host, port, credentials, database name, etc.). |
 
 ```yaml
-# Open a SQLite connection — store the result for reuse across query and close actions
+# Open a SQLite connection and store the result for reuse across query and close actions
 - group: database
   name: connect
   params:
@@ -34,7 +34,7 @@ Opens a database connection using the provided Knex configuration object.
 Executes a raw SQL statement against an open database connection.
 
 Use `?` placeholders in `sql` for any value coming from a variable, and pass the
-actual values through `bindings` — the driver binds them as parameters rather than
+actual values through `bindings`. The driver binds them as parameters rather than
 this action substituting them into the SQL text, which is what keeps a value like a
 webhook-supplied id from being interpreted as SQL syntax.
 
@@ -43,11 +43,11 @@ webhook-supplied id from being interpreted as SQL syntax.
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
 | `connection` | any | ✓ | — | The active database connection object. |
-| `sql` | string | ✓ | — | SQL statement to execute (SELECT, INSERT, UPDATE, DELETE, etc.). Use `?` placeholders for any value that comes from a variable, and pass that value through `bindings` instead of substituting it into this string directly — that keeps it safely parameterized instead of interpolated as raw SQL text. |
+| `sql` | string | ✓ | — | SQL statement to execute (SELECT, INSERT, UPDATE, DELETE, etc.). Use `?` placeholders for any value that comes from a variable, and pass that value through `bindings` instead of substituting it into this string directly. That keeps it safely parameterized instead of interpolated as raw SQL text. |
 | `bindings` | any[] |  | — | Values to bind to the `?` placeholders in `sql`, in order. Prefer this over embedding {{ }}/{= =} template values directly into `sql`. |
 
 ```yaml
-# Run a parameterized SELECT — the status value is bound, not interpolated
+# Run a parameterized SELECT. The status value is bound, not interpolated
 - group: database
   name: query
   params:
@@ -68,7 +68,7 @@ Closes an open database connection and releases all associated resources.
 | `connection` | any | ✓ | — | The active database connection to close. |
 
 ```yaml
-# Close the connection after all queries are done — always pair with a connect action
+# Close the connection after all queries are done. Always pair with a connect action
 - group: database
   name: close
   params:

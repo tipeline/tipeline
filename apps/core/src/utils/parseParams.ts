@@ -35,7 +35,7 @@ function assertFinishedPaths(value: string): void {
   const found = findUnfinishedPath(value);
   if (!found) return;
   throw new Error(
-    `[Error: Workflow] The path "${found.path}" in ${found.binding} isn't finished — add the field it should end in, or remove the last . or []`
+    `[Error: Workflow] The path "${found.path}" in ${found.binding} isn't finished. Add the field it should end in, or remove the last . or []`
   );
 }
 

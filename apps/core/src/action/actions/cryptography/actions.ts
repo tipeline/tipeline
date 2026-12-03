@@ -242,7 +242,7 @@ export class GroupCryptography {
   /**
    * Encrypts a plain-text string using AES-CBC and returns the ciphertext.
    *
-   * The `key` length must match the algorithm — 16 bytes for `aes-128-cbc`,
+   * The `key` length must match the algorithm: 16 bytes for `aes-128-cbc`,
    * 24 for `aes-192-cbc`, 32 for `aes-256-cbc`. The `iv` must always be 16 bytes.
    *
    * @param params - The input parameters.

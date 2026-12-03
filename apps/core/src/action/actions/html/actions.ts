@@ -368,7 +368,7 @@ export class GroupHTML {
    * @param params - The input parameters.
    * @param params.markdown - Markdown source text to convert.
    * @param params.sanitize - Strip potentially unsafe HTML (scripts, event handlers) from the
-   *   output. Enabled by default — disable only when the markdown source is fully trusted.
+   *   output. Enabled by default. Disable only when the markdown source is fully trusted.
    * @param params.inline - Render as an inline fragment instead of a full document, skipping
    *   the wrapping block tags (`<p>`, `<h1>`, etc.). Use for short snippets that will be
    *   inserted into existing HTML. Disabled by default.

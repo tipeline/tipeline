@@ -36,8 +36,8 @@ describe('RunVariablesPanel', () => {
     ]);
     const text = wrapper.text();
 
-    expect(text).toContain('Hidden — secret');
-    expect(text).toContain('Hidden — from the environment');
+    expect(text).toContain('Hidden (secret)');
+    expect(text).toContain('Hidden (from the environment)');
     expect(wrapper.findAll('button')).toHaveLength(0);
   });
 
@@ -66,7 +66,7 @@ describe('RunVariablesPanel', () => {
   it('says the values are not final while the run is live', () => {
     const wrapper = mountPanel([variable('total', 1)], true);
 
-    expect(wrapper.text()).toContain('they update when the run ends');
+    expect(wrapper.text()).toContain('They update when the run ends');
   });
 
   it('has an empty state', () => {

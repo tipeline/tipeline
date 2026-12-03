@@ -20,13 +20,13 @@ export class GroupApproval {
   // --------------------------------------------------
 
   /**
-   * Pauses the run until someone approves or rejects it — from the Approvals page, the
+   * Pauses the run until someone approves or rejects it, from the Approvals page, the
    * workflow's run history or an app's Approvals component. Once decided the run resumes
    * (completed steps are skipped). Approved: this step returns the decision. Rejected: the
-   * run ends as canceled — or, with `onReject: continue`, the step returns the decision
+   * run ends as canceled, or, with `onReject: continue`, the step returns the decision
    * for the workflow to handle (check `decision.approved`). With a `timeout`
-   * (e.g. `48h`) nobody deciding in time decides automatically — rejected unless
-   * `onTimeout: approve` — with `decidedBy: timeout`. On a server workspace, `approvers`
+   * (e.g. `48h`) nobody deciding in time decides automatically (rejected unless
+   * `onTimeout: approve`), with `decidedBy: timeout`. On a server workspace, `approvers`
    * (roles and/or emails) limits who may decide, and `allowSelfApproval: false` keeps the
    * person who started the run from deciding it. Inside a loop each iteration is its
    * own request. Needs run history, so it fails in runs that aren't saved. In a sub-workflow,
@@ -70,13 +70,13 @@ export class GroupApproval {
     const pipeline = task.getPipeline();
     if (!task.getShouldSave() || !pipeline.getId()) {
       throw new Error(
-        "approval.request needs run history to wait for a decision — it can't be used in a run that isn't saved (a file run, or an app runnable with persist: false)."
+        "approval.request needs run history to wait for a decision. It can't be used in a run that isn't saved (a file run, or an app runnable with persist: false)."
       );
     }
 
     if (task.isAwaitedByParent()) {
       throw new Error(
-        "approval.request can't wait inside a sub-workflow its parent waits for — put the approval in the parent workflow, or start this one with async: true."
+        "approval.request can't wait inside a sub-workflow its parent waits for. Put the approval in the parent workflow, or start this one with async: true."
       );
     }
 

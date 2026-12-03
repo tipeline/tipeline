@@ -66,7 +66,7 @@ export class GroupString {
    * @returns The camelCase version of the input string.
    * @example
    * ```yaml
-   * # Convert task name to camelCase — useful for generating variable identifiers
+   * # Convert task name to camelCase, useful for generating variable identifiers
    * - group: string
    *   name: camelCase
    *   params:
@@ -92,7 +92,7 @@ export class GroupString {
    * @returns The capitalized string.
    * @example
    * ```yaml
-   * # Capitalize action label — useful for display in UI headings
+   * # Capitalize action label, useful for display in UI headings
    * - group: string
    *   name: capitalize
    *   params:
@@ -112,7 +112,7 @@ export class GroupString {
    * @returns The kebab-case version of the input string.
    * @example
    * ```yaml
-   * # Convert task name to kebab-case — useful for URL slugs and CLI flags
+   * # Convert task name to kebab-case, useful for URL slugs and CLI flags
    * - group: string
    *   name: kebabCase
    *   params:
@@ -136,7 +136,7 @@ export class GroupString {
    * @returns The string with its first character in lowercase.
    * @example
    * ```yaml
-   * # Lowercase only the first character — useful when class names need camelCase normalization
+   * # Lowercase only the first character, useful when class names need camelCase normalization
    * - group: string
    *   name: lowerFirst
    *   params:
@@ -156,7 +156,7 @@ export class GroupString {
    * @returns The snake_case version of the input string.
    * @example
    * ```yaml
-   * # Convert task name to snake_case — useful for database column names or file identifiers
+   * # Convert task name to snake_case, useful for database column names or file identifiers
    * - group: string
    *   name: snakeCase
    *   params:
@@ -180,7 +180,7 @@ export class GroupString {
    * @returns The Start Case version of the input string.
    * @example
    * ```yaml
-   * # Convert to Start Case — useful for rendering task names in report titles
+   * # Convert to Start Case, useful for rendering task names in report titles
    * - group: string
    *   name: startCase
    *   params:
@@ -204,7 +204,7 @@ export class GroupString {
    * @returns The lowercase version of the input string.
    * @example
    * ```yaml
-   * # Lowercase the entire string — useful for normalizing status values before comparison
+   * # Lowercase the entire string, useful for normalizing status values before comparison
    * - group: string
    *   name: toLowerCase
    *   params:
@@ -223,7 +223,7 @@ export class GroupString {
    * @returns The uppercase version of the input string.
    * @example
    * ```yaml
-   * # Uppercase the entire string — useful for log-level labels and status badges
+   * # Uppercase the entire string, useful for log-level labels and status badges
    * - group: string
    *   name: toUpperCase
    *   params:
@@ -242,7 +242,7 @@ export class GroupString {
    * @returns The string with its first character in uppercase.
    * @example
    * ```yaml
-   * # Uppercase only the first character — useful for sentence-casing dynamic messages
+   * # Uppercase only the first character, useful for sentence-casing dynamic messages
    * - group: string
    *   name: upperFirst
    *   params:
@@ -507,7 +507,7 @@ export class GroupString {
    * @returns The extracted substring.
    * @example
    * ```yaml
-   * # Extract a substring by fixed indices — e.g., pull the group prefix from an action ID
+   * # Extract a substring by fixed indices, e.g., pull the group prefix from an action ID
    * - group: string
    *   name: substring
    *   params:
@@ -572,7 +572,7 @@ export class GroupString {
    * @returns The string with trailing whitespace removed.
    * @example
    * ```yaml
-   * # Remove trailing whitespace only — e.g., after log line formatting
+   * # Remove trailing whitespace only, e.g., after log line formatting
    * - group: string
    *   name: trimEnd
    *   params:
@@ -591,7 +591,7 @@ export class GroupString {
    * @returns The string with leading whitespace removed.
    * @example
    * ```yaml
-   * # Remove leading whitespace only — e.g., after YAML indentation read
+   * # Remove leading whitespace only, e.g., after YAML indentation read
    * - group: string
    *   name: trimStart
    *   params:
@@ -875,8 +875,8 @@ export class GroupString {
   }
 
   /**
-   * Renders a Liquid template kept as data — a variable, a database row, a file read
-   * earlier — with the values in `data`. Step params only fill in `{{ }}` typed into the
+   * Renders a Liquid template kept as data (a variable, a database row, a file read
+   * earlier) with the values in `data`. Step params only fill in `{{ }}` typed into the
    * step itself and leave the contents of variables alone, so a stored template needs
    * this step to be filled in. Loops (`{% for %}`), conditions (`{% if %}`) and filters
    * (`date`, `join`, `truncate`…) all work; `include`, `render` and `layout` don't.

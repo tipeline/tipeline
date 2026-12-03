@@ -1,7 +1,7 @@
 # Plugins
 
-A **plugin** adds a group of actions to Tipeline — for example `drupal.createContent` or
-`googledocs.createDoc` — without changing Tipeline itself. Plugin steps work like built-in
+A **plugin** adds a group of actions to Tipeline (for example `drupal.createContent` or
+`googledocs.createDoc`) without changing Tipeline itself. Plugin steps work like built-in
 ones: in the builder, in workflow files, in apps and with the assistant.
 
 ## Installing a plugin
@@ -45,13 +45,13 @@ group:
 ```js
 // ~/.tipeline/plugins/greeting/index.mjs
 export default {
-  group: 'greeting',                 // required — the action group, unique
+  group: 'greeting',                 // required: the action group, unique
   name: 'Greeting Plugin',
   description: 'Builds simple greeting and farewell messages.',
   author: 'Tipeline',
   version: '1.0.0',
 
-  actions: {                         // required — one async function per action
+  actions: {                         // required: one async function per action
     async sayHello(params) {
       const name = params?.name?.trim();
       if (!name) throw new Error('greeting.sayHello: "name" param is required');
@@ -111,7 +111,7 @@ rules: {
 | Field | Meaning |
 |-------|---------|
 | `name` | Parameter name |
-| `type` | `string`, `number`, `boolean`, `date`, `html`, or `variable` — a live value from an earlier step (a browser, a connection), picked from the step's variables and passed as `{= name =}` |
+| `type` | `string`, `number`, `boolean`, `date`, `html`, or `variable`: a live value from an earlier step (a browser, a connection), picked from the step's variables and passed as `{= name =}` |
 | `component` | `textarea` for long text, `datetime` for a date and time |
 | `label`, `description` | Shown in the builder |
 | `default`, `required` | Default value, and whether it must be set |

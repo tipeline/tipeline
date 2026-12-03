@@ -136,7 +136,7 @@ Raises a base number to an exponent.
 | `exponent` | number | ✓ | — | The exponent to raise the base to. |
 
 ```yaml
-# Calculate exponential backoff — 2 to the power of the retry count
+# Calculate exponential backoff: 2 to the power of the retry count
 - group: math
   name: pow
   params:
@@ -155,7 +155,7 @@ Rounds a number up to the nearest integer.
 | `number` | number | ✓ | — | The number to round up. |
 
 ```yaml
-# Round up page count so all records fit — e.g., 7.33 pages → 8 pages
+# Round up page count so all records fit, e.g., 7.33 pages → 8 pages
 - group: math
   name: ceil
   params:
@@ -211,7 +211,7 @@ Truncates a number toward zero, removing the fractional part.
 | `number` | number | ✓ | — | The number to truncate. |
 
 ```yaml
-# Truncate a negative offset toward zero — e.g., -7.9 → -7
+# Truncate a negative offset toward zero, e.g., -7.9 → -7
 - group: math
   name: trunc
   params:
@@ -252,7 +252,7 @@ Formats a number using locale-aware grouping and decimal separators.
 | `maximumFractionDigits` | number |  | — | Maximum number of decimal digits to display. |
 
 ```yaml
-# Format total revenue for display in a report — e.g., 15000 → "15,000.00"
+# Format total revenue for display in a report, e.g., 15000 → "15,000.00"
 - group: math
   name: formatNumber
   params:
@@ -347,7 +347,7 @@ Returns the median value of an array of numbers.
 | `array` | number[] | ✓ | — | Array of numbers to find the median of. |
 
 ```yaml
-# Find the median score from a set of test results — more robust than mean when outliers exist
+# Find the median score from a set of test results, more robust than mean when outliers exist
 - group: math
   name: median
   params:

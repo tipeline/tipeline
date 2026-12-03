@@ -34,7 +34,7 @@ tipeline assistant prompt "give me the sales report for April"
 
 ## In scripts and CI
 
-Without a terminal to ask in, it stops — and runs nothing — when a required value is
+Without a terminal to ask in, it stops, and runs nothing, when a required value is
 missing, when it would have to ask which workflow you mean, or when it would have to install
 or draft something without `--yes`.
 
@@ -46,7 +46,7 @@ or draft something without `--yes`.
 
 ## Configuration
 
-By default the CLI uses what's set in the Desktop app under **Settings → Assistant** — it's
+By default the CLI uses what's set in the Desktop app under **Settings → Assistant**. It's
 the same Core and the same settings. Environment variables override them:
 
 | Variable | Overrides |

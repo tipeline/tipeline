@@ -22,7 +22,7 @@ a draft's test run doesn't save one.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `title` | string | ✓ | — | What happened, in a few words — the alert’s headline. |
+| `title` | string | ✓ | — | What happened, in a few words: the alert’s headline. |
 | `message` | string |  | — | More detail (optional). |
 | `level` | `info` \| `warning` \| `critical` |  | — | info: listed only. warning (default): listed, counted and a toast. critical: also a system notification. |
 | `key` | string |  | — | Which alert this is, e.g. `spike-{{ site }}`. Raising the same key again updates the open alert (×2, ×3…); alert.resolve closes it. Empty: the title is the key. |
@@ -58,7 +58,7 @@ a draft's test run doesn't save one.
 
 ### `resolve`
 
-Closes this workflow's alert with this `key` because the problem went away — open
+Closes this workflow's alert with this `key` because the problem went away. Open
 or acknowledged, it leaves Needs you. Does nothing when there is none, so it can
 run every time things are normal (typically in the other branch of the If that
 raises it). A later raise with the same key opens a new alert. Without a `key` on

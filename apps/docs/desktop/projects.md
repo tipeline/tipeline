@@ -1,6 +1,6 @@
 # Projects
 
-A **project** groups workflows and apps that belong together — everything for billing, a
+A **project** groups workflows and apps that belong together: everything for billing, a
 client, or a team. Open **Projects** in the sidebar to create one, then add workflows and
 apps to it from the project's page.
 
@@ -66,7 +66,7 @@ A restored workflow or app comes back in the projects it was in that still exist
 - the workflows they use that aren't in the project,
 - the global variables they reference.
 
-Secret values are left out unless you tick **Include secret values** — they're then written
+Secret values are left out unless you tick **Include secret values**. They're then written
 in plain text, so keep that file safe. Schedules and run history aren't included.
 
 To bring a project into another Tipeline, click **Import** on the **Projects** page and pick
