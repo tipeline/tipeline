@@ -55,8 +55,11 @@ const extensions = computed(() => {
 // identically here as they will when the task actually runs.
 const liquid = new Liquid({ strictVariables: false });
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function setPath(target: Record<string, any>, path: string, value: unknown) {
   const parts = path.split('.');
+  if (parts.some((part) => UNSAFE_KEYS.has(part))) return;
   let cursor = target;
   for (let i = 0; i < parts.length - 1; i++) {
     const key = parts[i];

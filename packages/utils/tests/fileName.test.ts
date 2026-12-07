@@ -86,3 +86,9 @@ describe('readableFileNames', () => {
     expect(names.get('two222')).toBe('app-two222');
   });
 });
+
+describe('fileSlug on long input', () => {
+  it('trims long runs of symbols at either end', () => {
+    expect(fileSlug(`${'-'.repeat(50000)}Report${'!'.repeat(50000)}`, 'workflow')).toBe('report');
+  });
+});

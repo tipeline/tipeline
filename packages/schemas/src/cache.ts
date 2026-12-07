@@ -109,7 +109,7 @@ export const MAX_CACHE_TTL_SECONDS = 30 * 86400;
 export function parseTtl(ttl: unknown): number | null {
   if (typeof ttl === 'number') return Number.isInteger(ttl) && ttl > 0 ? ttl : null;
   if (typeof ttl !== 'string') return null;
-  const match = /^\s*(\d+)\s*([smhd]?)\s*$/.exec(ttl);
+  const match = /^(\d+)\s*([smhd]?)$/.exec(ttl.trim());
   if (!match) return null;
   const seconds = Number(match[1]) * TTL_UNITS[match[2] || 's'];
   return seconds > 0 ? seconds : null;

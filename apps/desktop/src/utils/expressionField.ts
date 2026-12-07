@@ -84,9 +84,8 @@ export function insertBinding(
   if (!q) return { text, caret };
   const closer = q.opener === '{{' ? '}}' : '=}';
   const after = text.slice(caret);
-  const hasCloser = new RegExp(
-    `^[\\w.[\\]]*\\s*${closer.replace(/[{}=]/g, '\\$&')}`
-  ).test(after);
+  // The path being typed, any spaces, then the closer.
+  const hasCloser = after.startsWith(closer, /^[\w.[\]]*\s*/.exec(after)![0].length);
   const rest = hasCloser
     ? after.replace(/^[\w.[\]]*/, '')
     : ` ${closer}${after}`;

@@ -186,7 +186,7 @@ function getSectionAt(sections: Section[], methodPos: number): string {
 // Field descriptions are plain text from the schemas: keep `<p>`-like text and pipes from
 // being read as HTML (Vue would try to compile it) or as table columns.
 function escapeTableText(text: string): string {
-  return text.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\|/g, '\\|');
+  return text.replace(/\\/g, '\\\\').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\|/g, '\\|');
 }
 
 function buildParamTable(rows: ParamRow[]): string {

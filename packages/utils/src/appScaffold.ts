@@ -68,8 +68,8 @@ const slug = (text: string) =>
   text
     .normalize('NFKD')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'page';
+    .replace(/[^a-z0-9]+/g, '-') // runs become one dash, so the ends hold at most one
+    .replace(/^-|-$/g, '') || 'page';
 
 const label = (name: string) => {
   const spaced = name

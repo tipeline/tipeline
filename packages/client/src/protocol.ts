@@ -42,20 +42,25 @@ export function answerEventFor(command: string): string {
   return `on${command.charAt(0).toUpperCase()}${command.slice(1)}`;
 }
 
+// "a/b///" → "a/b". A loop, not /\/+$/, which is slow on long runs of slashes.
+function trimTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '/') end--;
+  return text.slice(0, end);
+}
+
 /** `wss://host` → `https://host`, `ws://host` → `http://host`; anything else is kept. */
 export function httpBaseFor(serverUrl: string): string {
-  return serverUrl
-    .trim()
-    .replace(/^wss?:\/\//, (m) => (m === 'wss://' ? 'https://' : 'http://'))
-    .replace(/\/+$/, '');
+  return trimTrailingSlashes(
+    serverUrl.trim().replace(/^wss?:\/\//, (m) => (m === 'wss://' ? 'https://' : 'http://'))
+  );
 }
 
 /** `https://host` → `wss://host`, `http://host` → `ws://host`; anything else is kept. */
 export function wsUrlFor(serverUrl: string): string {
-  return serverUrl
-    .trim()
-    .replace(/^https?:\/\//, (m) => (m === 'https://' ? 'wss://' : 'ws://'))
-    .replace(/\/+$/, '');
+  return trimTrailingSlashes(
+    serverUrl.trim().replace(/^https?:\/\//, (m) => (m === 'https://' ? 'wss://' : 'ws://'))
+  );
 }
 
 export function newCorrelationId(): string {

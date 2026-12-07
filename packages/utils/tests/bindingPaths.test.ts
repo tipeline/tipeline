@@ -42,3 +42,18 @@ describe('findUnfinishedPath', () => {
     expect(path('node. {{ node }}')).toBeNull();
   });
 });
+
+describe('findUnfinishedPath on long input', () => {
+  it('stays fast on openers with no closer', () => {
+    const start = performance.now();
+    expect(path('{{'.repeat(50000))).toBeNull();
+    expect(path('{{%'.repeat(50000))).toBeNull();
+    expect(path('{='.repeat(50000))).toBeNull();
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('still finds a binding after many unclosed openers', () => {
+    const text = `${'{%'.repeat(1000)} {{ a.b. }}`;
+    expect(findUnfinishedPath(text)).toMatchObject({ path: 'a.b.', from: text.indexOf('a.b.') });
+  });
+});

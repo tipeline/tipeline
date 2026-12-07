@@ -65,6 +65,7 @@ describe('address helpers', () => {
     expect(wsUrlFor('https://a.dev')).toBe('wss://a.dev');
     expect(wsUrlFor('http://a.dev:4011')).toBe('ws://a.dev:4011');
     expect(wsUrlFor(' wss://a.dev/ ')).toBe('wss://a.dev');
+    expect(httpBaseFor(`ws://a.dev${'/'.repeat(50000)}`)).toBe('http://a.dev');
   });
 
   it('names answer events', () => {

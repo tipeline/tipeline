@@ -16,7 +16,7 @@ describe('renderMarkdown', () => {
 
   it('shows raw HTML as text — values from bindings can never inject markup', () => {
     const html = renderMarkdown('Hi <img src=x onerror="alert(1)"> <b>there</b>\n\n<script>alert(1)</script>');
-    expect(html).not.toMatch(/<img|<b>|<script/);
+    expect(html).not.toMatch(/<img|<b>|<script/i);
     expect(html).toContain('&lt;b&gt;there&lt;/b&gt;');
   });
 
