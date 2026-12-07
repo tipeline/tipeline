@@ -11,10 +11,10 @@ export function fileSlug(name: string | null | undefined, fallback: string): str
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[^a-z0-9]+/g, '-') // runs become one dash, so the ends hold at most one
+    .replace(/^-|-$/g, '')
     .slice(0, MAX_SLUG_LENGTH)
-    .replace(/-+$/, '');
+    .replace(/-$/, '');
   return slug || fallback;
 }
 

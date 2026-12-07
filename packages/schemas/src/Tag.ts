@@ -6,14 +6,24 @@ import { z } from 'zod';
  * nothing left means no tag (empty string).
  */
 export function normalizeTagLabel(raw: string): string {
-  return raw
-    .normalize('NFC') // "é" typed as e + accent mark is one letter
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/[^\p{L}\p{N} -]+/gu, '')
-    .replace(/ {2,}/g, ' ')
-    .replace(/-{2,}/g, '-')
-    .replace(/^[ -]+|[ -]+$/g, '');
+  return trimSpacesAndDashes(
+    raw
+      .normalize('NFC') // "é" typed as e + accent mark is one letter
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .replace(/[^\p{L}\p{N} -]+/gu, '')
+      .replace(/ {2,}/g, ' ')
+      .replace(/-{2,}/g, '-')
+  );
+}
+
+// Spaces and dashes off both ends. A loop, not /^[ -]+|[ -]+$/, which is slow on long runs.
+function trimSpacesAndDashes(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && (text[start] === ' ' || text[start] === '-')) start++;
+  while (end > start && (text[end - 1] === ' ' || text[end - 1] === '-')) end--;
+  return text.slice(start, end);
 }
 
 /**

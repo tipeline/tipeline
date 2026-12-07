@@ -138,8 +138,15 @@ export function draftSystemPrompt(guide: string): string {
 
 /** Models sometimes wrap YAML in a Markdown code fence; the checker needs the bare text. */
 export function stripFence(yaml: string): string {
-  const match = /^\s*```(?:ya?ml)?\s*\n([\s\S]*?)\n?```\s*$/i.exec(yaml);
-  return (match ? match[1] : yaml).trim() + '\n';
+  const text = yaml.trim();
+  const firstLineEnd = text.indexOf('\n');
+  const fenced =
+    text.startsWith('```') &&
+    text.endsWith('```') &&
+    firstLineEnd !== -1 &&
+    firstLineEnd <= text.length - 3 &&
+    /^(?:ya?ml)?$/i.test(text.slice(3, firstLineEnd).trim());
+  return (fenced ? text.slice(firstLineEnd + 1, -3) : text).trim() + '\n';
 }
 
 /**

@@ -22,7 +22,7 @@ const source = expressionCompletionSource(() => suggestions);
 /** `|` marks the caret. */
 function setup(doc: string) {
   const pos = doc.indexOf('|');
-  const text = doc.replace('|', '');
+  const text = doc.slice(0, pos) + doc.slice(pos + 1);
   const view = new EditorView({
     state: EditorState.create({ doc: text, selection: { anchor: pos } }),
     parent: document.body,

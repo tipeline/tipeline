@@ -196,6 +196,13 @@ describe('stripFence', () => {
     expect(stripFence('```yaml\nname: x\n```')).toBe('name: x\n');
     expect(stripFence('```\nname: x\n```\n')).toBe('name: x\n');
     expect(stripFence('name: x')).toBe('name: x\n');
+    expect(stripFence('  ```YML\r\nname: x\r\n```  ')).toBe('name: x\n');
+  });
+
+  it('keeps other fences and unclosed ones as they are', () => {
+    expect(stripFence('```json\n{}\n```')).toBe('```json\n{}\n```\n');
+    expect(stripFence('```yaml\nname: x')).toBe('```yaml\nname: x\n');
+    expect(stripFence(`\`\`\`\n${'\n '.repeat(50000)}`).length).toBeGreaterThan(0);
   });
 });
 

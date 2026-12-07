@@ -18,6 +18,12 @@ describe('parseTtl', () => {
     expect(parseTtl('2d')).toBe(172800);
   });
 
+  it('allows spaces around the number and unit', () => {
+    expect(parseTtl(' 15 m ')).toBe(900);
+    expect(parseTtl('\t2d\n')).toBe(172800);
+    expect(parseTtl(`9${' '.repeat(50000)}x`)).toBeNull();
+  });
+
   it('rejects zero, negatives, fractions and other words', () => {
     for (const bad of [0, -5, 1.5, '0m', '1w', 'soon', '', null, undefined, {}]) {
       expect(parseTtl(bad)).toBeNull();
