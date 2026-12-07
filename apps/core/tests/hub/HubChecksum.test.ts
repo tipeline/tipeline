@@ -307,6 +307,15 @@ describe('hub checksums: remote hub', () => {
     expect(fs.readdirSync(tmpRoot)).toEqual([]);
   });
 
+  it('refuses an unsigned item from the official hub before downloading anything', async () => {
+    const officialHub: any = { id: 'tipeline-hub', name: 'Tipeline Hub', type: 'remote', target: 'https://hub.tipeline.com' };
+    await expect(new RemoteHubProvider().fetchFile(officialHub, remoteItem(sha256(pluginZip)))).rejects.toThrow(
+      `Plugin "greeting" from hub "Tipeline Hub" isn't signed`
+    );
+    expect(axios.get).not.toHaveBeenCalled();
+    expect(fs.readdirSync(tmpRoot)).toEqual([]);
+  });
+
   it('refuses an unsupported checksum before downloading anything', async () => {
     await expect(new RemoteHubProvider().fetchFile(remoteHub, remoteItem('sha1:abc'))).rejects.toThrow(
       'Only "sha256:<hex>" is supported'

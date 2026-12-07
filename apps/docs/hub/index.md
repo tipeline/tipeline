@@ -127,8 +127,8 @@ Reading the file installs nothing. The drawer has its own **Install** button.
   lets that plugin's code run; once nothing is missing, the install carries on.
 - **Apps** install the workflows they use from the same hub too (or reuse them if they're
   already installed).
-- **Plugins** are downloaded into `~/.tipeline/plugins/hubs/<hub id>/`, and Tipeline runs `npm install` in
-  their folder when they list packages (see [Packages](/hub/plugins#packages)). That runs code
+- **Plugins** are downloaded into `~/.tipeline/plugins/hubs/<hub id>/`, and Tipeline installs their npm
+  packages (`npm ci`, from their lockfile) when they list any (see [Packages](/hub/plugins#packages)). That runs code
   from the hub, so Tipeline asks first: only continue if you trust the hub. A new plugin starts **turned off**. Turn it on in **Plugins**.
   A plugin whose `group` (the first part of its action names) another installed plugin
   already has isn't installed; the message names the plugin that has it. Plugins installed

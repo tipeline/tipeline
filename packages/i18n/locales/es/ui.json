@@ -1757,7 +1757,7 @@
     },
     "pluginInstallConfirm": {
       "title": "Instalar plugin desde el hub",
-      "description": "Esto descarga \"{name}\" y ejecuta npm install en su carpeta, ejecutando código proveniente del hub. Continúa solo si confías en este hub.",
+      "description": "Esto descarga \"{name}\" e instala sus paquetes npm, así que código del hub llega a esta computadora. Continúa solo si confías en este hub.",
       "confirm": "Descargar e instalar"
     },
     "manage": {

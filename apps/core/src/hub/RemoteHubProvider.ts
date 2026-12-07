@@ -4,7 +4,7 @@ import path from 'path';
 import axios from 'axios';
 import type { Hub } from '@database/models/Hub';
 import type { HubCatalogItem, HubProvider } from '@/hub/HubProvider';
-import { expectedSha256, verifyHubFile } from '@/hub/HubChecksum';
+import { assertTrustedItem, verifyHubFile } from '@/hub/HubChecksum';
 
 const IMAGE_MIME_BY_EXT: Record<string, string> = {
   '.png': 'image/png',
@@ -57,8 +57,8 @@ export class RemoteHubProvider implements HubProvider {
 
   async fetchFile(hub: Hub, item: HubCatalogItem): Promise<string> {
     const fileUrl = this.resolveUrl(hub, item.file);
-    // A missing or unsupported checksum is refused before anything is downloaded.
-    expectedSha256(hub, item);
+    // A missing checksum or signature is refused before anything is downloaded.
+    assertTrustedItem(hub, item);
     const downloadPath = await this.download(hub, fileUrl, item.file);
     try {
       await verifyHubFile(hub, item, downloadPath);

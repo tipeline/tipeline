@@ -84,9 +84,9 @@ See [Shipping workflows with an app](/apps#shipping-workflows-with-an-app).
 ### Plugins
 
 `file` points to a **zip** of the plugin folder: `index.mjs` (or `index.js`) at its root,
-and a `package.json` if it has dependencies. Tipeline extracts it to
+and a `package.json` plus `package-lock.json` if it has dependencies. Tipeline extracts it to
 `~/.tipeline/plugins/hubs/<hub id>/<identifier>` and, when it lists dependencies, runs
-`npm install` there. Each hub gets its own folder, so two hubs can use the same identifier.
+`npm ci --ignore-scripts` there; without a lockfile the install is refused. Each hub gets its own folder, so two hubs can use the same identifier.
 See [Writing a plugin](/hub/plugins#writing-a-plugin) and [Packages](/hub/plugins#packages).
 
 The plugin's `group` is the first part of its action names (`greeting.say`), so only one
@@ -112,7 +112,7 @@ sha256sum plugins/hub-greeting.zip       # Linux
 ```
 
 Tipeline checks the file after it is fetched and before anything is installed: before a
-workflow or app is read, and before a plugin zip is extracted or `npm install` runs. This
+workflow or app is read, and before a plugin zip is extracted or its packages are installed. This
 applies to updates as well as first installs, from remote and local folder hubs alike.
 
 - **Matches**: the install goes ahead.
@@ -123,6 +123,27 @@ applies to updates as well as first installs, from remote and local folder hubs 
 - **Missing or empty**: refused with an error, and nothing is downloaded or installed. The
   item still shows in the Hub browser, but it can't be installed, updated or opened in the
   detail drawer until the hub adds a checksum.
+
+### Signatures
+
+A checksum proves the file matches the catalog, but both come from the hub: whoever can
+change the hub can change both. So everything on **Tipeline Hub** is also signed with
+Tipeline's release key, which never lives on the hub's hosting, and Tipeline ships with the
+matching public key. A taken-over hub still can't hand out code Tipeline accepts.
+
+```json
+"signature": "ed25519:65b60673d6ed884b:qQpwk4osdE7s…"
+```
+
+The signature covers the item's `type`, `identifier`, `version` and `checksum`, so a signed
+file can't be served under another name or version either. Tipeline checks it before
+downloading anything:
+
+- **Tipeline Hub** (or any hub at `https://hub.tipeline.com`): every item must be signed by a
+  key this version of Tipeline trusts. An unsigned item, an unknown key or a signature that
+  doesn't match is refused, and nothing is downloaded or installed.
+- **Your own hubs** don't need signatures. An item signed with Tipeline's key is still
+  checked, and refused if the signature doesn't match.
 
 ## Versioning
 

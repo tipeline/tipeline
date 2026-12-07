@@ -6,6 +6,9 @@ import { Hub } from '@database/models/Hub';
 import { TaskHubLink } from '@database/models/TaskHubLink';
 import { AppHubLink } from '@database/models/AppHubLink';
 import { PluginHubLink } from '@database/models/PluginHubLink';
+import { OFFICIAL_HUB } from '@/hub/officialHub';
+
+export { OFFICIAL_HUB };
 
 /** A local folder may be typed as "~/…"; it is saved as the full path so every reader sees the same folder. */
 function normalizeHubTarget(type: string, target: string): string {
@@ -39,18 +42,6 @@ function assertTokenFits(type: string, token: string | null | undefined) {
     throw new Error('A local_folder hub is read from disk, so it takes no token. Tokens are for remote hubs.');
   }
 }
-
-/**
- * The official hub. Every Core has it from the first start, under this fixed id, so items
- * installed from it keep the same hub link on every machine. Like the Local workspace it
- * can't be edited or removed — its address ships with Tipeline — but it can be switched off.
- */
-export const OFFICIAL_HUB = {
-  id: 'tipeline-hub',
-  name: 'Tipeline Hub',
-  type: 'remote' as const,
-  target: 'https://hub.tipeline.com',
-};
 
 export function isBuiltInHub(id: string): boolean {
   return id === OFFICIAL_HUB.id;

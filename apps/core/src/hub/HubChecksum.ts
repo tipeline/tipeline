@@ -2,6 +2,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import type { Hub } from '@database/models/Hub';
 import type { HubCatalogItem } from '@/hub/HubProvider';
+import { verifyHubSignature } from '@/hub/HubSignature';
 
 const CHECKSUM_FORMAT = /^sha256:([0-9a-f]{64})$/i;
 
@@ -38,9 +39,23 @@ export async function sha256File(filePath: string): Promise<string> {
   return hash.digest('hex');
 }
 
-/** Throws when the item has no usable checksum, or the file's bytes don't match it. */
-export async function verifyHubFile(hub: Hub, item: HubCatalogItem, filePath: string): Promise<void> {
+/**
+ * Everything Tipeline checks before it uses an item's file, without fetching it: a usable
+ * checksum, and the signature over it (required on the official hub, see HubSignature).
+ */
+export function assertTrustedItem(hub: Hub, item: HubCatalogItem): string {
   const expected = expectedSha256(hub, item);
+  verifyHubSignature(hub, item);
+  return expected;
+}
+
+/**
+ * Throws when the item has no usable checksum, isn't signed where it must be, or the
+ * file's bytes don't match the checksum. Every install, update and preview reads an
+ * item's file through this.
+ */
+export async function verifyHubFile(hub: Hub, item: HubCatalogItem, filePath: string): Promise<void> {
+  const expected = assertTrustedItem(hub, item);
   const actual = await sha256File(filePath);
   if (actual !== expected) {
     throw new Error(

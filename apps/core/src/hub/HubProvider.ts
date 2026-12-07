@@ -18,6 +18,11 @@ export interface HubCatalogItem {
    */
   checksum?: string;
   /**
+   * `ed25519:<key id>:<base64>`: the publisher's signature over the type, identifier,
+   * version and checksum (see HubSignature). Required on the official hub.
+   */
+  signature?: string;
+  /**
    * Thumbnail shown in the Hub browser. For a remote hub this is a plain URL
    * the renderer can load directly; for a local-folder hub it's already
    * inlined as a base64 data URL by `fetchCatalog` (see LocalFolderHubProvider),

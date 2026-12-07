@@ -152,15 +152,18 @@ new code: Node keeps the first version of a module it imported.
 
 Most plugins need nothing beyond Node's built-in modules (`fetch`, `crypto`, `fs`, …), and
 then they need no `package.json` dependencies at all. When yours uses npm packages, list them
-under `dependencies` in its `package.json`. Installing it from a hub runs `npm install` in its
-folder; a plugin with no dependencies skips that step.
+under `dependencies` in its `package.json`, run `npm install` in the plugin folder, and publish
+the **`package-lock.json`** with the plugin. Installing it from a hub runs `npm ci` in its
+folder, which installs exactly the versions the lockfile pins and checks each package against
+the lockfile's integrity hash. A plugin that lists packages without a lockfile is refused, so
+nobody gets packages you never tested. A plugin with no dependencies skips this step.
 
-The Desktop app brings its own npm, so this works on computers without Node.js. That npm
-installs packages written in JavaScript. It doesn't run install scripts, so packages that
-compile code when installed (such as `better-sqlite3` or `canvas`) or download extra files in
-a `postinstall` step won't work in a plugin installed from the Desktop app. A Core started with
-`tipeline start` uses the npm from your own Node.js installation instead, with install scripts
-on.
+Install scripts never run: a package's `postinstall` would otherwise run code on the user's
+computer before they turn the plugin on. So packages that compile code when installed (such as
+`better-sqlite3` or `canvas`) or download extra files in a `postinstall` step don't work in a
+plugin installed from a hub. The Desktop app brings its own npm, so installs work on computers
+without Node.js; a Core started with `tipeline start` uses the npm from your own Node.js
+installation, with the same rules.
 
 ### Publishing
 

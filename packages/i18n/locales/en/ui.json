@@ -1757,7 +1757,7 @@
     },
     "pluginInstallConfirm": {
       "title": "Install plugin from hub",
-      "description": "This downloads \"{name}\" and runs npm install in its folder, executing code from the hub. Only continue if you trust this hub.",
+      "description": "This downloads \"{name}\" and installs its npm packages, so code from the hub ends up on this computer. Only continue if you trust this hub.",
       "confirm": "Download & Install"
     },
     "manage": {
