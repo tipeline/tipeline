@@ -68,7 +68,7 @@ const ADMIN_ONLY_COMMANDS = new Set([
   'settingsGetApiToken',
   'connectionList', 'connectionGetActive', 'connectionSetActive',
   'connectionAdd', 'connectionRemove', 'connectionUpdate',
-  'hubAdd', 'hubRemove', 'hubUpdate', 'hubSetEnabled',
+  'hubAdd', 'hubRemove', 'hubUpdate', 'hubSetEnabled', 'hubSetAutoUpdate',
   'pluginRemove', 'pluginSetEnabled',
   'scheduleSet', 'scheduleRemove', 'scheduleToggle',
   'projectDelete', 'projectDeletePreview',
@@ -197,7 +197,7 @@ const ALLOWED_COMMANDS = new Set([
   'connectionList', 'connectionAdd', 'connectionRemove', 'connectionUpdate',
   'connectionSetActive', 'connectionGetActive',
   // Hubs
-  'hubList', 'hubAdd', 'hubRemove', 'hubUpdate', 'hubSetEnabled',
+  'hubList', 'hubAdd', 'hubRemove', 'hubUpdate', 'hubSetEnabled', 'hubSetAutoUpdate',
   'hubCatalog', 'hubInstallTask', 'hubInstallApp', 'hubInstallPlugin',
   'hubUpdateTask', 'hubUpdateApp', 'hubUpdatePlugin',
   'hubPreviewUpdate', 'hubUpdateEvents', 'hubUpdateEventsRead',

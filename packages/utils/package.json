@@ -23,6 +23,10 @@
     "./accountName": {
       "types": "./dist/accountName.d.ts",
       "default": "./dist/accountName.js"
+    },
+    "./hubSigning": {
+      "types": "./dist/hubSigning.d.ts",
+      "default": "./dist/hubSigning.js"
     }
   },
   "typesVersions": {
@@ -35,6 +39,9 @@
       ],
       "accountName": [
         "dist/accountName.d.ts"
+      ],
+      "hubSigning": [
+        "dist/hubSigning.d.ts"
       ]
     }
   },

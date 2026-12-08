@@ -1304,13 +1304,21 @@ export default class CommandService {
             Printer.printMessage('No hubs configured.');
           } else {
             Printer.printTable(
-              ['ID', 'Name', 'Type', 'Address', 'Status'],
+              ['ID', 'Name', 'Namespace', 'Type', 'Address', 'Status'],
               hubs.map((h) => [
                 h.id,
                 h.name,
+                h.namespace ?? '',
                 h.type,
                 h.target,
-                `${h.enabled ? 'enabled' : 'disabled'}${h.hasToken ? ', token' : ''}`,
+                [
+                  h.enabled ? 'enabled' : 'disabled',
+                  h.hasToken ? 'token' : '',
+                  h.signed ? 'signed' : '',
+                  h.auto_update === false ? 'updates held' : '',
+                ]
+                  .filter(Boolean)
+                  .join(', '),
               ])
             );
           }
@@ -1322,13 +1330,29 @@ export default class CommandService {
     });
   }
 
-  static async hubAdd(name: string, type: 'remote' | 'local_folder', target: string, token?: string) {
+  static async hubAdd(
+    name: string,
+    type: 'remote' | 'local_folder',
+    target: string,
+    token?: string,
+    options: { signingKeys?: string[]; autoUpdate?: boolean; namespace?: string } = {}
+  ) {
     const correlationId = generateIdentifier();
-    const payload = await IpcMessageService.generatePayload(correlationId, { name, type, target, token });
+    const payload = await IpcMessageService.generatePayload(correlationId, {
+      name,
+      type,
+      target,
+      token,
+      signingKeys: options.signingKeys,
+      autoUpdate: options.autoUpdate,
+      namespace: options.namespace,
+    });
     CommandService.connectAndHandle('hubAdd', payload, {
       onHubAdd: (response: IpcResponse) => {
         if (response?.success) {
-          Printer.printMessage(`Hub "${response.data.name}" added (${response.data.id})`);
+          Printer.printMessage(
+            `Hub "${response.data.name}" added (${response.data.id}). Its plugins are named ${response.data.namespace}/…`
+          );
         } else {
           Printer.printError(response.error ?? 'Unknown error');
         }
@@ -1344,6 +1368,53 @@ export default class CommandService {
       onHubUpdate: (response: IpcResponse) => {
         if (response?.success) {
           Printer.printMessage(token ? `Token saved for hub "${response.data.name}".` : `Token removed from hub "${response.data.name}".`);
+        } else {
+          Printer.printError(response.error ?? 'Unknown error');
+        }
+        process.exit(response?.success ? 0 : 1);
+      },
+    });
+  }
+
+  static async hubSetSigningKeys(id: string, publicKeys: string[]) {
+    const correlationId = generateIdentifier();
+    const payload = await IpcMessageService.generatePayload(correlationId, {
+      id,
+      signingKeys: publicKeys.length ? publicKeys : null,
+    });
+    CommandService.connectAndHandle('hubUpdate', payload, {
+      onHubUpdate: (response: IpcResponse) => {
+        if (response?.success) {
+          const keys: { id: string }[] = response.data.signingKeys ?? [];
+          Printer.printMessage(
+            keys.length
+              ? `Hub "${response.data.name}" now installs only items signed with key ${keys.map((k) => k.id).join(', ')}.`
+              : `Hub "${response.data.name}" no longer requires signatures.`
+          );
+        } else {
+          Printer.printError(response.error ?? 'Unknown error');
+        }
+        process.exit(response?.success ? 0 : 1);
+      },
+    });
+  }
+
+  static async hubSetAutoUpdate(id: string, state: string) {
+    const value = String(state).toLowerCase();
+    if (!['on', 'off'].includes(value)) {
+      Printer.printError('Use "on" or "off".');
+      process.exit(1);
+    }
+    const correlationId = generateIdentifier();
+    const payload = await IpcMessageService.generatePayload(correlationId, { id, autoUpdate: value === 'on' });
+    CommandService.connectAndHandle('hubSetAutoUpdate', payload, {
+      onHubSetAutoUpdate: (response: IpcResponse) => {
+        if (response?.success) {
+          Printer.printMessage(
+            value === 'on'
+              ? `Items from hub "${response.data.name}" update by themselves again (minor and patch versions).`
+              : `Nothing from hub "${response.data.name}" updates by itself now; updates wait to be reviewed (tipeline hub updates).`
+          );
         } else {
           Printer.printError(response.error ?? 'Unknown error');
         }
@@ -1406,7 +1477,12 @@ export default class CommandService {
     });
   }
 
-  static async hubInstall(rawType: 'workflow' | 'task' | 'app' | 'plugin', hubId: string, itemIdentifier: string) {
+  static async hubInstall(
+    rawType: 'workflow' | 'task' | 'app' | 'plugin',
+    hubId: string,
+    itemIdentifier: string,
+    { pluginChoices = {} }: { pluginChoices?: Record<string, string> } = {}
+  ) {
     // "workflow" is the user-facing name; hub items and IPC channels still use "task".
     const type = rawType === 'workflow' ? 'task' : rawType;
     const channel = { task: 'hubInstallTask', app: 'hubInstallApp', plugin: 'hubInstallPlugin' }[type];
@@ -1419,12 +1495,19 @@ export default class CommandService {
     // name them first, with the commands that fix them.
     if (type === 'task') {
       let missing: HubTaskPreview['missingPlugins'] = [];
+      let uses: NonNullable<HubTaskPreview['usesPlugins']> = [];
+      let choices: HubTaskPreview['missingPlugins'] = [];
       try {
         const preview = await CommandService.request<HubTaskPreview>('hubPreviewTask', 'onHubPreviewTask', {
           hubId,
           itemIdentifier,
         });
-        missing = preview?.missingPlugins ?? [];
+        // An ambiguous plugin the command settles with --use isn't missing. A choice (the hub has
+        // its own, another is installed) doesn't stop the install: it's said, below.
+        const all = preview?.missingPlugins ?? [];
+        missing = all.filter((p) => p.state !== 'choice' && !(p.state === 'ambiguous' && pluginChoices[p.group]));
+        choices = all.filter((p) => p.state === 'choice' && !pluginChoices[p.group]);
+        uses = preview?.usesPlugins ?? [];
       } catch {
         // The install below reports what's wrong (unknown hub or item, unreachable hub…).
       }
@@ -1434,17 +1517,24 @@ export default class CommandService {
         Printer.printMessage('Then run this command again.');
         return process.exit(1);
       }
+      for (const use of uses) Printer.printMessage(describePluginUse(use));
+      for (const choice of choices) Printer.printWarning(describeMissingPlugin(choice));
     }
     const correlationId = generateIdentifier();
-    const payload = await IpcMessageService.generatePayload(correlationId, { hubId, itemIdentifier });
+    const payload = await IpcMessageService.generatePayload(
+      correlationId,
+      Object.keys(pluginChoices).length ? { hubId, itemIdentifier, pluginChoices } : { hubId, itemIdentifier }
+    );
     CommandService.connectAndHandle(channel, payload, {
       [responseEvent]: (response: IpcResponse) => {
         if (response?.success) {
           const installedAs = response.data?.identifier ?? itemIdentifier;
-          Printer.printMessage(`${rawType} "${installedAs}" installed from hub "${hubId}".`);
+          Printer.printMessage(
+            `${rawType} "${type === 'plugin' && response.data?.group ? response.data.group : installedAs}" installed from hub "${hubId}".`
+          );
           // Plugins run their own code, so they stay off until someone turns them on.
           if (type === 'plugin' && !response.data?.enabled) {
-            Printer.printMessage(`It's disabled for now. Turn it on with: tipeline plugin enable ${installedAs}`);
+            Printer.printMessage(`It's disabled for now. Turn it on with: tipeline plugin enable ${response.data?.group ?? installedAs}`);
           }
         } else {
           Printer.printError(response.error ?? 'Unknown error');
@@ -1562,8 +1652,15 @@ export default class CommandService {
       if (plugins.length === 0) Printer.printMessage('No plugins installed.');
       else
         Printer.printTable(
-          ['Identifier', 'Group', 'Name', 'Version', 'Status'],
-          plugins.map((p) => [p.identifier, p.group, p.name, p.version ?? '', p.enabled ? 'enabled' : 'disabled'])
+          ['Key', 'Name', 'Source', 'Version', 'Status', 'Identifier'],
+          plugins.map((p) => [
+            p.group,
+            p.name,
+            p.hub_name ?? 'added by hand',
+            p.version ?? '',
+            p.status === 'missing' ? 'missing' : p.enabled ? 'enabled' : 'disabled',
+            p.identifier,
+          ])
         );
       process.exit(0);
     } catch (error: any) {
@@ -1585,16 +1682,52 @@ export default class CommandService {
       process.exit(1);
     }
     const wanted = name.trim().toLowerCase();
-    const plugin =
-      plugins.find((p) => [p.identifier, p.group, p.hub_plugin_identifier].includes(name)) ??
-      plugins.find((p) =>
-        [p.group, p.hub_plugin_identifier, p.name].some((v) => typeof v === 'string' && v.toLowerCase() === wanted)
+    // A key (tipeline/gmail) or identifier is exact. A plain group or a name may match several
+    // plugins from different hubs: then the key is needed.
+    const exact = plugins.find((p) => [p.identifier, p.group].includes(name));
+    if (exact) return exact;
+    const plainGroup = (group: string) => String(group ?? '').split('/').pop()!.toLowerCase();
+    const matches = plugins.filter((p) =>
+      [plainGroup(p.group), p.hub_plugin_identifier, p.name].some((v) => typeof v === 'string' && v.toLowerCase() === wanted)
+    );
+    if (matches.length > 1) {
+      Printer.printError(
+        `More than one plugin matches "${name}": ${matches.map((p) => `${p.group} (${p.hub_name ?? 'added by hand'})`).join(', ')}. ` +
+          `Name it by its key, like ${matches[0].group}.`
       );
+      process.exit(1);
+    }
+    const plugin = matches[0];
     if (!plugin) {
       Printer.printError(`No plugin "${name}". See the installed ones with: tipeline plugin list`);
       process.exit(1);
     }
     return plugin;
+  }
+
+  static async pluginRemove(name: string) {
+    try {
+      const plugin = await CommandService.findPlugin(name);
+      const usage = await CommandService.request<{ count: number; tasks: { name: string }[] }>('pluginUsage', 'onPluginUsage', {
+        group: plugin.group,
+      });
+      const result = await CommandService.request<{ movedTo: string | null }>('pluginRemove', 'onPluginRemove', {
+        identifier: plugin.identifier,
+      });
+      Printer.printMessage(
+        `Plugin "${plugin.name}" (${plugin.group}) removed.${result?.movedTo ? ` Its folder was moved to ${result.movedTo}.` : ''}`
+      );
+      if (usage?.count) {
+        Printer.printWarning(
+          `${usage.count} workflow(s) use it and stop working until a plugin named ${plugin.group} is installed again: ` +
+            usage.tasks.map((task) => task.name).join(', ')
+        );
+      }
+      process.exit(0);
+    } catch (error: any) {
+      Printer.printError(error?.message ?? String(error));
+      process.exit(1);
+    }
   }
 
   static async pluginSetEnabled(identifierOrGroup: string, enabled: boolean) {
@@ -1913,6 +2046,8 @@ export default class CommandService {
       }
       process.exit(1);
     }
+    // Which plugin each step will use, shown before the question.
+    for (const use of preview.usesPlugins ?? []) Printer.printMessage(describePluginUse(use));
 
     if (!options.yes) {
       if (!options.interactive) {
@@ -2047,12 +2182,39 @@ export interface HubTaskPreview {
   inputs: WorkflowInput[];
   missingPlugins: Array<{
     group: string;
-    state: 'notInstalled' | 'disabled' | 'missing' | 'notLoaded';
+    key?: string;
+    state: 'notInstalled' | 'disabled' | 'missing' | 'notLoaded' | 'ambiguous' | 'choice';
     pluginName?: string;
     pluginIdentifier?: string;
-    hubPlugin?: { hubId: string; hubName: string; identifier: string; name: string };
+    hubPlugin?: PluginOfferView;
+    /** Every hub that offers it: the workflow's own first, then Tipeline Hub. */
+    hubPlugins?: PluginOfferView[];
+    /** ambiguous: the installed plugins with that group. */
+    installed?: PluginUseView[];
   }>;
+  /** The installed plugins its steps will use, each with where it came from. */
+  usesPlugins?: PluginUseView[];
   capabilities?: CapabilityReport;
+}
+
+/** Mirrors HubPluginOffer and PluginUse in apps/core/src/hub/HubWorkflowCatalog.ts. */
+export interface PluginOfferView {
+  hubId: string;
+  hubName: string;
+  identifier: string;
+  name: string;
+  key: string;
+  version?: string;
+  sameHub?: boolean;
+  signed?: boolean;
+}
+export interface PluginUseView {
+  group: string;
+  key: string;
+  pluginName: string;
+  pluginIdentifier: string;
+  sourceHubName?: string;
+  sameHub: boolean;
 }
 
 /** Mirrors CapabilityReport in apps/core/src/engine/WorkflowCapabilities.ts. */
@@ -2074,12 +2236,40 @@ function describeMissingPlugin(plugin: HubTaskPreview['missingPlugins'][number])
       return `Needs ${name}, but its folder can't be found.`;
     case 'notLoaded':
       return `Needs ${name}. It's installed but not loaded yet: restart Core (tipeline stop, then tipeline start).`;
-    default:
-      return plugin.hubPlugin
-        ? `Needs ${name}. Install it, then turn it on: tipeline hub install plugin ${plugin.hubPlugin.hubId} ${plugin.hubPlugin.identifier}` +
-            ` && tipeline plugin enable ${plugin.hubPlugin.identifier}`
-        : `Needs ${name} (${plugin.group}), which isn't installed or on any of your hubs.`;
+    case 'choice': {
+      const offer = plugin.hubPlugin;
+      const mine = plugin.installed?.find((use) => use.key === plugin.key);
+      return (
+        `This workflow's hub has its own ${name} (${offer?.key}); this install uses yours, ${plugin.key} ` +
+        `(${mine?.sourceHubName ?? 'added by hand'}). To use the hub's instead, install it first: ` +
+        `tipeline hub install plugin ${offer?.hubId} ${offer?.identifier} && tipeline plugin enable ${offer?.key}`
+      );
+    }
+    case 'ambiguous': {
+      const lines = (plugin.installed ?? []).map(
+        (use) => `    ${use.key} (${use.sourceHubName ?? 'added by hand'}): --use ${plugin.group}=${use.key}`
+      );
+      return `Several plugins named ${plugin.group} are installed, none from this workflow's hub or Tipeline Hub. Pick one:\n${lines.join('\n')}`;
+    }
+    default: {
+      const offers = plugin.hubPlugins?.length ? plugin.hubPlugins : plugin.hubPlugin ? [plugin.hubPlugin] : [];
+      if (!offers.length) return `Needs ${name} (${plugin.group}), which isn't installed or on any of your hubs.`;
+      const lines = offers.map((offer) => {
+        const where = `${offer.hubName}${offer.version ? `, ${offer.version}` : ''}${offer.signed === false ? ', not signed' : ''}`;
+        const note = offer.sameHub === false ? " (not this workflow's hub)" : '';
+        return `    ${where}${note}: tipeline hub install plugin ${offer.hubId} ${offer.identifier} && tipeline plugin enable ${offer.key}`;
+      });
+      return `Needs ${name}. Install it from ${offers.length > 1 ? 'one of these hubs' : 'this hub'}, then turn it on:\n${lines.join('\n')}`;
+    }
   }
+}
+
+/** Which installed plugin a step will use, and where it came from. */
+function describePluginUse(use: PluginUseView): string {
+  const from = use.sourceHubName ?? 'added by hand';
+  return use.sameHub
+    ? `Uses ${use.pluginName} (${use.key}) from this hub.`
+    : `Uses ${use.pluginName} (${use.key}) from ${from}, not this workflow's hub. The workflow is pinned to exactly this plugin.`;
 }
 
 /** What Core stores for a schedule read from words or a cron. */

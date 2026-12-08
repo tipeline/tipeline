@@ -308,7 +308,7 @@ describe('hub updates end to end', () => {
     await PluginService.setEnabled(identifier, true);
     // Opening the Plugins page rescans the folder, loading 1.0.0 by its plain path.
     await PluginLoader.load();
-    expect(Object.keys(PluginActionRegistry.greeting)).toEqual(['hello']);
+    expect(Object.keys(PluginActionRegistry['teamhub/greeting'])).toEqual(['hello']);
 
     publishPlugin('1.0.1', withAction('1.0.1', 'helloAgain'));
     await HubSyncService.checkHub(hubId);
@@ -318,7 +318,7 @@ describe('hub updates end to end', () => {
     const after: any = await PluginService.getByIdentifier(identifier);
     expect(after.version).toBe('1.0.1');
     expect(after.hub_update_state).toBe('current');
-    expect(Object.keys(PluginActionRegistry.greeting)).toEqual(['helloAgain']);
+    expect(Object.keys(PluginActionRegistry['teamhub/greeting'])).toEqual(['helloAgain']);
 
     // And so the next check has nothing to install again.
     await HubSyncService.checkHub(hubId);
@@ -349,13 +349,14 @@ describe('hub updates end to end', () => {
     expect(after).toMatchObject({ version: '1.1.0', status: 'ok', path: hubFolder, hub_id: hubId });
     expect(!!after.enabled).toBe(true);
     expect(fs.existsSync(legacy)).toBe(false);
-    expect(Object.keys(PluginActionRegistry.greeting)).toEqual(['helloAgain']);
+    expect(Object.keys(PluginActionRegistry['teamhub/greeting'])).toEqual(['helloAgain']);
     expect(await PluginService.getAll()).toHaveLength(1);
   });
 
-  it('two hubs listing "greeting": another group installs alongside, the same group is refused', async () => {
+  it('two hubs listing a "greeting" plugin: both install side by side, each under its hub\'s namespace', async () => {
     const otherDir = path.join(home, 'hub-2');
     fs.mkdirSync(otherDir, { recursive: true });
+    fs.writeFileSync(path.join(otherDir, 'hub.json'), '{"items":[]}');
     const otherHubId = (await HubService.add({ name: 'Other Hub', type: 'local_folder', target: otherDir })).id;
     const publishOther = (group: string) => {
       const build = path.join(home, 'plugin-build-2');
@@ -372,18 +373,12 @@ describe('hub updates end to end', () => {
     const first = await HubSyncService.installPlugin(hubId, 'greeting');
 
     publishOther('greeting');
-    await expect(HubSyncService.installPlugin(otherHubId, 'greeting')).rejects.toThrow(
-      /its actions are named "greeting\.…", and the plugin "Greeting" \(installed from hub "Team Hub"\) already uses that name/
-    );
-    expect(fs.existsSync(path.join(PLUGINS_DIR, 'hubs', otherHubId))).toBe(false);
-
-    publishOther('salute');
     const second: any = await HubSyncService.installPlugin(otherHubId, 'greeting');
     await PluginLoader.load();
     const rows: any[] = await PluginService.getAll();
     expect(rows.map((r) => [r.group, r.status, r.hub_name]).sort()).toEqual([
-      ['greeting', 'ok', 'Team Hub'],
-      ['salute', 'ok', 'Other Hub'],
+      ['otherhub/greeting', 'ok', 'Other Hub'],
+      ['teamhub/greeting', 'ok', 'Team Hub'],
     ]);
     expect(second.identifier).not.toBe(first!.identifier);
   });
@@ -417,7 +412,7 @@ describe('hub updates end to end', () => {
       expect(after).toMatchObject({ path: hubFolder(), status: 'ok', hub_id: hubId, source_type: 'hub' });
       expect(!!after.enabled).toBe(true);
       expect(fs.existsSync(legacy())).toBe(false);
-      expect(Object.keys(PluginActionRegistry.greeting)).toEqual(['hello']);
+      expect(Object.keys(PluginActionRegistry['teamhub/greeting'])).toEqual(['hello']);
       // A plugin added by hand stays where it is.
       expect(fs.existsSync(path.join(PLUGINS_DIR, 'mine', 'index.mjs'))).toBe(true);
 
@@ -438,7 +433,7 @@ describe('hub updates end to end', () => {
       expect(fs.existsSync(path.join(hubFolder(), 'stray.txt'))).toBe(true);
     });
 
-    it('a hand-added copy replacing a deleted hub plugin is no longer updated from the hub', async () => {
+    it('a hand-added copy of a deleted hub plugin is another plugin (local/…), and the hub never updates it', async () => {
       publishPlugin('1.0.0', withAction('1.0.0', 'hello'));
       const { identifier } = await HubSyncService.installPlugin(hubId, 'greeting');
       await PluginService.setEnabled(identifier, true);
@@ -449,14 +444,17 @@ describe('hub updates end to end', () => {
       fs.writeFileSync(path.join(legacy(), 'index.mjs'), withAction('9.0.0', 'mine'));
       await PluginLoader.load();
 
-      const after: any = await PluginService.getByIdentifier(identifier);
-      expect(after).toMatchObject({ path: legacy(), source_type: 'local', hub_id: null, status: 'ok' });
-      expect(!!after.enabled).toBe(true);
+      // The hub's plugin is missing (workflows pinned to it say so); the copy is new, and off.
+      expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ group: 'teamhub/greeting', status: 'missing' });
+      const copy: any = (await PluginService.getAll()).find((p: any) => p.path === legacy());
+      expect(copy).toMatchObject({ group: 'local/greeting', source_type: 'local', status: 'ok' });
+      expect(!!copy.enabled).toBe(false);
 
       publishPlugin('1.1.0', withAction('1.1.0', 'helloAgain'));
       await HubSyncService.checkHub(hubId);
+      // The copy is untouched; the hub's own plugin is updated in its own folder.
       expect(fs.readFileSync(path.join(legacy(), 'index.mjs'), 'utf8')).toContain("'9.0.0'");
-      expect(fs.existsSync(hubFolder())).toBe(false);
+      expect(fs.readFileSync(path.join(hubFolder(), 'index.mjs'), 'utf8')).toContain("'1.1.0'");
     });
 
     it('a reinstall into the hub folder after the old one was deleted keeps the hub link', async () => {

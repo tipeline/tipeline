@@ -9,6 +9,7 @@ const { pluginsDir, service } = vi.hoisted(() => ({
   pluginsDir: `${process.env.TMPDIR ?? '/tmp'}/tipeline-update-plugins-${process.pid}`,
   service: () => ({
     getInstalledForHub: vi.fn(async () => []),
+    getAll: vi.fn(async () => []),
     getByGroup: vi.fn(async () => undefined),
     movePath: vi.fn(),
     getByHubRef: vi.fn(async () => undefined),
@@ -544,23 +545,24 @@ describe('plugin folders per hub', () => {
     expect(PluginService.markHubInstalled).toHaveBeenCalledWith('salutation', expect.objectContaining({ hub_id: 'hub-2' }));
   });
 
-  it('refuse a plugin whose group another plugin has, naming that plugin and its hub', async () => {
-    installedHere(hubDirFor('hub-1'));
-    await expect(HubSyncService.installPlugin('hub-2', 'greeting')).rejects.toThrow(
-      /Can't install "Greeting" from hub "Other Hub": its actions are named "greeting\.…", and the plugin "Greeting" \(installed from hub "Team Hub"\) already uses that name/
-    );
+  it('install a second hub’s plugin with the same group next to the first: each has its own key', async () => {
+    installedHere(hubDirFor('hub-1'), 'teamhub/greeting');
+    vi.mocked(PluginLoader.reloadSingle).mockResolvedValue('otherhub/greeting');
+    await HubSyncService.installPlugin('hub-2', 'greeting');
     expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('old code');
-    expect(fs.existsSync(hubDirFor('hub-2'))).toBe(false);
-    expect(PluginService.markHubInstalled).not.toHaveBeenCalled();
-    expect(fs.readdirSync(path.join(pluginsDir, '.staging'))).toEqual([]);
+    expect(fs.readFileSync(path.join(hubDirFor('hub-2'), 'index.mjs'), 'utf8')).toBe('new code');
+    expect(PluginService.markHubInstalled).toHaveBeenCalledWith('otherhub/greeting', expect.objectContaining({ hub_id: 'hub-2' }));
   });
 
-  it('refuse before downloading when the catalog says which group the plugin has', async () => {
-    installedHere(legacyDir);
-    vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ identifier: 'p-old', name: 'Greeting' } as any);
+  it('refuse a plugin whose key another folder has, before downloading when the catalog says its group', async () => {
+    installedHere(legacyDir, 'otherhub/greeting');
     listGreeting(secondHubDir, { group: 'greeting' });
-    await expect(HubSyncService.installPlugin('hub-2', 'greeting')).rejects.toThrow(/\(added by hand\) already uses that name/);
+    await expect(HubSyncService.installPlugin('hub-2', 'greeting')).rejects.toThrow(
+      /Can't install "Greeting" from hub "Other Hub": its actions are named "otherhub\/greeting\.…", and the plugin "Greeting", already installed from this hub, uses that name/
+    );
     expect(extractArchive).not.toHaveBeenCalled();
+    expect(fs.existsSync(hubDirFor('hub-2'))).toBe(false);
+    expect(PluginService.markHubInstalled).not.toHaveBeenCalled();
   });
 
   it('take over a group whose plugin folder is gone', async () => {

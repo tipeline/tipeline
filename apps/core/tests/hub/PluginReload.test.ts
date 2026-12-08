@@ -13,6 +13,7 @@ vi.mock('os', async (original) => {
 vi.mock('@database/services/PluginService', () => ({
   PluginService: {
     getByGroup: vi.fn(async () => undefined),
+    getByPath: vi.fn(async () => undefined),
     registerOrUpdate: vi.fn(),
     getAll: vi.fn(async () => []),
     markMissingByGroups: vi.fn(),

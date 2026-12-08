@@ -1,3 +1,4 @@
+import { splitPluginKey } from '@tipeline/utils';
 import type { ZodTypeAny } from 'zod';
 import {
   getAvailableGroups,
@@ -66,6 +67,13 @@ export interface WorkflowCheck {
 // Action catalog
 // ---------------------------------------------------------------------
 
+function pluginLabel(key: string): string {
+  const { namespace, group } = splitPluginKey(key);
+  if (!namespace) return group;
+  const from = namespace === 'tipeline' ? 'Tipeline Hub' : namespace === 'local' ? 'added by hand' : `hub "${namespace}"`;
+  return `${group} (${from})`;
+}
+
 /** Every action group, built-in and plugin, with its actions and what each one does. */
 export function listActionGroups(): ActionGroupSummary[] {
   const actions = getGroupActionsMap();
@@ -90,9 +98,11 @@ export function listActionGroups(): ActionGroupSummary[] {
       }),
     };
   });
+  // A plugin's group is its key (`tipeline/gmail`): two hubs can each have a `gmail`, and a
+  // step must name exactly one. The label says where it came from.
   const plugins = Object.entries(PluginParamsRegistry).map(([group, byAction]) => ({
     group,
-    label: group,
+    label: pluginLabel(group),
     plugin: true,
     actions: Object.keys(byAction).map((name) => {
       const description = PluginDocsRegistry[group]?.[name]?.description;

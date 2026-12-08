@@ -41,8 +41,32 @@ type HubInstallData = LocalInstallData & {
   auto_update?: boolean;
 };
 
+/**
+ * Pins the plugin groups a workflow names plainly (`gmail`) to the installed plugin each
+ * resolves to (`tipeline/gmail`; see PluginKeys), so a saved workflow always runs with the
+ * same plugin. `hubId`: the hub the workflow comes from, whose plugins come first.
+ * Imported lazily: PluginKeys reaches the action registry, whose actions use this service.
+ */
+async function pinPlugins(source: string, hubId?: string | null): Promise<string> {
+  const { pinSource, namespaceOfHub } = await import('@/plugin/PluginKeys');
+  let hubNamespace: string | null = null;
+  if (hubId) {
+    const { HubService } = await import('@/database/services/HubService');
+    const hub = await HubService.getById(hubId);
+    if (hub) hubNamespace = namespaceOfHub(hub);
+  }
+  return await pinSource(source, { hubNamespace });
+}
+
 export class TaskService {
   static async install(data: LocalInstallData) {
+    if (data.source) {
+      const pinned = await pinPlugins(data.source);
+      if (pinned !== data.source && data.metadata?.installedSourceHash) {
+        data = { ...data, metadata: { ...data.metadata, installedSourceHash: sourceHash(pinned) } };
+      }
+      data = { ...data, source: pinned };
+    }
     const record = await TaskModel.query().insert({
       identifier: generateIdentifier(),
       name: data.name,
@@ -233,6 +257,44 @@ export class TaskService {
       projects: parseProjects(row.projects),
       recent_runs: row.recent_runs ? JSON.parse(row.recent_runs) : [],
     }));
+  }
+
+  /**
+   * Pins workflows that still name a plugin plainly (`gmail`), because it wasn't installed
+   * when they were saved, now that it may be (see PluginKeys). Run after plugins load or a
+   * plugin is installed. A technical rewrite like the namespace migration, so no revision;
+   * a workflow that counted as unchanged since its file install still does. Returns how many
+   * changed.
+   */
+  static async pinStoredPlugins(): Promise<number> {
+    const { pinActions, installedPluginKeys, namespaceOfHub } = await import('@/plugin/PluginKeys');
+    const keys = await installedPluginKeys();
+    if (!keys.length) return 0;
+    const rows: any[] = await TaskModel.knex()('task')
+      .leftJoin('task_hub_link as thl', 'thl.task_id', 'task.id')
+      .leftJoin('hub', 'hub.id', 'thl.hub_id')
+      .select('task.id', 'task.source', 'task.metadata', 'hub.id as hub_id', 'hub.name as hub_name', 'hub.namespace as hub_namespace');
+    let changed = 0;
+    for (const row of rows) {
+      if (!row.source) continue;
+      let parsed: any;
+      try {
+        parsed = JSON.parse(row.source);
+      } catch {
+        continue;
+      }
+      const hubNamespace = row.hub_id ? namespaceOfHub({ id: row.hub_id, name: row.hub_name, namespace: row.hub_namespace }) : null;
+      await pinActions(parsed?.pipeline?.actions, { hubNamespace, keys });
+      const next = JSON.stringify(parsed);
+      if (next === row.source) continue;
+      let metadata = typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata;
+      if (metadata?.installedSourceHash && metadata.installedSourceHash === sourceHash(row.source)) {
+        metadata = { ...metadata, installedSourceHash: sourceHash(next) };
+      }
+      await TaskModel.query().patch({ source: next, metadata } as any).where({ id: row.id });
+      changed++;
+    }
+    return changed;
   }
 
   static async getAllWithSource(): Promise<
@@ -430,6 +492,8 @@ export class TaskService {
   ) {
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
+    const link = await TaskHubLink.query().findOne({ task_id: record.id });
+    source = await pinPlugins(source, link?.hub_id);
 
     // The source blob carries its own name/description/author/version/platform/tags
     // (same fields updateMeta edits) — keep the dedicated columns in sync so
@@ -475,6 +539,8 @@ export class TaskService {
   ) {
     const before = await TaskModel.query().findOne({ identifier });
     if (!before) return null;
+    const link = await TaskHubLink.query().findOne({ task_id: before.id });
+    data = { ...data, source: await pinPlugins(data.source, link?.hub_id) };
     const metadata = data.fileFingerprint
       ? { ...((before.metadata as any) ?? {}), fileFingerprint: data.fileFingerprint, installedSourceHash: sourceHash(data.source) }
       : before.metadata;

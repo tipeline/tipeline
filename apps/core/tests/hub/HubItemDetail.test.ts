@@ -12,7 +12,7 @@ vi.mock('@database/services/TaskService', () => ({
   TaskService: { getAll: vi.fn(), getByIdentifier: vi.fn() },
 }));
 vi.mock('@database/services/PluginService', () => ({
-  PluginService: { getByGroup: vi.fn() },
+  PluginService: { getByGroup: vi.fn(), getHubLink: vi.fn(), getAll: vi.fn(async () => []) },
 }));
 vi.mock('@action/ActionRegistry', () => ({
   ActionRegistry: { system: {}, ai: {}, string: {}, flow: {} },
@@ -27,7 +27,7 @@ import { PluginService } from '@database/services/PluginService';
 
 // A local-folder hub with one workflow, one app and one plugin.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-detail-'));
-const hub = { id: 'hub-1', name: 'Team Hub', type: 'local_folder', target: dir } as any;
+const hub = { id: 'hub-1', name: 'Team Hub', type: 'local_folder', target: dir, enabled: true } as any;
 const sideEffect = path.join(dir, 'plugin-ran.txt');
 
 const summarize = `name: Summarize

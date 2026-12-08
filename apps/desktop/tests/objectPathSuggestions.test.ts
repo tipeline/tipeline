@@ -174,6 +174,17 @@ describe('TemplateField object fields', () => {
     });
   });
 
+  it("offers an OAuth token's access_token in a text field before the token has a value", async () => {
+    const before = variables.value;
+    variables.value = [{ name: 'googleToken', type: 'oauthToken' }];
+    const w = mountField({ variableType: ['string', 'number', 'boolean', 'date'] }, {});
+    await w.vm.$nextTick();
+    const s = suggestionsOf(w);
+    expect(s).toContainEqual({ path: 'googleToken', detail: 'oauthToken · 5 fields inside', container: true });
+    expect(s).toContainEqual({ path: 'googleToken.access_token', detail: 'string', parent: 'googleToken' });
+    variables.value = before;
+  });
+
   it('hides an object with nothing that fits, and hints at running one whose fields are unknown', async () => {
     variables.value = [
       { name: 'flags', type: 'object' },

@@ -15,10 +15,15 @@ import { PluginReturnsRegistry } from '@/plugin/PluginReturnsRegistry';
 import { PluginCacheableRegistry } from '@/plugin/PluginCacheableRegistry';
 import type { PluginDefinition } from '@/hub/PluginUpdateCheck';
 import { PLUGIN_HUBS_DIR, hubPluginPath, isInHubFolder } from '@/plugin/hubPluginPath';
+import { HubService } from '@database/services/HubService';
+import { LOCAL_NAMESPACE, namespaceOfHub } from '@/plugin/PluginKeys';
+import { pluginKey, plainGroup } from '@tipeline/utils';
 
 export { PLUGIN_HUBS_DIR };
 
 export const PLUGINS_DIR = path.join(os.homedir(), '.tipeline', 'plugins');
+/** Where Remove moves a plugin's folder: out of the scanned folders, kept as a backup. */
+export const REMOVED_PLUGINS_DIR = path.join(os.homedir(), '.tipeline', 'removed-plugins');
 /** Where hub packages are built before they replace an installed plugin. Never scanned. */
 export const PLUGIN_STAGING_DIR = '.staging';
 // Plugins installed from a hub live in `hubs/<hub id>/<catalog identifier>` (see
@@ -44,6 +49,20 @@ function pluginFolders(): string[] {
     folders.push(...subdirs(hubDir).map((name) => path.join(hubDir, name)));
   }
   return folders;
+}
+
+/**
+ * The namespace of the plugin in a folder: its hub's for `hubs/<hub id>/…`, `local` for a
+ * plugin added by hand. A folder under a hub that's gone keeps that hub's id as namespace,
+ * so its key doesn't collide with anything.
+ */
+async function namespaceOfFolder(pluginPath: string): Promise<string> {
+  const hubsDir = path.join(PLUGINS_DIR, PLUGIN_HUBS_DIR);
+  const relative = path.relative(hubsDir, pluginPath);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) return LOCAL_NAMESPACE;
+  const hubId = relative.split(path.sep)[0];
+  const hub = await HubService.getById(hubId);
+  return hub ? namespaceOfHub(hub) : hubId.toLowerCase().replace(/[^a-z0-9]/g, '') || LOCAL_NAMESPACE;
 }
 
 export class PluginLoader {
@@ -98,16 +117,42 @@ export class PluginLoader {
     const newlyMissing = known.filter(
       (p) => p.status !== 'missing' && !activeKeys.has(`${p.path}::${p.group}`)
     );
-    for (const plugin of newlyMissing) {
-      delete PluginActionRegistry[plugin.group];
-      delete PluginParamsRegistry[plugin.group];
-      delete PluginDocsRegistry[plugin.group];
-      delete PluginRulesRegistry[plugin.group];
-      delete PluginSchemaRegistry[plugin.group];
-      delete PluginReturnsRegistry[plugin.group];
-      delete PluginCacheableRegistry[plugin.group];
-    }
+    for (const plugin of newlyMissing) this.unregister(plugin.group);
     await PluginService.markMissingByGroups(newlyMissing.map((p) => p.group));
+  }
+
+  /** Drops a plugin's actions, params, docs, rules, schemas and returns from memory. */
+  static unregister(key: string) {
+    delete PluginActionRegistry[key];
+    delete PluginParamsRegistry[key];
+    delete PluginDocsRegistry[key];
+    delete PluginRulesRegistry[key];
+    delete PluginSchemaRegistry[key];
+    delete PluginReturnsRegistry[key];
+    delete PluginCacheableRegistry[key];
+  }
+
+  /**
+   * Uninstalls a plugin: unloads it, moves its folder out of the plugins folder (to
+   * REMOVED_PLUGINS_DIR, as a backup) and deletes its row and hub link, so the next scan
+   * doesn't find it again. A folder outside the plugins folder is never touched.
+   * Returns where the folder went, if it was moved.
+   */
+  static async uninstall(identifier: string): Promise<{ movedTo: string | null }> {
+    const plugin = await PluginService.getByIdentifier(identifier);
+    if (!plugin) throw new Error(`Plugin "${identifier}" not found`);
+    this.unregister(plugin.group);
+    let movedTo: string | null = null;
+    const inside = path.relative(PLUGINS_DIR, plugin.path ?? '');
+    if (plugin.path && fs.existsSync(plugin.path) && inside && !inside.startsWith('..') && !path.isAbsolute(inside)) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      movedTo = path.join(REMOVED_PLUGINS_DIR, `${stamp}-${String(plugin.group).replace('/', '-')}`);
+      fs.mkdirSync(REMOVED_PLUGINS_DIR, { recursive: true });
+      fs.renameSync(plugin.path, movedTo);
+    }
+    await PluginService.unlinkHub(plugin.id);
+    await PluginService.remove(identifier);
+    return { movedTo };
   }
 
   static async reloadSingle(pluginPath: string): Promise<string | null> {
@@ -147,6 +192,7 @@ export class PluginLoader {
     return await import(`${pathToFileURL(entryFile).href}?v=${hash}`);
   }
 
+  /** Loads the plugin in a folder; returns its key (`<namespace>/<group>`), or null. */
   private static async loadPlugin(pluginPath: string): Promise<string | null> {
     const entryFile = this.resolveEntry(pluginPath);
     if (!entryFile) {
@@ -162,6 +208,18 @@ export class PluginLoader {
         console.warn(`[PluginLoader] Plugin at ${pluginPath} must export { group, actions }, skipping`);
         return null;
       }
+      if (String(definition.group).includes('/')) {
+        console.warn(`[PluginLoader] Plugin at ${pluginPath} exports group "${definition.group}"; a group can't contain "/", skipping`);
+        return null;
+      }
+      // Registered under its key: two hubs' plugins with the same group live side by side.
+      // A folder already registered keeps its key, so removing its hub (which drops the hub
+      // link) never changes the name the workflows using it were pinned to.
+      const atPath = await PluginService.getByPath(pluginPath);
+      const key =
+        atPath && plainGroup(atPath.group) === definition.group && atPath.group.includes('/')
+          ? atPath.group
+          : pluginKey(await namespaceOfFolder(pluginPath), definition.group);
 
       // Look up any prior record before syncing, so we know both (a) whether
       // this is a brand-new discovery (registered disabled by default) vs. a
@@ -174,16 +232,16 @@ export class PluginLoader {
       // state). It keeps the row's hub link only if it's in that hub's own
       // folder; anywhere else it's other code reusing the name, which a hub
       // update must never replace, so it becomes a plugin added by hand.
-      const record = await PluginService.getByGroup(definition.group);
+      const record = await PluginService.getByGroup(key);
       if (record && record.path !== pluginPath && !fs.existsSync(record.path)) {
         const link = await PluginService.getHubLink(record.id);
         if (link && !isInHubFolder(PLUGINS_DIR, link.hub_id, pluginPath)) {
           await PluginService.unlinkHub(record.id);
-          console.log(`[PluginLoader] "${definition.group}" at ${pluginPath} replaces a hub plugin, now added by hand`);
+          console.log(`[PluginLoader] "${key}" at ${pluginPath} replaces a hub plugin, now added by hand`);
         }
       } else if (record && record.path !== pluginPath) {
         console.warn(
-          `[PluginLoader] Plugin group "${definition.group}" at ${pluginPath} conflicts with an already-registered plugin at ${record.path}, skipping`
+          `[PluginLoader] Plugin group "${key}" at ${pluginPath} conflicts with an already-registered plugin at ${record.path}, skipping`
         );
         return null;
       }
@@ -192,7 +250,7 @@ export class PluginLoader {
       // page (disabled by default) and refreshes metadata for known ones,
       // without touching their existing enabled state.
       await PluginService.registerOrUpdate({
-        group: definition.group,
+        group: key,
         name: definition.name ?? definition.group,
         description: definition.description,
         author: definition.author,
@@ -204,46 +262,46 @@ export class PluginLoader {
       if (!record || !record.enabled) {
         console.log(
           record
-            ? `[PluginLoader] Plugin "${definition.group}" is disabled, skipping`
-            : `[PluginLoader] Discovered new plugin "${definition.group}", registered disabled by default`
+            ? `[PluginLoader] Plugin "${key}" is disabled, skipping`
+            : `[PluginLoader] Discovered new plugin "${key}", registered disabled by default`
         );
-        return definition.group;
+        return key;
       }
 
       // Register actions into the plugin-only registry (kept separate from
       // ActionRegistry, which stays a static, core-only map)
-      PluginActionRegistry[definition.group] = definition.actions;
+      PluginActionRegistry[key] = definition.actions;
 
       // Register optional param metadata
       if (definition.params && typeof definition.params === 'object') {
-        PluginParamsRegistry[definition.group] = definition.params;
+        PluginParamsRegistry[key] = definition.params;
       }
 
       // Register optional per-action docs (description/example shown in the builder UI)
       if (definition.docs && typeof definition.docs === 'object') {
-        PluginDocsRegistry[definition.group] = definition.docs;
+        PluginDocsRegistry[key] = definition.docs;
       }
 
       // Register optional cross-field rules (e.g. "require ccEmail when sendCopy is true")
       if (definition.rules && typeof definition.rules === 'object') {
-        PluginRulesRegistry[definition.group] = definition.rules;
+        PluginRulesRegistry[key] = definition.rules;
       }
 
       // Register optional per-action output types (used to filter/validate the
       // "destination" variable a plugin action's result is written into).
       // An action omitted here (or the whole export omitted) is treated as 'any'.
       if (definition.returns && typeof definition.returns === 'object') {
-        PluginReturnsRegistry[definition.group] = definition.returns;
+        PluginReturnsRegistry[key] = definition.returns;
       }
 
       // Register the actions the plugin says can be cached (see PluginCacheableRegistry).
       if (Array.isArray(definition.cacheable)) {
-        PluginCacheableRegistry[definition.group] = {
+        PluginCacheableRegistry[key] = {
           version: String(definition.version ?? ''),
           actions: definition.cacheable.filter((name: unknown) => typeof name === 'string'),
         };
       } else {
-        delete PluginCacheableRegistry[definition.group];
+        delete PluginCacheableRegistry[key];
       }
 
       // Build and cache a real Zod schema per action, derived from its param
@@ -261,10 +319,10 @@ export class PluginLoader {
           rulesByAction[actionName]
         );
       }
-      PluginSchemaRegistry[definition.group] = schemasForGroup;
+      PluginSchemaRegistry[key] = schemasForGroup;
 
-      console.log(`[PluginLoader] Loaded plugin "${definition.group}" from ${pluginPath}`);
-      return definition.group;
+      console.log(`[PluginLoader] Loaded plugin "${key}" from ${pluginPath}`);
+      return key;
     } catch (err) {
       console.error(`[PluginLoader] Failed to load plugin at ${pluginPath}:`, err);
       return null;
