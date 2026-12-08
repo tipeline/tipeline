@@ -1152,6 +1152,13 @@
       "title": "Plugin no encontrado",
       "description": "Este plugin no está instalado en el espacio de trabajo actual. Puede que se haya eliminado o que pertenezca a otro espacio de trabajo.",
       "back": "Volver a plugins"
+    },
+    "removeAlert": {
+      "title": "¿Quitar {name}?",
+      "description": "Se desinstala del todo: sus acciones dejan de funcionar ahora y no vuelve al reiniciar Tipeline. Su carpeta se guarda en ~/.tipeline/removed-plugins.",
+      "usedBy": "{count} flujo(s) de trabajo lo usan y dejarán de funcionar hasta que se vuelva a instalar un plugin con su nombre: {names}",
+      "removed": "{name} quitado",
+      "backup": "Su carpeta se movió a {path}"
     }
   },
   "projects": {
@@ -1753,11 +1760,24 @@
       "installAndTurnOn": "Instalar y activar {name} desde {hub}",
       "turnOn": "Activar {name}",
       "runsCode": "Activar un plugin permite que su código se ejecute en este equipo.",
-      "failed": "No se pudo preparar el plugin."
+      "failed": "No se pudo preparar el plugin.",
+      "chooseFrom": "{count} hubs lo ofrecen. Instálalo desde:",
+      "comesFrom": "Se instala desde:",
+      "offerBy": "de {author}",
+      "offerSigned": "Firmado",
+      "offerSameHub": "El hub de este flujo de trabajo",
+      "offerOtherHub": "No es el hub de este flujo de trabajo: puede no ser el plugin para el que se escribió",
+      "useThis": "Usar {name} de {source}",
+      "addedByHand": "Añadido a mano",
+      "offerNotSigned": "Sin firmar",
+      "usesTitle": "Plugins que usará",
+      "useOtherSource": "No es del hub de este flujo de trabajo. El flujo queda fijado a exactamente este plugin.",
+      "offerInstalled": "Instalado",
+      "options": "Opciones:"
     },
     "pluginInstallConfirm": {
       "title": "Instalar plugin desde el hub",
-      "description": "Esto descarga \"{name}\" y ejecuta npm install en su carpeta, ejecutando código proveniente del hub. Continúa solo si confías en este hub.",
+      "description": "Esto descarga \"{name}\" e instala sus paquetes npm, así que código del hub llega a esta computadora. Continúa solo si confías en este hub.",
       "confirm": "Descargar e instalar"
     },
     "manage": {
@@ -1787,11 +1807,11 @@
       "tokenSavedPlaceholder": "Token guardado. Escribe uno nuevo para reemplazarlo",
       "removeToken": "Quitar el token guardado",
       "builtIn": "Integrado",
-      "builtInHint": "Viene con Tipeline. Puedes desactivarlo, pero no editarlo ni quitarlo.",
+      "builtInHint": "Viene con Tipeline. Puedes desactivarlo o retener sus actualizaciones, pero no cambiarlo ni quitarlo.",
       "hasToken": "Usa un token de acceso",
       "edit": "Editar hub",
       "editTitle": "Editar hub",
-      "editDescription": "Cambia el nombre, la dirección o el token de acceso. Lo instalado sigue vinculado a este hub.",
+      "editDescription": "Cambia el nombre, la dirección, el token de acceso, las claves de firma o las actualizaciones. Los elementos instalados mantienen su vínculo con este hub.",
       "saveFailed": "Error al guardar el hub",
       "addFailed": "No se pudo añadir el hub",
       "intervalLabel": "Buscar actualizaciones",
@@ -1802,7 +1822,18 @@
         "6h": "Cada 6 horas",
         "24h": "Una vez al día",
         "manual": "Solo cuando yo lo pida"
-      }
+      },
+      "signingKeysLabel": "Claves de firma",
+      "signingKeysDescription": "Opcional. Claves públicas de `tipeline hub keygen`, una por línea. Con una clave aquí, Tipeline solo instala elementos firmados con ella, así que alguien que consiga acceso de escritura al hub no puede colar otro código.",
+      "signingKeyId": "Clave {id}",
+      "signedHint": "Hub firmado: cada elemento debe estar firmado con una de sus {count} clave(s)",
+      "signedByTipeline": "Firmado por Tipeline: cada elemento debe llevar la firma de Tipeline, que se verifica antes de descargar nada.",
+      "autoUpdateLabel": "Instalar actualizaciones automáticamente",
+      "autoUpdateDescription": "Desactivado: nada de este hub se actualiza solo. Las nuevas versiones aparecen como actualizaciones para revisar e instalar.",
+      "autoUpdateOffHint": "Las actualizaciones de este hub esperan revisión",
+      "namespaceLabel": "Espacio de nombres de plugins",
+      "namespaceDescription": "Opcional. Nombra los plugins de este hub (\"acme\" da acme/gmail), para que nunca se mezclen con un plugin del mismo nombre de otro hub. Letras minúsculas y dígitos. Vacío: el que declara el hub, o uno hecho con su nombre. No se puede cambiar una vez instalado un plugin del hub.",
+      "namespaceHint": "Los plugins de este hub se llaman {namespace}/…"
     },
     "majorAvailableDetail": "La versión mayor {version} puede cambiar cómo funciona esto. Espera tu aprobación.",
     "olderListedDetail": "El hub ofrece la versión {version}, anterior a la que tienes. No se instalará.",
@@ -1907,7 +1938,8 @@
       "noDependencies": "Ninguno",
       "files": "Archivos del paquete",
       "pluginRunsCode": "Un plugin es código que se ejecuta en este equipo. Tras instalarlo queda desactivado hasta que lo actives."
-    }
+    },
+    "catalogFailed": "No se pudo leer la lista del hub \"{hub}\": {error}\nRevisa su dirección en Ajustes → Hubs."
   },
   "search": {
     "placeholder": "Buscar flujos, aplicaciones, proyectos y etiquetas...",
@@ -2014,9 +2046,12 @@
       "explain": "Aún no está instalado. Instálalo para completar el resto y ejecutarlo.",
       "plugin": {
         "notInstalled": "Necesita {name}, que no está instalado.",
+        "notOnHub": "Necesita {name}, que no está instalado, y ninguno de tus hubs lo ofrece.",
         "disabled": "Necesita {name}, que está desactivado.",
         "missing": "Necesita {name}, pero no se encuentra su carpeta.",
-        "notLoaded": "Necesita {name}. Está instalado pero aún no cargado: reinicia Core."
+        "notLoaded": "Necesita {name}. Está instalado pero aún no cargado: reinicia Core.",
+        "ambiguous": "Hay varios plugins llamados {name} instalados, ninguno del hub de este flujo de trabajo ni de Tipeline Hub. Elige el que debe usar:",
+        "choice": "El hub de este flujo de trabajo tiene su propio {name}. Instálalo, o sigue usando el que tienes:"
       },
       "openPlugins": "Abrir Plugins",
       "pluginInstalled": "{name} está instalado y activado.",
@@ -2963,7 +2998,7 @@
   },
   "actionsLibrary": {
     "searchPlaceholder": "Buscar acciones...",
-    "customPlugins": "Plugins personalizados",
+    "plugins": "Plugins",
     "noMatch": "Ninguna acción coincide con \"{query}\"",
     "addToEnd": "Añadir {name} como último paso",
     "results": "{count} resultado | {count} resultados",
@@ -3276,7 +3311,7 @@
     "installTitle": "¿Instalar \"{name}\"?",
     "installFrom": "De {hub} · por {author} · v{version}",
     "installNote": "Instalar no ejecuta nada. Puedes revisar cada paso antes de ejecutarlo.",
-    "previewFailed": "No se pudo comprobar qué puede hacer este flujo de trabajo: {error}",
+    "previewFailed": "Tipeline no instalará este flujo de trabajo: {error}",
     "install": "Instalar",
     "archiveCan": "Los flujos de trabajo de este archivo pueden:",
     "archiveChecking": "Comprobando qué pueden hacer los flujos de trabajo de este archivo…",

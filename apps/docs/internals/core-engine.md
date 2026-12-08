@@ -234,7 +234,7 @@ Core.pluginUsage(group)
 ### Hub Management
 
 ```typescript
-Core.hubList() / hubAdd() / hubUpdate() / hubRemove() / hubSetEnabled()
+Core.hubList() / hubAdd() / hubUpdate() / hubRemove() / hubSetEnabled() / hubSetAutoUpdate()
 Core.hubCatalog(hubId)
 Core.hubInstallTask() / hubInstallApp() / hubInstallPlugin()
 Core.hubUpdateTask() / hubUpdateApp() / hubUpdatePlugin()

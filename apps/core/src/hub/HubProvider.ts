@@ -18,6 +18,11 @@ export interface HubCatalogItem {
    */
   checksum?: string;
   /**
+   * `ed25519:<key id>:<base64>`: the publisher's signature over the type, identifier,
+   * version and checksum (see HubSignature). Required on the official hub.
+   */
+  signature?: string;
+  /**
    * Thumbnail shown in the Hub browser. For a remote hub this is a plain URL
    * the renderer can load directly; for a local-folder hub it's already
    * inlined as a base64 data URL by `fetchCatalog` (see LocalFolderHubProvider),
@@ -42,4 +47,12 @@ export interface HubProvider {
   fetchFile(hub: Hub, item: HubCatalogItem): Promise<string>;
   /** Resolves an item's `image` to a local filesystem path, for copying into the installed entity's own storage. Returns null if the item has no image or it's a remote URL (nothing to copy — the URL is used as-is). */
   fetchImageFile(hub: Hub, item: HubCatalogItem): Promise<string | null>;
+  /** The `namespace` the hub's hub.json declares for its plugins, or null. */
+  fetchDeclaredNamespace(hub: Hub): Promise<string | null>;
+}
+
+/** A hub.json's declared plugin namespace, when it's a string. */
+export function declaredNamespace(catalog: unknown): string | null {
+  const value = (catalog as any)?.namespace;
+  return typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : null;
 }

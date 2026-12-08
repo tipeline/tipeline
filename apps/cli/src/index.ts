@@ -4,6 +4,7 @@ import { maskDashIdentifiers, unmaskDashIdentifiers } from './dashIdentifiers';
 import { Command } from 'commander';
 import { createRequire } from 'module';
 import CommandService from './CommandService';
+import { hubKeygen, hubSign, hubVerify } from './hubSigningCommands';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json');
@@ -301,7 +302,63 @@ hub
   .argument('<type>', 'Hub type: "remote" or "local_folder"')
   .argument('<target>', 'Base URL or GitHub repo link (remote), or absolute folder path (local_folder)')
   .option('--token <token>', 'Access token for a private remote hub (sent as a Bearer token to the hub\'s own host)')
-  .action((name, type, target, options) => CommandService.hubAdd(name, type, target, options.token));
+  .option(
+    '--key <publicKey>',
+    'Public signing key (from `tipeline hub keygen`): install only items signed with it. Repeat for more keys',
+    (value: string, previous: string[] = []) => [...previous, value]
+  )
+  .option('--no-auto-update', 'Never update items from this hub by themselves; updates wait to be reviewed')
+  .option(
+    '--namespace <namespace>',
+    'Names its plugins (<namespace>/<group>). Default: the one its hub.json declares, or one made from its name'
+  )
+  .action((name, type, target, options) =>
+    CommandService.hubAdd(name, type, target, options.token, {
+      signingKeys: options.key,
+      autoUpdate: options.autoUpdate,
+      namespace: options.namespace,
+    })
+  );
+
+hub
+  .command('keys')
+  .description('Set the public signing keys a hub\'s items must be signed with, or remove them when none are given')
+  .argument('<id>', 'Hub ID')
+  .argument('[publicKeys...]', 'Public keys from `tipeline hub keygen` (omit to stop requiring signatures)')
+  .action((id, publicKeys) => CommandService.hubSetSigningKeys(id, publicKeys ?? []));
+
+hub
+  .command('auto-update')
+  .description('Turn automatic updates from a hub on or off (off: updates wait to be reviewed)')
+  .argument('<id>', 'Hub ID')
+  .argument('<state>', '"on" or "off"')
+  .action((id, state) => CommandService.hubSetAutoUpdate(id, state));
+
+hub
+  .command('keygen')
+  .description('Create a signing key for publishing a hub (asks for a passphrase); prints the public key')
+  .option('--out <file>', 'Where to write the key file (default ~/.tipeline-signing/hub-signing-key.json)')
+  .option('--show', 'Print the public key of an existing key file instead')
+  .action((options) => runLocal(() => hubKeygen(options)));
+
+hub
+  .command('sign')
+  .description('Sign every item in a hub folder\'s hub.json whose file matches its checksum')
+  .argument('<folder>', 'The hub\'s folder, or a checkout of its repo (where hub.json is)')
+  .option('--key <file>', 'Key file (default TIPELINE_SIGNING_KEY or ~/.tipeline-signing/hub-signing-key.json)')
+  .option('--dry-run', 'Show what would be signed, without the key')
+  .action((folder, options) => runLocal(() => hubSign(folder, options)));
+
+hub
+  .command('verify')
+  .description('Check a hub folder the way Tipeline will: every item signed with one of the keys, every file matching its checksum')
+  .argument('<folder>', 'The hub\'s folder, or a checkout of its repo (where hub.json is)')
+  .requiredOption(
+    '--key <publicKey>',
+    'Public signing key to check against. Repeat for more keys',
+    (value: string, previous: string[] = []) => [...previous, value]
+  )
+  .action((folder, options) => runLocal(() => hubVerify(folder, options.key)));
 
 hub
   .command('token')
@@ -340,7 +397,23 @@ hub
   .argument('<type>', '"workflow", "app", or "plugin" ("task" also accepted)')
   .argument('<hubId>', 'Hub ID')
   .argument('<itemIdentifier>', 'Item identifier as listed in the hub catalog')
-  .action((type, hubId, itemIdentifier) => CommandService.hubInstall(type, hubId, itemIdentifier));
+  .option(
+    '--use <group=plugin>',
+    'Workflows and apps: which installed plugin a plugin group means, e.g. --use gmail=acme/gmail. Repeat for more',
+    (value: string, previous: string[] = []) => [...previous, value]
+  )
+  .action((type, hubId, itemIdentifier, options) => {
+    const pluginChoices: Record<string, string> = {};
+    for (const entry of options.use ?? []) {
+      const [group, key] = String(entry).split('=', 2).map((part) => part.trim());
+      if (!group || !key) {
+        console.error(`--use takes <group>=<plugin key>, like gmail=tipeline/gmail (got "${entry}").`);
+        process.exit(1);
+      }
+      pluginChoices[group] = key;
+    }
+    return CommandService.hubInstall(type, hubId, itemIdentifier, { pluginChoices });
+  });
 
 hub
   .command('check')
@@ -362,9 +435,7 @@ hub
     '--accept-breaking',
     'Plugins: install even though saved workflow steps would stop working with the new version'
   )
-  .action((type, identifier, options) =>
-    CommandService.hubUpdate(type, identifier, { acceptBreaking: !!options.acceptBreaking })
-  );
+  .action((type, identifier, options) => CommandService.hubUpdate(type, identifier, { acceptBreaking: !!options.acceptBreaking }));
 
 // Plugin Commands
 const plugin = program
@@ -379,14 +450,22 @@ plugin
 plugin
   .command('enable')
   .description('Turn a plugin on. It runs its own code on this machine, so enable only ones you trust')
-  .argument('<plugin>', 'Plugin identifier, group or name')
+  .argument('<plugin>', 'Plugin key (tipeline/gmail), group when only one has it, identifier or name')
   .action((identifier) => CommandService.pluginSetEnabled(identifier, true));
 
 plugin
   .command('disable')
   .description('Turn a plugin off. Workflows that use it fail until it is on again')
-  .argument('<plugin>', 'Plugin identifier, group or name')
+  .argument('<plugin>', 'Plugin key (tipeline/gmail), group when only one has it, identifier or name')
   .action((identifier) => CommandService.pluginSetEnabled(identifier, false));
+
+plugin
+  .command('remove')
+  .description(
+    'Uninstall a plugin for good: its folder moves to ~/.tipeline/removed-plugins and it stays gone after a restart'
+  )
+  .argument('<plugin>', 'Plugin key (tipeline/gmail), identifier or name')
+  .action((identifier) => CommandService.pluginRemove(identifier));
 
 // Schedule Commands
 const schedule = program
@@ -459,3 +538,13 @@ agent
 program.hook('preAction', (_program, actionCommand) => unmaskDashIdentifiers(actionCommand as any));
 
 program.parse(maskDashIdentifiers(process.argv));
+
+/** Runs a command that works on local files only (no Core), printing errors plainly. */
+async function runLocal(fn: () => unknown) {
+  try {
+    await fn();
+  } catch (err: any) {
+    console.error(err?.message ?? String(err));
+    process.exitCode = 1;
+  }
+}

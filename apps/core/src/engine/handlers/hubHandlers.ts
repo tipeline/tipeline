@@ -44,6 +44,17 @@ export const registerHubHandlers = (transport: ITransport) => {
     }
   });
 
+  transport.on('hubSetAutoUpdate', async (message: any, client: any) => {
+    if (!client) return;
+    try {
+      const { id, autoUpdate } = message.payload;
+      const result = await Core.hubSetAutoUpdate(id, autoUpdate);
+      transport.emit(client, 'onHubSetAutoUpdate', IPCMessage.success(result, message.correlationId));
+    } catch (error: any) {
+      transport.emit(client, 'onHubSetAutoUpdate', IPCMessage.failure(error.message, message.correlationId));
+    }
+  });
+
   transport.on('hubSetEnabled', async (message: any, client: any) => {
     if (!client) return;
     try {
@@ -90,8 +101,10 @@ export const registerHubHandlers = (transport: ITransport) => {
   transport.on('hubInstallTask', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const { hubId, itemIdentifier } = message.payload;
-      const result = await Core.hubInstallTask(hubId, itemIdentifier);
+      const { hubId, itemIdentifier, pluginChoices } = message.payload;
+      const result = await Core.hubInstallTask(hubId, itemIdentifier, {
+        pluginChoices: pluginChoices && typeof pluginChoices === 'object' ? pluginChoices : undefined,
+      });
       transport.emit(client, 'onHubInstallTask', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onHubInstallTask', IPCMessage.failure(error.message, message.correlationId));
@@ -101,8 +114,10 @@ export const registerHubHandlers = (transport: ITransport) => {
   transport.on('hubInstallApp', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const { hubId, itemIdentifier } = message.payload;
-      const result = await Core.hubInstallApp(hubId, itemIdentifier);
+      const { hubId, itemIdentifier, pluginChoices } = message.payload;
+      const result = await Core.hubInstallApp(hubId, itemIdentifier, {
+        pluginChoices: pluginChoices && typeof pluginChoices === 'object' ? pluginChoices : undefined,
+      });
       transport.emit(client, 'onHubInstallApp', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onHubInstallApp', IPCMessage.failure(error.message, message.correlationId));

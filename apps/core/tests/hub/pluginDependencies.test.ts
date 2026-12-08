@@ -20,6 +20,10 @@ function writePackage(pkg: unknown) {
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
 }
 
+function writeLock() {
+  fs.writeFileSync(path.join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: {} }));
+}
+
 function childThat(emit: (child: any) => void) {
   vi.mocked(spawn).mockImplementation(() => {
     const child = new EventEmitter() as any;
@@ -65,11 +69,13 @@ describe('pluginHasDependencies', () => {
 });
 
 describe('npmCommand', () => {
-  it('uses the npm on PATH when no bundled copy exists', () => {
+  it('uses the npm on PATH when no bundled copy exists, with scripts off too', () => {
     const cmd = npmCommand(bundledCli);
     expect(cmd.program).toBe('npm');
     expect(cmd.bundled).toBe(false);
-    expect(cmd.args).not.toContain('--ignore-scripts');
+    expect(cmd.args[0]).toBe('ci');
+    expect(cmd.args).toContain('--ignore-scripts');
+    expect(cmd.args).toContain('--omit=dev');
   });
 
   it('runs the bundled npm with this Node, scripts off', () => {
@@ -78,7 +84,7 @@ describe('npmCommand', () => {
     const cmd = npmCommand(bundledCli);
     expect(cmd.program).toBe(process.execPath);
     expect(cmd.args[0]).toBe(bundledCli);
-    expect(cmd.args).toContain('install');
+    expect(cmd.args[1]).toBe('ci');
     expect(cmd.args).toContain('--ignore-scripts');
     expect(cmd.env?.ELECTRON_RUN_AS_NODE).toBe('1');
     expect(cmd.bundled).toBe(true);
@@ -92,22 +98,43 @@ describe('installPluginDependencies', () => {
     expect(spawn).not.toHaveBeenCalled();
   });
 
-  it('runs npm in the plugin folder when it has packages', async () => {
+  it('runs npm ci in the plugin folder when it has packages and a lockfile', async () => {
     writePackage({ dependencies: { dayjs: '^1' } });
+    writeLock();
     childThat((child) => child.emit('exit', 0));
     await installPluginDependencies(dir, bundledCli);
-    expect(spawn).toHaveBeenCalledWith('npm', expect.arrayContaining(['install']), expect.objectContaining({ cwd: dir }));
+    expect(spawn).toHaveBeenCalledWith(
+      'npm',
+      expect.arrayContaining(['ci', '--ignore-scripts']),
+      expect.objectContaining({ cwd: dir })
+    );
+  });
+
+  it('accepts npm-shrinkwrap.json as the lockfile', async () => {
+    writePackage({ dependencies: { dayjs: '^1' } });
+    fs.writeFileSync(path.join(dir, 'npm-shrinkwrap.json'), '{}');
+    childThat((child) => child.emit('exit', 0));
+    await installPluginDependencies(dir, bundledCli);
+    expect(spawn).toHaveBeenCalled();
+  });
+
+  it('refuses a plugin with packages but no lockfile, before running npm', async () => {
+    writePackage({ dependencies: { dayjs: '^1' } });
+    await expect(installPluginDependencies(dir, bundledCli)).rejects.toThrow(/no package-lock\.json/);
+    expect(spawn).not.toHaveBeenCalled();
   });
 
   it('explains a missing npm instead of "spawn npm ENOENT"', async () => {
     writePackage({ dependencies: { dayjs: '^1' } });
+    writeLock();
     childThat((child) => child.emit('error', Object.assign(new Error('spawn npm ENOENT'), { code: 'ENOENT' })));
     await expect(installPluginDependencies(dir, bundledCli)).rejects.toThrow(/npm was not found.*Node\.js/);
   });
 
   it('fails on a non-zero exit', async () => {
     writePackage({ dependencies: { dayjs: '^1' } });
+    writeLock();
     childThat((child) => child.emit('exit', 1));
-    await expect(installPluginDependencies(dir, bundledCli)).rejects.toThrow(/npm install exited with code 1/);
+    await expect(installPluginDependencies(dir, bundledCli)).rejects.toThrow(/npm ci exited with code 1/);
   });
 });

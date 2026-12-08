@@ -4,17 +4,19 @@ Everything ships on one version: Desktop 0.4.0 contains Core 0.4.0, and CLI 0.4.
 
 ## Make a release
 
-1. Merge `dev` into `main`, and work from `main`.
-2. Set the version: `npm run version:set -- 0.4.0`, then commit it, tag it `v0.4.0`, and push both. The workflow refuses a commit that isn't tagged with its own version.
+`main` only takes pull requests: no direct pushes or force pushes, and every commit must be signed. That holds for admins too.
+
+1. Branch `release/v0.4.0` from `dev` and set the version: `npm run version:set -- 0.4.0`, then commit it and push the branch.
+2. Open a pull request from `release/v0.4.0` into `main` and merge it with **Create a merge commit**. Then pull `main`, tag the merge commit `v0.4.0` and push the tag. The workflow refuses a commit that isn't tagged with its own version.
 3. Publish it, one of two ways:
    - **GitHub Actions:** run the **Release** workflow from the Actions tab. It tests, builds the Apple Silicon and Intel installers and creates a draft release. Tick **Also publish the packages to npm** if this release includes them. Free, since the repo is public.
    - **By hand:** `npm run build`, then `npm run publish:npm` (add `-- --dry-run` to see what would go out), then `npm -w apps/desktop run build -- --publish always` on your Mac. That signs, notarizes and uploads the installers to a draft release named `v<version>` (see [Mac signing](#mac-signing)). It only builds for the kind of Mac it runs on: an Apple Silicon Mac makes an Apple Silicon installer. Installers also land in `apps/desktop/release/<version>/`.
 4. Check the draft on GitHub, and publish it.
 5. Merge `main` back into `dev`, so `dev` has the version commit.
 
-Use a regular merge for `dev` into `main`, not a squash, or the two branches stop sharing history and the next merge conflicts.
+Use a regular merge into `main`, not a squash, or `dev` and `main` stop sharing history and the next merge conflicts.
 
-For an npm-only release, `npm run release:npm -- 0.4.0` (from a clean `dev`) does steps 1, 2, the by-hand build and publish, and 5 in one go, stopping at the first step that fails.
+For an npm-only release, `npm run release:npm -- 0.4.0` (from a clean `dev`) does steps 1, 2, the by-hand build and publish, and 5 in one go, stopping at the first step that fails. It opens and merges the pull request itself, so it needs the GitHub CLI, logged in (`gh auth login`).
 
 A publish that fails halfway can be rerun: versions already on npm are skipped.
 

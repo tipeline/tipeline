@@ -191,12 +191,15 @@ const SPANISH: Array<[string, string]> = [
   ['de', ''],
 ];
 
+// Drops trailing `.`, `!` and `?`. A loop, not /[.!?]+$/, which is slow on long runs of them.
+function trimEndPunctuation(text: string): string {
+  let end = text.length;
+  while (end > 0 && '.!?'.includes(text[end - 1])) end--;
+  return text.slice(0, end);
+}
+
 function normalize(text: string): string {
-  let s = text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[.!?]+$/, '')
+  let s = trimEndPunctuation(text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
     .replace(/\s+/g, ' ')
     .trim();
   for (const [from, to] of SPANISH) {
@@ -283,7 +286,7 @@ function parseRecurring(text: string): ParsedSchedule {
   // An hour window for intervals: "between 9 and 17", "from 9am to 5pm".
   let window: { from: number; to: number } | null = null;
   const win = s.match(
-    /\b(?:between|from)\s+(\d{1,2})(?::00)?\s*(am|pm)?\s+(?:and|to|until|-)\s+(\d{1,2})(?::00)?\s*(am|pm)?/
+    /\b(?:between|from)\s+(\d{1,2})(?::00)?(?:\s*(am|pm))?\s+(?:and|to|until|-)\s+(\d{1,2})(?::00)?(?:\s*(am|pm))?/
   );
   if (win) {
     const from = toTime(win[1], undefined, win[2]);

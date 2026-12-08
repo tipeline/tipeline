@@ -18,6 +18,8 @@ import { AssetService, type AssetKind } from '@/asset/AssetService';
 import type { Hub } from '@database/models/Hub';
 import type { HubCatalogItem, HubCatalogItemType, HubProvider } from '@/hub/HubProvider';
 import { splitAppDocument } from '@utils/appDocument';
+import { forEachStep, namespaceOfHub, pinActions, type PinContext } from '@/plugin/PluginKeys';
+import { isPluginKey, plainGroup, pluginKey } from '@tipeline/utils';
 import { HubUpdateEventService, type HubAttention, type HubEventItem } from '@database/services/HubUpdateEventService';
 import { checkHubFileVersion, hubUpdateState, HubUpdateHeldError, type HubUpdateState } from '@/hub/HubUpdatePolicy';
 import { appUpdateChanges, workflowUpdateChanges } from '@/hub/HubUpdatePreview';
@@ -62,19 +64,45 @@ function hubPluginDir(hub: Hub, item: HubCatalogItem): string {
 }
 
 /**
- * A plugin's `group` is the first part of its action names (`drupal.createNode`), so only
- * one installed plugin can have it. Refuses when another plugin, one whose folder still
- * exists, already has `group`. `ownDir` is the folder being replaced, which may keep it.
+ * A plugin is installed under its key, `<hub namespace>/<group>` (see PluginKeys), so
+ * plugins with the same group from different hubs live side by side. Refuses when another
+ * plugin, one whose folder still exists, already has the key: two items on the same hub
+ * with the same group. `ownDir` is the folder being replaced, which may keep it.
  */
 async function checkGroupFree(hub: Hub, item: HubCatalogItem, group: string, ownDir: string | undefined) {
-  const owner = await PluginService.getByGroup(group);
+  const key = pluginKey(namespaceOfHub(hub), group);
+  const owner = await PluginService.getByGroup(key);
   if (!owner || owner.path === ownDir || !fs.existsSync(owner.path)) return;
-  const detail = await PluginService.getByIdentifier(owner.identifier);
-  const where = detail?.hub_name ? `installed from hub "${detail.hub_name}"` : 'added by hand';
   throw new Error(
-    `Can't install "${item.name ?? item.identifier}" from hub "${hub.name}": its actions are named "${group}.…", ` +
-      `and the plugin "${owner.name ?? group}" (${where}) already uses that name. Remove that plugin first to install this one.`
+    `Can't install "${item.name ?? item.identifier}" from hub "${hub.name}": its actions are named "${key}.…", ` +
+      `and the plugin "${owner.name ?? key}", already installed from this hub, uses that name. ` +
+      `A hub can have only one plugin per group.`
   );
+}
+
+export interface HubInstallOptions {
+  /**
+   * Which plugin a plain group means, by group (`{ gmail: 'acme/gmail' }`), when the person
+   * picked one in the install dialog. Otherwise the resolution rules decide (PluginKeys).
+   */
+  pluginChoices?: Record<string, string>;
+}
+
+/**
+ * The plugins an installed workflow is pinned to, by plain group, so an update keeps using
+ * the same ones even if a hub later offers another plugin with that group.
+ */
+function pinnedChoices(source: unknown): Record<string, string> {
+  const choices: Record<string, string> = {};
+  try {
+    const parsed = typeof source === 'string' ? JSON.parse(source) : source;
+    forEachStep((parsed as any)?.pipeline?.actions, (step) => {
+      if (isPluginKey(step.group)) choices[plainGroup(step.group)] = step.group;
+    });
+  } catch {
+    // Nothing pinned to keep.
+  }
+  return choices;
 }
 
 function eventItem(type: HubCatalogItemType, record: any): HubEventItem {
@@ -133,7 +161,12 @@ export class HubSyncService {
   // Task
   // ---------------------------------------------------------------------
 
-  private static async fetchAndValidateTask(hub: Hub, item: HubCatalogItem) {
+  /**
+   * Reads and checks a hub workflow. Its plain plugin groups are pinned to installed plugins
+   * first (PluginKeys: the hub's own, else Tipeline Hub's, else the only one, or `pin.choices`),
+   * so the steps are checked against, and stored with, the exact plugin they'll run with.
+   */
+  private static async fetchAndValidateTask(hub: Hub, item: HubCatalogItem, pin: PinContext = {}) {
     const filePath = await HubProviderFactory.getProvider(hub).fetchFile(hub, item);
     let rawTask: unknown;
     try {
@@ -151,6 +184,16 @@ export class HubSyncService {
       validatedTask.pipeline.actions = addActionsIdentifiers(validatedTask.pipeline.actions);
     }
 
+    const { unresolved } = await pinActions(validatedTask.pipeline?.actions, { hubNamespace: namespaceOfHub(hub), ...pin });
+    if (unresolved.length) {
+      throw new Error(
+        `Can't install workflow "${validatedTask.name ?? item.identifier}" from hub "${hub.name}": it needs ` +
+          unresolved.map((group) => `the "${group}" plugin`).join(', ') +
+          `, which ${unresolved.length > 1 ? "aren't" : "isn't"} installed. Install ${unresolved.length > 1 ? 'them' : 'it'} first ` +
+          `(the Hub page offers it from the hubs that have it, or: tipeline hub install plugin <hub> <plugin>).`
+      );
+    }
+
     const actionTypeErrors = await TaskValidator.validateActionTypes(validatedTask.pipeline?.actions ?? [], undefined, {
       params: true,
     });
@@ -161,12 +204,12 @@ export class HubSyncService {
     return validatedTask;
   }
 
-  static async installTask(hubId: string, itemIdentifier: string) {
+  static async installTask(hubId: string, itemIdentifier: string, { pluginChoices }: HubInstallOptions = {}) {
     const { hub, provider, item } = await getHubAndItem(hubId, itemIdentifier, 'task');
     const existing = await TaskService.getByHubRef(hub.id, item.identifier);
     if (existing) throw new Error(`Workflow "${item.identifier}" is already installed from hub "${hub.name}"`);
 
-    const validatedTask = await this.fetchAndValidateTask(hub, item);
+    const validatedTask = await this.fetchAndValidateTask(hub, item, { choices: pluginChoices });
 
     const installed = await TaskService.installFromHub({
       name: validatedTask.name,
@@ -194,7 +237,8 @@ export class HubSyncService {
     try {
       const { hub, item } = await getHubAndItem(record.hub_id, record.hub_task_identifier, 'task');
       if (hubUpdateState(record.version, item.version) === 'current') return record;
-      const validatedTask = await this.fetchAndValidateTask(hub, item);
+      // Keeps the plugins it was pinned to; a plugin it starts using is resolved as on install.
+      const validatedTask = await this.fetchAndValidateTask(hub, item, { choices: pinnedChoices(record.source) });
       checkHubFileVersion(record.name, record.version, validatedTask.version, automatic);
       const updated = await TaskService.markSynced(taskIdentifier, item.version, JSON.stringify(validatedTask));
       await HubUpdateEventService.recordUpdated(eventItem('task', record), updated?.version, !automatic);
@@ -218,7 +262,7 @@ export class HubSyncService {
    * is installed now. The app (with placeholder identifiers) and the catalog entries
    * are checked first, so a broken app or a missing workflow installs nothing.
    */
-  private static async resolveHubWorkflows(hub: Hub, rawApp: any): Promise<any> {
+  private static async resolveHubWorkflows(hub: Hub, rawApp: any, options: HubInstallOptions = {}): Promise<any> {
     const declared: Record<string, any> = rawApp?.workflows && typeof rawApp.workflows === 'object' ? rawApp.workflows : {};
     const refs = Object.entries(declared).filter(([, ref]) => ref && typeof ref === 'object' && typeof ref.hub === 'string');
     if (!refs.length) return rawApp;
@@ -241,7 +285,7 @@ export class HubSyncService {
     const resolved: Record<string, string> = {};
     for (const [alias, ref] of refs) {
       const existing = await TaskService.getByHubRef(hub.id, ref.hub);
-      resolved[alias] = existing ? existing.identifier : (await this.installTask(hub.id, ref.hub)).identifier;
+      resolved[alias] = existing ? existing.identifier : (await this.installTask(hub.id, ref.hub, options)).identifier;
     }
     return withIdentifiers(resolved);
   }
@@ -258,12 +302,12 @@ export class HubSyncService {
     return rawApp;
   }
 
-  static async installApp(hubId: string, itemIdentifier: string) {
+  static async installApp(hubId: string, itemIdentifier: string, options: HubInstallOptions = {}) {
     const { hub, provider, item } = await getHubAndItem(hubId, itemIdentifier, 'app');
     const existing = await AppService.getByHubRef(hub.id, item.identifier);
     if (existing) throw new Error(`App "${item.identifier}" is already installed from hub "${hub.name}"`);
 
-    const rawApp = await this.resolveHubWorkflows(hub, await this.fetchApp(hub, item));
+    const rawApp = await this.resolveHubWorkflows(hub, await this.fetchApp(hub, item), options);
     const { name, version, description, author, source } = splitAppDocument(rawApp, item.version);
 
     const installed = await AppService.installFromHub({
@@ -393,6 +437,12 @@ export class HubSyncService {
     const { hub, provider, item } = await getHubAndItem(hubId, itemIdentifier, 'plugin');
     const existing = await PluginService.getByHubRef(hub.id, item.identifier);
     if (existing) throw new Error(`Plugin "${item.identifier}" is already installed from hub "${hub.name}"`);
+    // Before its first plugin, a hub takes the namespace its hub.json declares, if it can.
+    try {
+      await HubService.adoptDeclaredNamespace(hub, await provider.fetchDeclaredNamespace(hub));
+    } catch {
+      // Keeps the one it has.
+    }
 
     // A folder already there without a link (a leftover) is reinstalled over.
     const group = await this.applyPluginPackage(hub, item, hubPluginDir(hub, item));
@@ -538,7 +588,8 @@ export class HubSyncService {
         }
 
         const state = hubUpdateState(record.version, item.version);
-        if (state === 'available' && record.auto_update) {
+        // The hub's own switch wins: an organization can hold every update from a hub for review.
+        if (state === 'available' && record.auto_update && hub.auto_update !== false) {
           await applyUpdate(record.identifier);
         } else {
           await HubUpdateEventService.setAttention(eventTarget, attentionFor(state, item.version));

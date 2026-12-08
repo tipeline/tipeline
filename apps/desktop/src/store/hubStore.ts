@@ -14,6 +14,14 @@ export interface Hub {
   hasToken: boolean;
   /** The official hub: ships with Tipeline, can be switched off but not edited or removed. */
   builtIn?: boolean;
+  /** False: nothing from this hub updates by itself; updates wait to be reviewed. */
+  auto_update: boolean;
+  /** Public keys the hub's items must be signed with (empty: the hub doesn't sign). */
+  signingKeys: { id: string; publicKey: string }[];
+  /** Whether Tipeline requires a signature on every item (always for Tipeline Hub). */
+  signed: boolean;
+  /** Names its plugins: `<namespace>/<group>` (Tipeline Hub's is `tipeline`). */
+  namespace?: string | null;
 }
 
 export const useHubStore = defineStore('hub', () => {
@@ -39,16 +47,19 @@ export const useHubStore = defineStore('hub', () => {
     type: 'remote' | 'local_folder';
     target: string;
     token?: string;
+    signingKeys?: string[];
+    autoUpdate?: boolean;
+    namespace?: string;
   }): Promise<Hub> {
     const hub = await invokeCore<Hub>(SEND.HUB_ADD, data);
     hubs.value.push(hub);
     return hub;
   }
 
-  /** A `token` left out keeps the saved one; `null` removes it. */
+  /** A `token` or `signingKeys` left out keeps the saved one; `null` removes it. */
   async function update(
     id: string,
-    data: Partial<{ name: string; target: string; token: string | null }>
+    data: Partial<{ name: string; target: string; token: string | null; signingKeys: string[] | null; namespace: string }>
   ): Promise<Hub> {
     const hub = await invokeCore<Hub>(SEND.HUB_UPDATE, { id, ...data });
     const idx = hubs.value.findIndex((h) => h.id === id);
@@ -67,10 +78,16 @@ export const useHubStore = defineStore('hub', () => {
     if (idx !== -1) hubs.value[idx] = hub;
   }
 
+  async function setAutoUpdate(id: string, autoUpdate: boolean): Promise<void> {
+    const hub = await invokeCore<Hub>(SEND.HUB_SET_AUTO_UPDATE, { id, autoUpdate });
+    const idx = hubs.value.findIndex((h) => h.id === id);
+    if (idx !== -1) hubs.value[idx] = hub;
+  }
+
   async function checkOne(id: string): Promise<void> {
     await invokeCore(SEND.HUB_CHECK_ONE, { hubId: id });
     await load();
   }
 
-  return { hubs, loading, selectedHubId, enabledHubs, load, add, update, remove, setEnabled, checkOne };
+  return { hubs, loading, selectedHubId, enabledHubs, load, add, update, remove, setEnabled, setAutoUpdate, checkOne };
 });

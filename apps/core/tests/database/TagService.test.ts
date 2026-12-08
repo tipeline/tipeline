@@ -34,6 +34,10 @@ describe('TagService (tags are lowercase)', () => {
     ).toEqual(['testasd', 'heart rate', 'content-types', 'ip-addresses', 'programación', 'éxito', 'nodejs', 'año 2026']);
   });
 
+  it('trims long runs of spaces and hyphens quickly', () => {
+    expect(TagService.normalizeLabels([`a${' -'.repeat(50000)}`, `${'- '.repeat(50000)}b`])).toEqual(['a', 'b']);
+  });
+
   it('refuses a tag with no letters or numbers on the Tags page', async () => {
     await expect(TagService.create('@#$')).rejects.toThrow('Tag label is required');
   });

@@ -207,6 +207,7 @@ export const SEND = {
   HUB_REMOVE: 'hubRemove',
   HUB_UPDATE: 'hubUpdate',
   HUB_SET_ENABLED: 'hubSetEnabled',
+  HUB_SET_AUTO_UPDATE: 'hubSetAutoUpdate',
   HUB_CATALOG: 'hubCatalog',
   HUB_INSTALL_TASK: 'hubInstallTask',
   HUB_PREVIEW_TASK: 'hubPreviewTask',

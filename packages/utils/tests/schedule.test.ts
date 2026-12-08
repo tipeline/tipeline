@@ -100,6 +100,7 @@ describe('repeating schedules in words', () => {
     ['on the 1st and 15th of every month at 6am', '0 6 1,15 * *'],
     ['every 15 minutes on weekdays', '*/15 * * * 1-5'],
     ['every 15 minutes between 9 and 17', '*/15 9-16 * * *'],
+    ['every 15 minutes from 9 am to 5 pm!!', '*/15 9-16 * * *'],
     ['every 2 hours from 8am to 6pm on weekdays', '0 8-18/2 * * 1-5'],
     ['Every weekday at 9AM.', '0 9 * * 1-5'],
   ])('%s → %s', (text, cron) => {
