@@ -60,10 +60,12 @@ import type { RunTrigger } from '@engine/runner/IJobRunner';
 import { PluginLoader } from '@/plugin/PluginLoader';
 import { AppSettings } from '@engine/AppSettings';
 import { HubService, isBuiltInHub } from '@database/services/HubService';
+import { requiresSignature } from '@/hub/HubSignature';
+import { keyIdOf } from '@tipeline/utils/hubSigning';
 import type { Hub } from '@database/models/Hub';
 import { HubUpdateEventService } from '@database/services/HubUpdateEventService';
 import { HubProviderFactory } from '@/hub/HubProviderFactory';
-import { HubSyncService } from '@/hub/HubSyncService';
+import { HubSyncService, type HubInstallOptions } from '@/hub/HubSyncService';
 import { AssetService } from '@/asset/AssetService';
 import { BackupService, type RestoreMode, type RestoreResult } from '@/backup/BackupService';
 import { splitAppDocument } from '@utils/appDocument';
@@ -2227,6 +2229,7 @@ export default class Core {
 
   static async pluginScan() {
     await PluginLoader.load();
+    await TaskService.pinStoredPlugins();
     return Core.pluginList();
   }
 
@@ -2240,19 +2243,17 @@ export default class Core {
     if (enabled && plugin?.path) {
       await PluginLoader.reloadSingle(plugin.path);
     } else if (!enabled && plugin?.group) {
-      delete PluginActionRegistry[plugin.group];
-      delete PluginParamsRegistry[plugin.group];
-      delete PluginDocsRegistry[plugin.group];
-      delete PluginRulesRegistry[plugin.group];
-      delete PluginSchemaRegistry[plugin.group];
-      delete PluginReturnsRegistry[plugin.group];
-      delete PluginCacheableRegistry[plugin.group];
+      PluginLoader.unregister(plugin.group);
     }
     return plugin;
   }
 
+  /**
+   * Uninstalls a plugin for good: its folder moves to ~/.tipeline/removed-plugins, so it
+   * doesn't come back on the next start. Workflows using it then report it as missing.
+   */
   static async pluginRemove(identifier: string) {
-    return await PluginService.remove(identifier);
+    return await PluginLoader.uninstall(identifier);
   }
 
   static async pluginUsage(group: string): Promise<{ count: number; tasks: { name: string; identifier: string }[] }> {
@@ -2280,23 +2281,62 @@ export default class Core {
   // Hub
   // ---------------------------------------------------------------------
 
-  /** A hub as clients see it: the token is swapped for `hasToken`, so it never leaves Core. */
+  /**
+   * A hub as clients see it: the token is swapped for `hasToken`, so it never leaves Core.
+   * Signing keys are public, so they're shown, with their ids. `signed` says whether the
+   * hub's items must be signed (always, for Tipeline Hub).
+   */
   private static hubView(hub: Hub) {
-    const { token, ...rest } = hub;
-    return { ...rest, hasToken: !!token, builtIn: isBuiltInHub(hub.id) };
+    const { token, signing_keys, ...rest } = hub;
+    const signingKeys = (signing_keys ?? []).map((publicKey) => ({ id: keyIdOf(publicKey), publicKey }));
+    return {
+      ...rest,
+      auto_update: hub.auto_update !== false,
+      hasToken: !!token,
+      builtIn: isBuiltInHub(hub.id),
+      signingKeys,
+      signed: requiresSignature(hub),
+    };
   }
 
   static async hubList() {
     return (await HubService.list()).map((hub) => Core.hubView(hub));
   }
 
-  static async hubAdd(data: { name: string; type: 'remote' | 'local_folder'; target: string; token?: string | null }) {
-    return Core.hubView(await HubService.add(data));
+  static async hubAdd(data: {
+    name: string;
+    type: 'remote' | 'local_folder';
+    target: string;
+    token?: string | null;
+    signingKeys?: string | string[] | null;
+    autoUpdate?: boolean;
+    namespace?: string | null;
+  }) {
+    // Without a namespace given, take the one the hub declares, if it can be read now.
+    let namespace = data.namespace?.trim() || null;
+    if (!namespace) {
+      try {
+        const probe = { id: '', name: data.name, type: data.type, target: data.target, token: data.token ?? null } as Hub;
+        namespace = await HubProviderFactory.getProvider(probe).fetchDeclaredNamespace(probe);
+      } catch {
+        // Unreachable for now: one is made from its name, and the declared one is taken
+        // later, before its first plugin is installed.
+      }
+    }
+    return Core.hubView(await HubService.add({ ...data, namespace }));
   }
 
   static async hubUpdate(
     id: string,
-    data: Partial<{ name: string; type: 'remote' | 'local_folder'; target: string; token: string | null }>
+    data: Partial<{
+      name: string;
+      type: 'remote' | 'local_folder';
+      target: string;
+      token: string | null;
+      signingKeys: string | string[] | null;
+      autoUpdate: boolean;
+      namespace: string;
+    }>
   ) {
     HubWorkflowCatalog.clear();
     return Core.hubView(await HubService.update(id, data));
@@ -2305,6 +2345,10 @@ export default class Core {
   static async hubRemove(id: string) {
     HubWorkflowCatalog.clear();
     return await HubService.remove(id);
+  }
+
+  static async hubSetAutoUpdate(id: string, autoUpdate: boolean) {
+    return Core.hubView(await HubService.setAutoUpdate(id, autoUpdate));
   }
 
   static async hubSetEnabled(id: string, enabled: boolean) {
@@ -2358,16 +2402,18 @@ export default class Core {
     return await HubProviderFactory.getProvider(hub).fetchCatalog(hub);
   }
 
-  static async hubInstallTask(hubId: string, itemIdentifier: string) {
-    return await HubSyncService.installTask(hubId, itemIdentifier);
+  static async hubInstallTask(hubId: string, itemIdentifier: string, options: HubInstallOptions = {}) {
+    return await HubSyncService.installTask(hubId, itemIdentifier, options);
   }
 
-  static async hubInstallApp(hubId: string, itemIdentifier: string) {
-    return await HubSyncService.installApp(hubId, itemIdentifier);
+  static async hubInstallApp(hubId: string, itemIdentifier: string, options: HubInstallOptions = {}) {
+    return await HubSyncService.installApp(hubId, itemIdentifier, options);
   }
 
   static async hubInstallPlugin(hubId: string, itemIdentifier: string) {
-    return await HubSyncService.installPlugin(hubId, itemIdentifier);
+    const installed = await HubSyncService.installPlugin(hubId, itemIdentifier);
+    await TaskService.pinStoredPlugins();
+    return installed;
   }
 
   static async hubUpdateTask(taskIdentifier: string) {

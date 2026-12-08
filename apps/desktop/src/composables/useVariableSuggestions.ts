@@ -25,6 +25,9 @@ import { useConnectionStore } from '@/store/connectionStore';
  * - a field inside an open object that doesn't fit: dimmed, so `{= customer.` still
  *   shows everything that's there.
  */
+/** The fields of an `oauthToken` variable: the token object Core's api.auth returns. */
+const OAUTH_TOKEN_SHAPE = { access_token: '', refresh_token: '', expires_in: 0, token_created_at: 0, scope: '' };
+
 export function useVariableSuggestions(
   variableType: MaybeRefOrGetter<string | string[] | undefined> = undefined
 ) {
@@ -52,7 +55,9 @@ export function useVariableSuggestions(
         ? { detail: t('expressionInput.firstItem', { detail }), note: everyItem }
         : { detail };
     for (const v of taskVariables.value) {
-      const value = taskVariableValues?.value[v.name];
+      // An OAuth token's fields are always the same (what api.auth returns), so they're
+      // offered before the first run fills it: `googleToken.access_token` for a token field.
+      const value = taskVariableValues?.value[v.name] ?? (v.type === 'oauthToken' ? OAUTH_TOKEN_SHAPE : undefined);
       const fields = value === undefined ? [] : valuePaths(v.name, value);
       // How many fitting fields each path holds, anywhere below it.
       const parents = new Map(fields.map((f) => [f.path, f.parent]));

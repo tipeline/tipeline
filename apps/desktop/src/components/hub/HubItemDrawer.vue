@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PluginUsesList from '@/components/hub/PluginUsesList.vue';
+import PluginOfferPicker from '@/components/hub/PluginOfferPicker.vue';
+import { useHubPluginChoices, type MissingPlugin as HubMissingPlugin } from '@/composables/useHubPluginChoices';
+import type { PluginUse } from '@/components/hub/PluginOfferPicker.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -47,12 +51,7 @@ type Field = {
   description?: string;
   required?: boolean;
 };
-type MissingPlugin = {
-  group: string;
-  state: string;
-  pluginName?: string;
-  hubPlugin?: { name: string };
-};
+type MissingPlugin = HubMissingPlugin;
 type WorkflowDetail = {
   type: 'task';
   inputs: Field[];
@@ -60,6 +59,7 @@ type WorkflowDetail = {
   helper?: true;
   steps: number;
   missingPlugins: MissingPlugin[];
+  usesPlugins?: PluginUse[];
   capabilities: CapabilityReport;
 };
 type AppDetail = {
@@ -73,6 +73,7 @@ type AppDetail = {
   }[];
   capabilities: CapabilityReport;
   missingPlugins: MissingPlugin[];
+  usesPlugins?: PluginUse[];
 };
 type PluginDetail = {
   type: 'plugin';
@@ -181,10 +182,17 @@ const onlyData = computed(
 const missingPlugins = computed(
   () => workflow.value?.missingPlugins ?? app.value?.missingPlugins ?? []
 );
+const usesPlugins = computed(() => workflow.value?.usesPlugins ?? app.value?.usesPlugins ?? []);
 
 const fieldLabel = (field: Field) => field.label || field.name;
+// Lists each missing plugin's options (hubs that offer it, plugins already installed).
+const drawerChoices = useHubPluginChoices(() => t('hub.plugins.addedByHand'));
 const pluginLabel = (plugin: MissingPlugin) =>
   plugin.pluginName ?? plugin.hubPlugin?.name ?? plugin.group;
+
+// Not installed and no hub offers it: its own message.
+const pluginMessage = (plugin: MissingPlugin) =>
+  plugin.state === 'notInstalled' && !plugin.hubPlugin ? 'notOnHub' : plugin.state;
 </script>
 
 <template>
@@ -395,16 +403,29 @@ const pluginLabel = (plugin: MissingPlugin) =>
                 <Puzzle
                   class="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
                 />
-                <span>{{
-                  t(`agent.hub.plugin.${needed.state}`, {
-                    name: pluginLabel(needed),
-                    group: needed.group,
-                  })
-                }}</span>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <span>{{
+                    t(`agent.hub.plugin.${pluginMessage(needed)}`, {
+                      name: pluginLabel(needed),
+                      group: needed.group,
+                    })
+                  }}</span>
+                  <!-- The options, read-only here: Install asks which one. -->
+                  <PluginOfferPicker
+                    v-if="drawerChoices.rowOptions(needed).length"
+                    :offers="drawerChoices.rowOptions(needed)"
+                    :group="needed.group"
+                    readonly
+                    :model-value="drawerChoices.chosenOffer(needed)?.key ?? ''"
+                  />
+                </div>
               </div>
               <p class="text-xs text-muted-foreground">
                 {{ t('hub.detail.pluginsFixedOnInstall') }}
               </p>
+            </section>
+            <section v-if="usesPlugins.length" data-testid="hub-detail-uses-plugins">
+              <PluginUsesList :uses="usesPlugins" />
             </section>
             <section
               v-if="report"

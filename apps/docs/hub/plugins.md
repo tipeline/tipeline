@@ -13,9 +13,10 @@ ones: in the builder, in workflow files, in apps and with the assistant.
 - **By hand:** put the plugin's folder in `~/.tipeline/plugins/` (for example
   `~/.tipeline/plugins/drupal/index.mjs`), then open **Plugins**. If it has a `package.json`
   with dependencies, run `npm install` in its folder first. Don't use `hubs` or `.staging`
-  as the folder name: Tipeline keeps hub plugins and updates in progress there. If you
-  delete a hub plugin's folder and add your own copy with the same group, your copy keeps
-  the plugin's on/off setting but counts as added by hand: hub updates never replace it.
+  as the folder name: Tipeline keeps hub plugins and updates in progress there. A plugin
+  added by hand is named `local/<group>` (for example `local/drupal`), so it sits next to
+  a hub's plugin with the same group instead of replacing it, and hub updates never touch it.
+  Workflow files you run or install yourself use your `local/…` plugin first.
 
 A new plugin is listed **turned off**, because its code runs inside Core with full access to
 your computer. Read it, or trust where it came from, then turn it on with its switch. Its
@@ -25,13 +26,18 @@ workflow that needs a plugin offers to install and turn it on for you (see
 
 ## Managing plugins
 
-**Plugins** in the sidebar lists every plugin, with its version, author and switch. Opening
-the page rescans `~/.tipeline/plugins/`. Turning a plugin off tells you which workflows use
-it: their steps can't run while it's off.
+**Plugins** in the sidebar lists every plugin, with its key (`tipeline/gmail`), source,
+version, author and switch. Opening the page rescans `~/.tipeline/plugins/`. Turning a plugin
+off tells you which workflows use it: their steps can't run while it's off.
+
+**Remove** (on a plugin's page, or `tipeline plugin remove <key>`) uninstalls it for good: its
+actions stop working, and its folder moves to `~/.tipeline/removed-plugins/`, so it doesn't
+come back when Core restarts. You're told first which workflows use it; they report it as
+missing until a plugin with that key is installed again.
 
 | Warning | What it means | What to do |
 |---------|---------------|-----------|
-| Group conflict | Its `group` is already used by a built-in group or another plugin, so it wasn't loaded | Rename `group` in the plugin's `index.mjs`, then restart Core |
+| Group conflict | Its `group` is a built-in group, or another folder from the same source has it, so it wasn't loaded | Rename `group` in the plugin's `index.mjs`, then restart Core |
 | Folder missing | Its folder was moved or deleted | Put the folder back, or remove the listing |
 
 The examples in the repo's `examples/plugins/` folder (`greeting`, `invoicing`, `drupal`,

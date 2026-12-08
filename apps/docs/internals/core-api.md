@@ -216,7 +216,7 @@ Core.pluginUsage(group: string): Promise<{ count: number; tasks: { name: string;
 ## Hub Management
 
 ```typescript
-Core.hubList() / Core.hubAdd(data) / Core.hubUpdate(id, data) / Core.hubRemove(id) / Core.hubSetEnabled(id, enabled)
+Core.hubList() / Core.hubAdd(data) / Core.hubUpdate(id, data) / Core.hubRemove(id) / Core.hubSetEnabled(id, enabled) / Core.hubSetAutoUpdate(id, autoUpdate)
 // Hubs come back with `hasToken` in place of the remote hub's access token, which never leaves Core.
 Core.hubCatalog(hubId)
 Core.hubPreviewTask(hubId, itemIdentifier)

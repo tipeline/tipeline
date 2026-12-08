@@ -6,7 +6,7 @@ import { removeHubDownload } from '@/hub/RemoteHubProvider';
 import {
   HubWorkflowCatalog,
   type HubTaskPreview,
-  type MissingPlugin,
+  type MissingPlugin, type PluginUse,
 } from '@/hub/HubWorkflowCatalog';
 import { combinedCapabilityReport, type CapabilityReport } from '@engine/WorkflowCapabilities';
 import type { Hub } from '@database/models/Hub';
@@ -41,6 +41,8 @@ export interface HubAppDetail {
   /** What the app's hub workflows can do together. */
   capabilities: CapabilityReport;
   missingPlugins: MissingPlugin[];
+  /** The installed plugins its workflows will use, each with where it came from. */
+  usesPlugins: PluginUse[];
 }
 
 export interface HubPluginDetail {
@@ -125,11 +127,11 @@ async function appDetail(hub: Hub, itemIdentifier: string): Promise<HubAppDetail
     }
   }
 
-  const [capabilities, missingPlugins] = await Promise.all([
+  const [capabilities, { missingPlugins, usesPlugins }] = await Promise.all([
     combinedCapabilityReport(read),
-    HubWorkflowCatalog.missingPlugins(groups),
+    HubWorkflowCatalog.pluginStatus(groups, hub.id),
   ]);
-  return { type: 'app', pages, workflows, capabilities, missingPlugins };
+  return { type: 'app', pages, workflows, capabilities, missingPlugins, usesPlugins };
 }
 
 async function pluginDetail(hub: Hub, itemIdentifier: string): Promise<HubPluginDetail> {

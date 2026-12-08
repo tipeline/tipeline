@@ -7,6 +7,7 @@ import NotFoundState from '@/components/NotFoundState.vue';
 import Card from '@/components/Card.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -116,10 +117,33 @@ const actionSnippets = computed(() => {
   }));
 });
 
+// Remove uninstalls for good: Core moves the folder to ~/.tipeline/removed-plugins, so it
+// doesn't come back on the next start. Asked first, naming the workflows that use it.
+const removeOpen = ref(false);
+const removeUsers = ref<string[]>([]);
+
+async function requestRemove() {
+  if (!plugin.value) return;
+  removeUsers.value = [];
+  try {
+    const usage = await invokeCore<{ count: number; tasks: { name: string }[] }>(SEND.PLUGIN_USAGE, {
+      group: plugin.value.group,
+    });
+    removeUsers.value = usage.tasks.map((task) => task.name);
+  } catch {
+    // Asked without the list.
+  }
+  removeOpen.value = true;
+}
+
 async function removePlugin() {
   if (!plugin.value) return;
-  await invokeCore(SEND.PLUGIN_REMOVE, { identifier: plugin.value.identifier });
+  const name = plugin.value.name;
+  const result = await invokeCore<{ movedTo: string | null }>(SEND.PLUGIN_REMOVE, { identifier: plugin.value.identifier });
   pluginStore.refreshAttentionCount();
+  toast.success(t('plugins.removeAlert.removed', { name }), {
+    ...(result?.movedTo ? { description: t('plugins.removeAlert.backup', { path: result.movedTo }) } : {}),
+  });
   router.push('/plugins');
 }
 </script>
@@ -145,7 +169,7 @@ async function removePlugin() {
       >
         {{ plugin.enabled ? t('common.disable') : t('common.enable') }}
       </Button>
-      <Button v-if="plugin" variant="destructive" @click="removePlugin">
+      <Button v-if="plugin" variant="destructive" @click="requestRemove">
         {{ t('common.remove') }}
       </Button>
     </template>
@@ -261,6 +285,24 @@ async function removePlugin() {
       </div>
     </template>
   </Page>
+
+  <AlertDialog :open="removeOpen" @update:open="removeOpen = $event">
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{{ t('plugins.removeAlert.title', { name: plugin?.name }) }}</AlertDialogTitle>
+        <AlertDialogDescription class="space-y-2">
+          <span class="block">{{ t('plugins.removeAlert.description') }}</span>
+          <span v-if="removeUsers.length" class="block">
+            {{ t('plugins.removeAlert.usedBy', { count: removeUsers.length, names: removeUsers.join(', ') }) }}
+          </span>
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
+        <AlertDialogAction @click="removePlugin">{{ t('common.remove') }}</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 
   <AlertDialog :open="dialogOpen" @update:open="dialogOpen = $event">
     <AlertDialogContent>

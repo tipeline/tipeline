@@ -1,6 +1,8 @@
 import { ValidationFormatError } from '@utils/errors';
 import type { ZodTypeAny } from 'zod';
-import { coreValidations, getValidation, isCacheableAction, uncacheableSteps } from '@tipeline/schemas';
+import { coreValidations, getAvailableGroups, getValidation, isCacheableAction, uncacheableSteps } from '@tipeline/schemas';
+import { isPluginKey, resolvePluginGroup } from '@tipeline/utils';
+import { PluginActionRegistry } from '@/plugin/PluginActionRegistry';
 import { PluginSchemaRegistry } from '@/plugin/PluginSchemaRegistry';
 import { readableValidationError } from '@utils/readableError';
 import { isPluginActionCacheable } from '@/plugin/PluginCacheableRegistry';
@@ -106,10 +108,17 @@ export class TaskValidator {
     }
 
     if (action?.cache) {
-      const cacheable =
-        action.source === 'plugin'
-          ? isPluginActionCacheable(action.group, action.name)
-          : isCacheableAction(action.group, action.name);
+      // A plugin step (tagged, a key, or a plain group that isn't core) is checked against
+      // what its plugin declares cacheable; a plain plugin group is resolved to its key first.
+      const pluginGroup =
+        action.source === 'plugin' || isPluginKey(action.group)
+          ? action.group
+          : getAvailableGroups().includes(action.group)
+            ? null
+            : (resolvePluginGroup(action.group, Object.keys(PluginActionRegistry)) ?? action.group);
+      const cacheable = pluginGroup
+        ? isPluginActionCacheable(pluginGroup, action.name)
+        : isCacheableAction(action.group, action.name);
       if (!cacheable) {
         throw new ValidationFormatError(
           `Invalid action at ${path}: ${action.group}.${action.name} can't be cached. It changes things outside the run, or its result can't be reused.`
@@ -192,10 +201,12 @@ export class TaskValidator {
           errors.push(`Unknown action "${action.group}.${action.name}" at ${actionPath}.`);
         } else if (options.params) {
           let schema: ZodTypeAny | null = null;
+          const pluginKey = await ActionFactory.pluginKeyFor(action.group, action.source);
           try {
+            if (pluginKey) throw new Error('plugin');
             schema = getValidation(action.group as any, action.name, 'creation').schema;
           } catch {
-            schema = PluginSchemaRegistry[action.group]?.[action.name] ?? null;
+            schema = PluginSchemaRegistry[pluginKey ?? action.group]?.[action.name] ?? null;
           }
           const result = schema?.safeParse(action.params ?? {});
           if (result && !result.success) {

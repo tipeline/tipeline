@@ -1152,6 +1152,13 @@
       "title": "Plugin not found",
       "description": "This plugin isn’t installed in the current workspace. It may have been removed, or it belongs to another workspace.",
       "back": "Back to plugins"
+    },
+    "removeAlert": {
+      "title": "Remove {name}?",
+      "description": "It's uninstalled for good: its actions stop working now, and it doesn't come back when Tipeline restarts. Its folder is kept in ~/.tipeline/removed-plugins.",
+      "usedBy": "{count} workflow(s) use it and will stop working until a plugin with its name is installed again: {names}",
+      "removed": "{name} removed",
+      "backup": "Its folder was moved to {path}"
     }
   },
   "projects": {
@@ -1753,7 +1760,20 @@
       "installAndTurnOn": "Install and turn on {name} from {hub}",
       "turnOn": "Turn on {name}",
       "runsCode": "Turning a plugin on lets its code run on this computer.",
-      "failed": "Couldn’t set up the plugin."
+      "failed": "Couldn’t set up the plugin.",
+      "chooseFrom": "{count} hubs offer it. Install it from:",
+      "comesFrom": "Installs from:",
+      "offerBy": "by {author}",
+      "offerSigned": "Signed",
+      "offerSameHub": "This workflow's hub",
+      "offerOtherHub": "Not this workflow's hub: it may not be the plugin it was written for",
+      "useThis": "Use {name} from {source}",
+      "addedByHand": "Added by hand",
+      "offerNotSigned": "Not signed",
+      "usesTitle": "Plugins it will use",
+      "useOtherSource": "Not from this workflow's hub. The workflow is pinned to exactly this plugin.",
+      "offerInstalled": "Installed",
+      "options": "Options:"
     },
     "pluginInstallConfirm": {
       "title": "Install plugin from hub",
@@ -1787,11 +1807,11 @@
       "tokenSavedPlaceholder": "Token saved. Type a new one to replace it",
       "removeToken": "Remove the saved token",
       "builtIn": "Built in",
-      "builtInHint": "Comes with Tipeline. You can switch it off, but not edit or remove it.",
+      "builtInHint": "Comes with Tipeline. You can switch it off or hold its updates, but not change or remove it.",
       "hasToken": "Uses an access token",
       "edit": "Edit hub",
       "editTitle": "Edit hub",
-      "editDescription": "Change the name, address, or access token. Installed items keep their link to this hub.",
+      "editDescription": "Change the name, address, access token, signing keys or updates. Installed items keep their link to this hub.",
       "saveFailed": "Failed to save hub",
       "addFailed": "Couldn't add the hub",
       "intervalLabel": "Check for updates",
@@ -1802,7 +1822,18 @@
         "6h": "Every 6 hours",
         "24h": "Once a day",
         "manual": "Only when I check"
-      }
+      },
+      "signingKeysLabel": "Signing keys",
+      "signingKeysDescription": "Optional. Public keys from `tipeline hub keygen`, one per line. With a key here, Tipeline installs only items signed with it, so someone who gets write access to the hub can't slip in other code.",
+      "signingKeyId": "Key {id}",
+      "signedHint": "Signed hub: every item must be signed with one of its {count} key(s)",
+      "signedByTipeline": "Signed by Tipeline: every item must carry Tipeline's signature, checked before anything is downloaded.",
+      "autoUpdateLabel": "Install updates automatically",
+      "autoUpdateDescription": "Off: nothing from this hub updates by itself. New versions show up as updates to review and install.",
+      "autoUpdateOffHint": "Updates from this hub wait to be reviewed",
+      "namespaceLabel": "Plugin namespace",
+      "namespaceDescription": "Optional. Names this hub's plugins (\"acme\" makes acme/gmail), so they never mix with another hub's plugin of the same name. Lowercase letters and digits. Left empty: the one the hub declares, or one made from its name. It can't change once a plugin is installed from the hub.",
+      "namespaceHint": "This hub's plugins are named {namespace}/…"
     },
     "majorAvailableDetail": "Major version {version} may change how this works. It waits for your approval.",
     "olderListedDetail": "The hub lists {version}, older than what you have. It won't be installed.",
@@ -1907,7 +1938,8 @@
       "noDependencies": "None",
       "files": "Files in the package",
       "pluginRunsCode": "A plugin is code that runs on this computer. It stays off after installing until you turn it on."
-    }
+    },
+    "catalogFailed": "Couldn't read the list of hub \"{hub}\": {error}\nCheck its address in Settings → Hubs."
   },
   "search": {
     "placeholder": "Search workflows, apps, projects and tags...",
@@ -2014,9 +2046,12 @@
       "explain": "It isn't installed yet. Install it to fill in the rest and run it.",
       "plugin": {
         "notInstalled": "Needs {name}, which isn't installed.",
+        "notOnHub": "Needs {name}, which isn't installed, and none of your hubs offers it.",
         "disabled": "Needs {name}, which is turned off.",
         "missing": "Needs {name}, but its folder can't be found.",
-        "notLoaded": "Needs {name}. It's installed but not loaded yet: restart Core."
+        "notLoaded": "Needs {name}. It's installed but not loaded yet: restart Core.",
+        "ambiguous": "Several plugins named {name} are installed, none from this workflow's hub or Tipeline Hub. Pick the one it should use:",
+        "choice": "This workflow's hub has its own {name}. Install it, or keep using the one you have:"
       },
       "openPlugins": "Open Plugins",
       "pluginInstalled": "{name} is installed and on.",
@@ -2963,7 +2998,7 @@
   },
   "actionsLibrary": {
     "searchPlaceholder": "Search actions...",
-    "customPlugins": "Custom plugins",
+    "plugins": "Plugins",
     "noMatch": "No actions match \"{query}\"",
     "addToEnd": "Add {name} as the last step",
     "results": "{count} result | {count} results",
@@ -3276,7 +3311,7 @@
     "installTitle": "Install \"{name}\"?",
     "installFrom": "From {hub} · by {author} · v{version}",
     "installNote": "Installing doesn't run anything. You can look at every step before running it.",
-    "previewFailed": "Couldn't check what this workflow can do: {error}",
+    "previewFailed": "Tipeline won't install this workflow: {error}",
     "install": "Install",
     "archiveCan": "The workflows in this file can:",
     "archiveChecking": "Checking what the workflows in this file can do…",

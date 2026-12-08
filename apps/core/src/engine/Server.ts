@@ -31,6 +31,7 @@ import { registerCacheHandlers } from './handlers/cacheHandlers';
 import { registerTrashHandlers } from './handlers/trashHandlers';
 import { initJobRunner } from '@engine/runner/JobRunnerFactory';
 import { SleepWatchdog } from '@engine/SleepWatchdog';
+import { TaskService } from '@database/services/TaskService';
 import { PluginLoader } from '@/plugin/PluginLoader';
 import { AppSettings } from '@engine/AppSettings';
 import { HubPoller } from '@engine/HubPoller';
@@ -117,6 +118,8 @@ process.on('uncaughtException', (err: Error, origin: string) => {
       logSync('ERROR', 'Could not move hub plugins into their hub folders:', err)
     );
     await PluginLoader.load();
+    // Workflows saved while a plugin they use wasn't installed: pin them now it may be.
+    await TaskService.pinStoredPlugins().catch((err) => logSync('ERROR', 'Could not pin workflows to their plugins:', err));
 
     const runner = initJobRunner();
     await runner.start();

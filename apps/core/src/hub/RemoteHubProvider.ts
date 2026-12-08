@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import axios from 'axios';
 import type { Hub } from '@database/models/Hub';
-import type { HubCatalogItem, HubProvider } from '@/hub/HubProvider';
+import { declaredNamespace, type HubCatalogItem, type HubProvider } from '@/hub/HubProvider';
 import { assertTrustedItem, verifyHubFile } from '@/hub/HubChecksum';
 
 const IMAGE_MIME_BY_EXT: Record<string, string> = {
@@ -53,6 +53,12 @@ export class RemoteHubProvider implements HubProvider {
     const response = await axios.get(catalogUrl, this.requestConfig(hub, catalogUrl));
     const items: HubCatalogItem[] = response.data?.items ?? [];
     return Promise.all(items.map((item) => this.withDisplayImage(hub, item)));
+  }
+
+  async fetchDeclaredNamespace(hub: Hub): Promise<string | null> {
+    const catalogUrl = `${resolveHubBase(hub.target)}/hub.json`;
+    const response = await axios.get(catalogUrl, this.requestConfig(hub, catalogUrl));
+    return declaredNamespace(response.data);
   }
 
   async fetchFile(hub: Hub, item: HubCatalogItem): Promise<string> {

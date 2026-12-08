@@ -6,7 +6,7 @@ import { HubProviderFactory } from '@/hub/HubProviderFactory';
 import { removeHubDownload } from '@/hub/RemoteHubProvider';
 import { ActionRegistry } from '@action/ActionRegistry';
 import { PluginActionRegistry } from '@/plugin/PluginActionRegistry';
-import { descriptionSummary } from '@tipeline/utils';
+import { descriptionSummary, isPluginKey, plainGroup, pluginKey, resolvePluginGroup, splitPluginKey } from '@tipeline/utils';
 import {
   actionGroups,
   hubWorkflowId,
@@ -19,20 +19,65 @@ import {
 import { capabilityReport, type CapabilityReport } from '@engine/WorkflowCapabilities';
 import type { Hub } from '@database/models/Hub';
 import type { HubCatalogItem } from '@/hub/HubProvider';
+import { requiresSignature } from '@/hub/HubSignature';
+import { OFFICIAL_HUB } from '@/hub/officialHub';
+import { LOCAL_NAMESPACE, isCoreGroup, namespaceOfHub } from '@/plugin/PluginKeys';
+
+/** A hub that offers a plugin someone needs, as the install dialog lists it. */
+export interface HubPluginOffer {
+  hubId: string;
+  hubName: string;
+  identifier: string;
+  name: string;
+  /** What it's installed as: `<hub namespace>/<group>`. */
+  key: string;
+  version?: string;
+  author?: string;
+  /** The hub's items must be signed (Tipeline Hub, or a hub given signing keys). */
+  signed: boolean;
+  /** Offered by the workflow's own hub. */
+  sameHub: boolean;
+}
+
+/** An installed plugin a workflow's steps will use, and where it came from. */
+export interface PluginUse {
+  /** As the workflow names it: plain (`gmail`) or a key. */
+  group: string;
+  key: string;
+  pluginName: string;
+  pluginIdentifier: string;
+  /** The hub it came from; absent when it was added by hand. */
+  sourceHubName?: string;
+  /** It came from the workflow's own hub. */
+  sameHub: boolean;
+}
 
 /** A plugin a hub workflow needs that this Core can't run yet. */
 export interface MissingPlugin {
+  /** As the workflow names it: plain (`gmail`) or a key. */
   group: string;
+  /** The installed plugin it resolves to (every state but notInstalled and ambiguous). */
+  key?: string;
   /**
    * notInstalled; disabled (turned off); missing (its folder is gone); notLoaded
-   * (installed and on, but Core hasn't loaded it — a restart picks it up).
+   * (installed and on, but Core hasn't loaded it: a restart picks it up); ambiguous
+   * (several plugins with this group are installed, none from the workflow's hub or
+   * Tipeline Hub: pick one, from `installed`); choice (one is installed, `key`, but a hub
+   * that comes before it offers its own, `hubPlugin`: install that or use `installed`).
    */
-  state: 'notInstalled' | 'disabled' | 'missing' | 'notLoaded';
+  state: 'notInstalled' | 'disabled' | 'missing' | 'notLoaded' | 'ambiguous' | 'choice';
   pluginName?: string;
-  /** The installed plugin's identifier (any state but notInstalled), e.g. to turn it on. */
+  /** The installed plugin's identifier (disabled, missing, notLoaded), e.g. to turn it on. */
   pluginIdentifier?: string;
-  /** A hub plugin that provides the group, when one of the enabled hubs lists it. */
-  hubPlugin?: { hubId: string; hubName: string; identifier: string; name: string };
+  /** notInstalled: the preselected offer, i.e. hubPlugins[0]. */
+  hubPlugin?: HubPluginOffer;
+  /**
+   * notInstalled: every enabled hub that offers it, so people pick which one they install.
+   * The workflow's own hub first, then Tipeline Hub, then signed hubs, then the rest.
+   */
+  hubPlugins?: HubPluginOffer[];
+  /** ambiguous: the installed plugins with this group. */
+  installed?: PluginUse[];
 }
 
 /** What installing a hub workflow would bring, read from its file before anything is installed. */
@@ -48,6 +93,8 @@ export interface HubTaskPreview {
   /** Run by other workflows for its data; the assistant never proposes it as a run. */
   helper?: true;
   missingPlugins: MissingPlugin[];
+  /** The installed plugins its steps will use, each with where it came from. */
+  usesPlugins: PluginUse[];
   /** What the workflow can do once installed, for the confirm-before-install dialog. */
   capabilities: CapabilityReport;
 }
@@ -66,12 +113,16 @@ export class HubWorkflowCatalog {
   private static catalogs = new Map<string, { at: number; items: HubCatalogItem[] }>();
   private static previews = new Map<
     string,
-    Omit<HubTaskPreview, 'missingPlugins' | 'capabilities'> & { groups: string[]; actions: any[] }
+    Omit<HubTaskPreview, 'missingPlugins' | 'usesPlugins' | 'capabilities'> & { groups: string[]; actions: any[] }
   >();
 
-  private static async catalog(hub: Hub): Promise<HubCatalogItem[]> {
+  /**
+   * A hub's catalog, cached for the assistant's searches. `fresh` reads it again: an install
+   * preview must match what the Hub page shows, not a list from a few minutes ago.
+   */
+  private static async catalog(hub: Hub, fresh = false): Promise<HubCatalogItem[]> {
     const cached = this.catalogs.get(hub.id);
-    if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.items;
+    if (!fresh && cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.items;
     const items = await HubProviderFactory.getProvider(hub).fetchCatalog(hub);
     this.catalogs.set(hub.id, { at: Date.now(), items });
     return items;
@@ -138,10 +189,10 @@ export class HubWorkflowCatalog {
     );
   }
 
-  private static async readItem(hubId: string, itemIdentifier: string) {
+  private static async readItem(hubId: string, itemIdentifier: string, fresh = false) {
     const hub = await HubService.getById(hubId);
     if (!hub) throw new Error(`Hub "${hubId}" not found`);
-    const item = (await this.catalog(hub)).find((i) => i.type === 'task' && i.identifier === itemIdentifier);
+    const item = (await this.catalog(hub, fresh)).find((i) => i.type === 'task' && i.identifier === itemIdentifier);
     if (!item) throw new Error(`Workflow "${itemIdentifier}" not found on hub "${hub.name}"`);
 
     const key = `${hub.id}:${item.identifier}:${item.version}`;
@@ -175,11 +226,11 @@ export class HubWorkflowCatalog {
 
   /** The workflow's inputs, what it can do, and which of its plugins this Core is missing and where to get them. */
   static async preview(hubId: string, itemIdentifier: string): Promise<HubTaskPreview> {
-    const { groups, actions, ...preview } = await this.readItem(hubId, itemIdentifier);
-    const missingPlugins = await this.missingPlugins(groups);
+    const { groups, actions, ...preview } = await this.readItem(hubId, itemIdentifier, true);
+    const { missingPlugins, usesPlugins } = await this.pluginStatus(groups, hubId);
     // Worked out on each preview, not cached: its sub-workflows may be installed since.
     const capabilities = await capabilityReport({ pipeline: { actions } });
-    return { ...preview, missingPlugins, capabilities };
+    return { ...preview, missingPlugins, usesPlugins, capabilities };
   }
 
   /** A hub workflow's file as read for its preview: name, steps and the action groups they use. */
@@ -188,41 +239,132 @@ export class HubWorkflowCatalog {
     return { name, actions, groups };
   }
 
-  /** The action groups this Core can't run yet, each with where to get its plugin. */
-  static async missingPlugins(groups: string[]): Promise<MissingPlugin[]> {
-    const missing = [...new Set(groups)].filter((group) => !ActionRegistry[group] && !PluginActionRegistry[group]);
-    return await Promise.all(missing.map((group) => this.describeMissing(group)));
-  }
-
-  private static async describeMissing(group: string): Promise<MissingPlugin> {
-    const record = await PluginService.getByGroup(group);
-    const state: MissingPlugin['state'] = !record
-      ? 'notInstalled'
-      : record.status === 'missing'
-        ? 'missing'
-        : !record.enabled
-          ? 'disabled'
-          : 'notLoaded';
-    const hubPlugin = state === 'notInstalled' ? await this.findHubPlugin(group) : undefined;
-    return {
+  /**
+   * For each plugin group the workflow uses, the installed plugin it resolves to (PluginKeys:
+   * the workflow's hub's own, else Tipeline Hub's, else the only one), and what's missing:
+   * not installed (with the hubs that offer it), off, gone, not loaded yet, or ambiguous.
+   */
+  static async pluginStatus(groups: string[], fromHubId: string): Promise<{ missingPlugins: MissingPlugin[]; usesPlugins: PluginUse[] }> {
+    const hub = await HubService.getById(fromHubId);
+    const hubNamespace = hub ? namespaceOfHub(hub) : null;
+    const installed = ((await PluginService.getAll()) as any[]).filter((plugin) => isPluginKey(plugin.group));
+    const keys = installed.map((plugin) => plugin.group);
+    const use = (group: string, plugin: any): PluginUse => ({
       group,
-      state,
-      ...(record?.name ? { pluginName: record.name } : {}),
-      ...(record?.identifier ? { pluginIdentifier: record.identifier } : {}),
-      ...(hubPlugin ? { hubPlugin } : {}),
+      key: plugin.group,
+      pluginName: plugin.name ?? plainGroup(plugin.group),
+      pluginIdentifier: plugin.identifier,
+      ...(plugin.hub_name ? { sourceHubName: plugin.hub_name } : {}),
+      sameHub: !!hubNamespace && splitPluginKey(plugin.group).namespace === hubNamespace,
+    });
+
+    // How early a plugin comes for this workflow: its hub's own, Tipeline Hub's, then the rest.
+    const rank = (key: string) => {
+      const namespace = splitPluginKey(key).namespace;
+      return namespace === hubNamespace ? 0 : namespace === 'tipeline' ? 1 : 2;
     };
+    const missingPlugins: MissingPlugin[] = [];
+    const usesPlugins: PluginUse[] = [];
+    for (const group of [...new Set(groups)]) {
+      if (!isPluginKey(group) && isCoreGroup(group)) continue;
+      const key = resolvePluginGroup(group, keys, { hubNamespace });
+      const record = key ? installed.find((plugin) => plugin.group === key) : undefined;
+      if (!key || !record) {
+        const same = installed.filter((plugin) => plainGroup(plugin.group) === plainGroup(group));
+        if (!isPluginKey(group) && same.length > 1) {
+          const offers = (await this.findHubPlugins(group, fromHubId)).filter((offer) => !keys.includes(offer.key));
+          missingPlugins.push({
+            group,
+            state: 'ambiguous',
+            installed: same.map((plugin) => use(group, plugin)),
+            ...(offers.length ? { hubPlugin: offers[0], hubPlugins: offers } : {}),
+          });
+          continue;
+        }
+        const offers = await this.findHubPlugins(group, fromHubId);
+        missingPlugins.push({ group, state: 'notInstalled', ...(offers.length ? { hubPlugin: offers[0], hubPlugins: offers } : {}) });
+        continue;
+      }
+      // A hub that comes before the installed plugin (the workflow's own, then Tipeline Hub)
+      // offers its own: the person chooses, instead of the installed one being used silently.
+      if (!isPluginKey(group)) {
+        const better = (await this.findHubPlugins(group, fromHubId)).filter(
+          (offer) => !keys.includes(offer.key) && rank(offer.key) < rank(key)
+        );
+        if (better.length) {
+          const same = installed.filter((plugin) => plainGroup(plugin.group) === plainGroup(group));
+          missingPlugins.push({
+            group,
+            key,
+            state: 'choice',
+            pluginName: record.name ?? plainGroup(key),
+            hubPlugin: better[0],
+            hubPlugins: better,
+            installed: same.map((plugin) => use(group, plugin)),
+          });
+          continue;
+        }
+      }
+      usesPlugins.push(use(group, record));
+      if (PluginActionRegistry[key]) continue;
+      missingPlugins.push({
+        group,
+        key,
+        state: record.status === 'missing' ? 'missing' : !record.enabled ? 'disabled' : 'notLoaded',
+        pluginName: record.name ?? plainGroup(key),
+        pluginIdentifier: record.identifier,
+      });
+    }
+    return { missingPlugins, usesPlugins };
   }
 
-  private static async findHubPlugin(group: string): Promise<MissingPlugin['hubPlugin']> {
-    for (const hub of await HubService.listEnabled()) {
-      try {
-        const item = (await this.catalog(hub)).find((i) => i.type === 'plugin' && i.group === group);
-        if (item) return { hubId: hub.id, hubName: hub.name, identifier: item.identifier, name: item.name };
-      } catch {
-        // An unreachable hub can't offer the plugin; try the next one.
-      }
-    }
-    return undefined;
+  /** The plugins a workflow needs that this Core can't run yet (see pluginStatus). */
+  static async missingPlugins(groups: string[], fromHubId: string): Promise<MissingPlugin[]> {
+    return (await this.pluginStatus(groups, fromHubId)).missingPlugins;
+  }
+
+  /** Orders hubs for offering a plugin: the workflow's own, Tipeline Hub, signed hubs, the rest. */
+  static offerOrder(hubs: Hub[], fromHubId: string): Hub[] {
+    const rank = (hub: Hub) => (hub.id === fromHubId ? 0 : hub.id === OFFICIAL_HUB.id ? 1 : requiresSignature(hub) ? 2 : 3);
+    return hubs
+      .map((hub, index) => ({ hub, index }))
+      .sort((a, b) => rank(a.hub) - rank(b.hub) || a.index - b.index)
+      .map(({ hub }) => hub);
+  }
+
+  /**
+   * The enabled hubs that offer a plugin for `group`. A key (`acme/gmail`) is only offered by
+   * the hub with that namespace; `local/…` by none.
+   */
+  private static async findHubPlugins(group: string, fromHubId: string): Promise<HubPluginOffer[]> {
+    const { namespace: wanted, group: plain } = splitPluginKey(group);
+    if (wanted === LOCAL_NAMESPACE) return [];
+    const hubs = this.offerOrder(await HubService.listEnabled(), fromHubId).filter(
+      (hub) => !wanted || namespaceOfHub(hub) === wanted
+    );
+    const found = await Promise.all(
+      hubs.map(async (hub): Promise<HubPluginOffer | null> => {
+        try {
+          // Fresh, like the preview: the list must match what the Hub page shows.
+          const item = (await this.catalog(hub, true)).find((i) => i.type === 'plugin' && i.group === plain);
+          if (!item) return null;
+          return {
+            hubId: hub.id,
+            hubName: hub.name,
+            identifier: item.identifier,
+            name: item.name,
+            key: pluginKey(namespaceOfHub(hub), plain),
+            ...(item.version ? { version: item.version } : {}),
+            ...(item.author ? { author: item.author } : {}),
+            signed: requiresSignature(hub),
+            sameHub: hub.id === fromHubId,
+          };
+        } catch {
+          return null; // An unreachable hub can't offer the plugin.
+        }
+      })
+    );
+    return found.filter((offer): offer is HubPluginOffer => offer !== null);
   }
 
   /** Drops cached catalogs, e.g. after a hub's settings change. */
