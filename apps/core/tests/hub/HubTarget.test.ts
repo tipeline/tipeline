@@ -22,6 +22,9 @@ let knex: Knex;
 beforeAll(async () => {
   fs.mkdirSync(path.join(home, 'Tipeline', 'hub'), { recursive: true });
   fs.mkdirSync(path.join(home, 'other-hub'), { recursive: true });
+  // A folder hub needs its hub.json.
+  fs.writeFileSync(path.join(home, 'Tipeline', 'hub', 'hub.json'), '{"items":[]}');
+  fs.writeFileSync(path.join(home, 'other-hub', 'hub.json'), '{"items":[]}');
   knex = knexFactory({
     client: 'better-sqlite3',
     connection: { filename: ':memory:' },
@@ -72,5 +75,13 @@ describe('hub targets', () => {
     const hub = await HubService.add({ name: 'Was web', type: 'remote', target: 'https://example.com', token: 't' });
     const updated = await HubService.update(hub.id, { type: 'local_folder', target: path.join(home, 'other-hub') });
     expect(updated.token).toBeNull();
+  });
+
+  it('refuses a folder without a hub.json, naming the folder to pick instead', async () => {
+    const parent = path.join(home, 'several-hubs');
+    fs.mkdirSync(parent, { recursive: true });
+    await expect(HubService.add({ name: 'Team', type: 'local_folder', target: parent })).rejects.toThrow(
+      /No hub.json in .*several-hubs. Pick the hub's own folder/
+    );
   });
 });

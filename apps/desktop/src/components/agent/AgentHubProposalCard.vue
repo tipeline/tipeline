@@ -10,16 +10,12 @@ import { SEND } from '@/ipc-channels';
 import { useAgentStore, type AgentTurn } from '@/store/agentStore';
 import CapabilityList from '@/components/task/CapabilityList.vue';
 import type { CapabilityReport } from '@/utils/capabilities';
+import PluginOfferPicker from '@/components/hub/PluginOfferPicker.vue';
+import PluginUsesList from '@/components/hub/PluginUsesList.vue';
+import { useHubPluginChoices, type MissingPlugin, type PluginPreview } from '@/composables/useHubPluginChoices';
 
 /** Mirrors HubTaskPreview in apps/core/src/hub/HubWorkflowCatalog.ts. */
-interface MissingPlugin {
-  group: string;
-  state: 'notInstalled' | 'disabled' | 'missing' | 'notLoaded';
-  pluginName?: string;
-  pluginIdentifier?: string;
-  hubPlugin?: { hubId: string; hubName: string; identifier: string; name: string };
-}
-interface HubTaskPreview {
+interface HubTaskPreview extends PluginPreview {
   name: string;
   description?: string;
   version: string;
@@ -79,32 +75,28 @@ const filled = computed(() =>
     .map((input) => ({ label: input.label || input.name, value: display(proposal.value.variables[input.name]) }))
 );
 
-const blocked = computed(() => (preview.value?.missingPlugins.length ?? 0) > 0);
+// The picks about its plugins, sent with the install (see useHubPluginChoices).
+const choices = useHubPluginChoices(() => t('hub.plugins.addedByHand'));
+const { chosenOffer, rowOptions, pluginFix, pluginMessage, pluginLabel, stillMissing, usesWithChoices } = choices;
+watch(() => proposal.value.identifier, () => choices.reset());
 
-function pluginLabel(plugin: MissingPlugin) {
-  return plugin.pluginName ?? plugin.hubPlugin?.name ?? plugin.group;
-}
-
-/** Whether the card can fix this plugin itself: install it from a hub, or turn it on. */
-function pluginFix(plugin: MissingPlugin): 'install' | 'turnOn' | null {
-  if (plugin.state === 'notInstalled') return plugin.hubPlugin ? 'install' : null;
-  if (plugin.state === 'disabled' && plugin.pluginIdentifier) return 'turnOn';
-  return null;
-}
-
-const anyFixable = computed(() => (preview.value?.missingPlugins ?? []).some((plugin) => pluginFix(plugin)));
+const missingPlugins = computed(() => stillMissing(preview.value?.missingPlugins));
+const pluginUses = computed(() => (preview.value ? usesWithChoices(preview.value) : []));
+const blocked = computed(() => missingPlugins.value.length > 0);
+const anyFixable = computed(() => missingPlugins.value.some((plugin) => pluginFix(plugin) && pluginFix(plugin) !== 'pick'));
 
 async function fixPlugin(plugin: MissingPlugin) {
   installingPlugin.value = plugin.group;
   try {
-    let identifier = plugin.pluginIdentifier;
-    if (pluginFix(plugin) === 'install' && plugin.hubPlugin) {
+    const fix = pluginFix(plugin);
+    const identifier = await choices.applyFix(plugin, async (offer) => {
       const installed = await invokeCore<{ identifier: string }>(SEND.HUB_INSTALL_PLUGIN, {
-        hubId: plugin.hubPlugin.hubId,
-        itemIdentifier: plugin.hubPlugin.identifier,
+        hubId: offer.hubId,
+        itemIdentifier: offer.identifier,
       });
-      identifier = installed?.identifier;
-    }
+      return installed?.identifier;
+    });
+    if (fix === 'pick') return;
     if (!identifier) throw new Error(t('hub.plugins.failed'));
     // The click is the consent to run the plugin's code: plugins otherwise start off.
     await invokeCore(SEND.PLUGIN_SET_ENABLED, { identifier, enabled: true });
@@ -123,6 +115,7 @@ async function install() {
     const installed = await invokeCore<{ identifier: string; name?: string }>(SEND.HUB_INSTALL_TASK, {
       hubId: hub.value.id,
       itemIdentifier: hub.value.itemIdentifier,
+      ...choices.choicesPayload(),
     });
     if (!installed?.identifier) throw new Error(t('agent.hub.installFailed'));
     agentStore.adoptInstalled(props.turn.id, installed);
@@ -156,7 +149,7 @@ async function install() {
       <div v-if="loading" class="flex items-center gap-2 text-xs text-muted-foreground">
         <Loader2Icon class="w-3.5 h-3.5 animate-spin" /> {{ t('agent.hub.checking') }}
       </div>
-      <p v-else-if="loadError" class="text-xs text-red-600 dark:text-red-400">
+      <p v-else-if="loadError" class="text-xs text-red-600 dark:text-red-400 whitespace-pre-wrap wrap-anywhere select-text">
         {{ t('agent.hub.previewFailed', { hub: hub.name }) }} {{ loadError }}
       </p>
 
@@ -172,19 +165,28 @@ async function install() {
           </template>
         </dl>
 
+        <PluginUsesList :uses="pluginUses" />
         <CapabilityList
           v-if="preview.capabilities?.capabilities.length || preview.capabilities?.unknownWorkflows.length"
           :report="preview.capabilities"
         />
 
         <div
-          v-for="plugin in preview.missingPlugins"
+          v-for="plugin in missingPlugins"
           :key="plugin.group"
           class="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-2 text-xs"
         >
           <PuzzleIcon class="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div class="min-w-0 flex-1 space-y-1.5">
-            <p>{{ t(`agent.hub.plugin.${plugin.state}`, { name: pluginLabel(plugin), group: plugin.group }) }}</p>
+            <p>{{ t(`agent.hub.plugin.${pluginMessage(plugin)}`, { name: pluginLabel(plugin), group: plugin.group }) }}</p>
+            <PluginOfferPicker
+              v-if="rowOptions(plugin).length"
+              :offers="rowOptions(plugin)"
+              :group="plugin.group"
+              :disabled="installingPlugin !== null"
+              :model-value="chosenOffer(plugin)?.key ?? ''"
+              @update:model-value="(key: string) => choices.choose(plugin, key)"
+            />
             <Button
               v-if="pluginFix(plugin)"
               size="sm"
@@ -196,8 +198,10 @@ async function install() {
               <Loader2Icon v-if="installingPlugin === plugin.group" class="w-3 h-3 mr-1 animate-spin" />
               {{
                 pluginFix(plugin) === 'install'
-                  ? t('hub.plugins.installAndTurnOn', { name: pluginLabel(plugin), hub: plugin.hubPlugin?.hubName })
-                  : t('hub.plugins.turnOn', { name: pluginLabel(plugin) })
+                  ? t('hub.plugins.installAndTurnOn', { name: pluginLabel(plugin), hub: chosenOffer(plugin)?.hubName })
+                  : pluginFix(plugin) === 'pick'
+                    ? t('hub.plugins.useThis', { name: chosenOffer(plugin)?.name, source: chosenOffer(plugin)?.hubName })
+                    : t('hub.plugins.turnOn', { name: pluginLabel(plugin) })
               }}
             </Button>
             <div v-else class="flex flex-wrap gap-3">
@@ -213,6 +217,7 @@ async function install() {
           </div>
         </div>
         <p v-if="anyFixable" class="text-[11px] text-muted-foreground">{{ t('hub.plugins.runsCode') }}</p>
+
       </template>
     </div>
 

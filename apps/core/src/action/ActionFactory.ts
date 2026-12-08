@@ -1,13 +1,40 @@
 import { readableValidationError } from '@utils/readableError';
 import { Action } from '@action/Action';
-import { getValidation } from '@tipeline/schemas';
+import { getAvailableGroups, getValidation } from '@tipeline/schemas';
+import { isPluginKey, resolvePluginGroup } from '@tipeline/utils';
 import { safeClone } from '@utils/safeClone';
 import { PluginActionRegistry } from '@/plugin/PluginActionRegistry';
 import { PluginSchemaRegistry } from '@/plugin/PluginSchemaRegistry';
 import { PluginService } from '@database/services/PluginService';
 
 export class ActionFactory {
+  /**
+   * The plugin key a step's group means: a key as is, a plain plugin group (`gmail`, from a
+   * workflow file run without being installed) resolved among the plugins installed and
+   * loaded (see PluginKeys: added by hand first, then Tipeline Hub's, then the only one).
+   * Null for a core group, or a plain group nothing resolves.
+   */
+  static async pluginKeyFor(group: string, source?: string): Promise<string | null> {
+    if (typeof group !== 'string' || !group) return null;
+    if (isPluginKey(group)) return group;
+    if (source !== 'plugin' && getAvailableGroups().includes(group)) return null;
+    // The loaded plugins answer almost always; the installed list (off or missing ones too)
+    // only when they don't, for a precise "plugin is turned off" message.
+    const loaded = Object.keys(PluginActionRegistry);
+    const fromLoaded = resolvePluginGroup(group, loaded);
+    if (fromLoaded) return fromLoaded;
+    let installed: string[] = [];
+    try {
+      installed = ((await PluginService.getAll()) ?? []).map((plugin: any) => plugin.group);
+    } catch {
+      // No plugin table to read (e.g. a check run without a database).
+    }
+    return resolvePluginGroup(group, new Set([...loaded, ...installed]));
+  }
+
   static async create(rawAction: any): Promise<Action> {
+    const pluginKey = await ActionFactory.pluginKeyFor(rawAction.group, rawAction.source);
+    if (pluginKey && pluginKey !== rawAction.group) rawAction = { ...rawAction, group: pluginKey };
     console.log(`[ActionFactory] create: ${rawAction.group}.${rawAction.name}`);
     let validator: any = null;
     let pluginSchema: any = null;
@@ -83,7 +110,8 @@ export class ActionFactory {
   // already flags it inline), not a bogus/typo'd group — so only a group with
   // no schema, no live registration, AND no plugin record at all is unknown.
   static async actionTypeIsKnown(group: string, name: string, source?: 'plugin'): Promise<boolean> {
-    if (source === 'plugin') {
+    group = (await ActionFactory.pluginKeyFor(group, source)) ?? group;
+    if (source === 'plugin' || isPluginKey(group)) {
       if (PluginActionRegistry[group]) return true;
       return !!(await PluginService.getByGroup(group));
     }

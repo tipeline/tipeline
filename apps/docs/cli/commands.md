@@ -345,9 +345,10 @@ turn it on. Workflows that use a disabled plugin fail with a message naming it.
 
 | Command | What it does |
 |---------|--------------|
-| `tipeline plugin list` | List installed plugins and whether each is enabled |
-| `tipeline plugin enable <plugin>` | Turn a plugin on. No restart needed |
+| `tipeline plugin list` | List installed plugins: key (`tipeline/gmail`), name, where it came from, version and whether it's on |
+| `tipeline plugin enable <plugin>` | Turn a plugin on. No restart needed. `<plugin>` is its key, or its group or name when only one plugin has it |
 | `tipeline plugin disable <plugin>` | Turn a plugin off. Workflows that use it fail until it is on again |
+| `tipeline plugin remove <plugin>` | Uninstall a plugin for good: its folder moves to `~/.tipeline/removed-plugins/` and it stays gone after a restart. Names the workflows that used it |
 
 `<plugin>` is its identifier, its group, or its name in the hub catalog.
 
@@ -444,15 +445,20 @@ Install and update workflows, apps and plugins from [hubs](/hub).
 | Command | What it does |
 |---------|--------------|
 | `tipeline hub list` | List the hubs you've added |
-| `tipeline hub add <name> <type> <target>` | Add a hub, after checking the address is well formed (and that a folder exists). `type` is `remote` (target: a base URL) or `local_folder` (target: an absolute folder path). `--token <token>` adds an access token to a private remote hub (target can be a GitHub repo link) |
+| `tipeline hub add <name> <type> <target>` | Add a hub, after checking the address is well formed (and that a folder exists). `type` is `remote` (target: a base URL) or `local_folder` (target: an absolute folder path). `--token <token>` adds an access token to a private remote hub (target can be a GitHub repo link). `--namespace <name>` names its plugins (`<name>/<group>`); without it, the one its `hub.json` declares, or one made from its name |
 | `tipeline hub token <id> [token]` | Set a remote hub's access token, or remove it when no token is given |
+| `tipeline hub keys <id> [publicKeys...]` | Set the public keys a hub's items must be signed with, or stop requiring signatures when none are given. `hub add` takes them too: `--key <public key>`, repeated for more |
+| `tipeline hub auto-update <id> on\|off` | Turn automatic updates from a hub on or off. Off: nothing from it updates by itself; updates wait under `tipeline hub updates`. `hub add` takes `--no-auto-update` |
+| `tipeline hub keygen` | Create a signing key for publishing a hub (asks for a passphrase) and print its public key. `--out <file>` writes it elsewhere; `--show` prints an existing key's public key. No Core needed |
+| `tipeline hub sign <folder>` | Sign every item in the hub folder's `hub.json` whose file matches its checksum; fails on any that doesn't. `--key <file>`, `--dry-run`. No Core needed |
+| `tipeline hub verify <folder> --key <publicKey>` | Check a hub folder the way Tipeline will: every item signed with one of the keys, every file matching its checksum. Exits with `1` otherwise. No Core needed |
 | `tipeline hub remove <id>` | Remove a hub. Nothing installed from it is uninstalled |
 | `tipeline hub enable <id>` / `disable <id>` | Turn a hub on or off |
 | `tipeline hub catalog <id>` | List the workflows, apps and plugins a hub offers |
-| `tipeline hub install <type> <hubId> <itemIdentifier>` | Install an item. `type` is `workflow` (or `task`), `app` or `plugin`. A plugin is installed turned off (`tipeline plugin enable <identifier>`). A workflow whose plugins aren't installed or are off isn't installed: the command names each one with the commands that fix it |
+| `tipeline hub install <type> <hubId> <itemIdentifier>` | Install an item. `type` is `workflow` (or `task`), `app` or `plugin`. A plugin is installed turned off (`tipeline plugin enable <identifier>`). A workflow whose plugins aren't installed or are off isn't installed: the command names each one with the commands that fix it (from every hub that offers it). It says which installed plugin each step will use. When several plugins with a group are installed and none comes first, pick one with `--use <group>=<key>` (repeatable), e.g. `--use gmail=acme/gmail` |
 | `tipeline hub check [id]` | Check one hub, or all enabled hubs, for updates now instead of waiting for the hourly check. Says what each one returned, and exits with `1` if any couldn't be reached |
 | `tipeline hub updates` | List what needs you, such as a major version waiting for approval, and what was installed recently |
-| `tipeline hub update <type> <identifier>` | Install the version a hub offers, including a waiting major version. `type` is `workflow` (or `task`), `app` or `plugin`. For a plugin version held back because it would break workflow steps, add `--accept-breaking` |
+| `tipeline hub update <type> <identifier>` | Install the version a hub offers, including a waiting major version. `type` is `workflow` (or `task`), `app` or `plugin`. For a plugin version held back because it would break workflow steps, add `--accept-breaking`. A workflow keeps the plugins it was pinned to |
 
 ```bash
 tipeline hub add team local_folder /Volumes/shared/tipeline-hub

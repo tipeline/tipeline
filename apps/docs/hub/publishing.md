@@ -27,6 +27,7 @@ commit the folder and add the repo's link as the hub (see [A GitHub repo as a hu
 ```json
 {
   "updatedAt": "2026-10-01T00:00:00Z",
+  "namespace": "acme",
   "items": [
     {
       "type": "task",
@@ -52,6 +53,15 @@ commit the folder and add the repo's link as the hub (see [A GitHub repo as a hu
   ]
 }
 ```
+
+`namespace` (optional, top level) names your hub's plugins in Tipeline: with `acme`, a
+plugin whose group is `gmail` is installed as `acme/gmail`, next to Tipeline Hub's
+`tipeline/gmail` if people have that too. Lowercase letters and digits, 2 to 32 characters;
+`tipeline` and `local` are reserved. Without it, Tipeline makes one from the name people
+give your hub, so declare it if your hub has plugins: then it's the same on every machine.
+Workflows on your hub can keep saying `gmail`: installed from your hub, that means your
+`gmail` when it's installed (else Tipeline Hub's). To name one exactly, write the key:
+`group: tipeline/gmail`.
 
 | Field | Required | Meaning |
 |-------|:--------:|---------|
@@ -89,10 +99,11 @@ and a `package.json` plus `package-lock.json` if it has dependencies. Tipeline e
 `npm ci --ignore-scripts` there; without a lockfile the install is refused. Each hub gets its own folder, so two hubs can use the same identifier.
 See [Writing a plugin](/hub/plugins#writing-a-plugin) and [Packages](/hub/plugins#packages).
 
-The plugin's `group` is the first part of its action names (`greeting.say`), so only one
-installed plugin can have a given group. If another plugin already has it, the install is
-refused and names that plugin. Add `group` to the catalog item to have Tipeline refuse before
-downloading anything; the group the code exports is checked either way.
+The plugin's `group` is the first part of its action names (`greeting.say`). In Tipeline
+it's installed as `<your namespace>/<group>`, so another hub's plugin with the same group
+installs next to it; only two plugins on the *same* hub with the same group clash, and the
+second is refused. Add `group` to the catalog item so workflows that need it can find it on
+your hub, and so a clash is refused before anything is downloaded. A group can't contain `/`.
 
 ### Checksums
 
@@ -142,8 +153,62 @@ downloading anything:
 - **Tipeline Hub** (or any hub at `https://hub.tipeline.com`): every item must be signed by a
   key this version of Tipeline trusts. An unsigned item, an unknown key or a signature that
   doesn't match is refused, and nothing is downloaded or installed.
-- **Your own hubs** don't need signatures. An item signed with Tipeline's key is still
+- **A hub you gave signing keys** (see [Signing your own hub](#signing-your-own-hub)): every
+  item must be signed by one of *those* keys, checked the same way.
+- **Other hubs** don't need signatures. An item signed with Tipeline's key is still
   checked, and refused if the signature doesn't match.
+
+### Signing your own hub
+
+A team hub on GitHub is protected by who can write to the repo. Anyone who gets that access
+(a stolen account, a leaked token, a bad CI step) can change a plugin and its checksum
+together. Signing closes that gap: Tipeline then installs only what your key signed, and the
+key never lives in the repo.
+
+1. **Create a key**, once, on the computer of whoever publishes:
+
+   ```bash
+   tipeline hub keygen
+   ```
+
+   It asks for a passphrase (12+ characters; a password manager's generator is ideal) and
+   writes the key, encrypted with it, to `~/.tipeline-signing/hub-signing-key.json`
+   (`--out <file>` for another place). It prints the **public key**. Keep the key file and
+   the passphrase apart (an encrypted USB drive and a password manager): without both you
+   can't sign, and someone with both can sign as you.
+
+2. **Sign** after each change to the hub, in its folder or a checkout of its repo:
+
+   ```bash
+   tipeline hub sign ./tipeline-hub
+   git -C tipeline-hub commit -am "Sign" && git -C tipeline-hub push
+   ```
+
+   It signs every item whose file matches its checksum, and lists (and fails on) any that
+   doesn't, so a file changed behind the checksum never gets a signature. `--dry-run`
+   shows what it would sign. In CI, set `TIPELINE_SIGNING_PASSPHRASE` and
+   `TIPELINE_SIGNING_KEY` (the key file's path) instead of typing; this keeps the key in
+   CI's secrets, so it's only as safe as they are.
+
+3. **Give everyone the public key.** It isn't secret. Paste it under **Signing keys** in
+   the hub's settings (**Settings → Hubs**, pencil button), or add the hub with it:
+
+   ```bash
+   tipeline hub add acme remote https://github.com/acme/tipeline-hub --token github_pat_… --key <public key>
+   tipeline hub keys <hub id> <public key>     # an existing hub; no key = stop requiring signatures
+   ```
+
+   With [Tipeline Server](/server), add the key once on the Server's hub.
+
+4. **Check it** the way Tipeline will, for example in the hub repo's CI:
+
+   ```bash
+   tipeline hub verify ./tipeline-hub --key <public key>
+   ```
+
+**Changing keys:** create a new key, add its public key next to the old one on everyone's
+hub (a hub accepts any of its keys), sign with the new key, then remove the old one. If a
+key leaks, remove it from the hub's settings right away and re-sign with a new one.
 
 ## Versioning
 

@@ -61,8 +61,13 @@ export class PluginService {
     return row ? { ...row, hub_update_state: hubUpdateState(row.version, row.hub_version) } : null;
   }
 
+  /** By key (`tipeline/gmail`): plugins are stored under their key. */
   static async getByGroup(group: string) {
     return await PluginModel.query().findOne({ group });
+  }
+
+  static async getByPath(pluginPath: string) {
+    return await PluginModel.query().findOne({ path: pluginPath });
   }
 
   static async registerOrUpdate(data: {

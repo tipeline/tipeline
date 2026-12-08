@@ -714,6 +714,10 @@ export default class Printer {
     );
   }
 
+  static printWarning(message: string) {
+    console.log('\n  ' + chalk.bold.yellow('⚠') + '  ' + chalk.yellow(message) + '\n');
+  }
+
   static printError(error: string | ActionErrorData | Error | undefined | null) {
     if (isActionErrorData(error)) {
       Printer.printActionError(error);

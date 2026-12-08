@@ -29,6 +29,9 @@ import CapabilityList from '@/components/task/CapabilityList.vue';
 import HubItemDrawer from '@/components/hub/HubItemDrawer.vue';
 import type { CapabilityReport } from '@/utils/capabilities';
 import { isFeatured } from '@/utils/hubSuggestions';
+import PluginOfferPicker, { type PluginUse } from '@/components/hub/PluginOfferPicker.vue';
+import { useHubPluginChoices, type MissingPlugin, type PluginPreview } from '@/composables/useHubPluginChoices';
+import PluginUsesList from '@/components/hub/PluginUsesList.vue';
 
 type HubCatalogItem = {
   type: 'task' | 'app' | 'plugin';
@@ -42,15 +45,7 @@ type HubCatalogItem = {
   featured?: boolean | number;
 };
 
-// A plugin a hub workflow needs that this Core can't run yet (Core's HubWorkflowCatalog).
-type MissingPlugin = {
-  group: string;
-  state: 'notInstalled' | 'disabled' | 'missing' | 'notLoaded';
-  pluginName?: string;
-  pluginIdentifier?: string;
-  hubPlugin?: { hubId: string; hubName: string; identifier: string; name: string };
-};
-type TaskPreview = { capabilities: CapabilityReport; missingPlugins?: MissingPlugin[] };
+type TaskPreview = PluginPreview & { capabilities: CapabilityReport };
 
 const props = defineProps<{
   itemType: 'task' | 'app' | 'plugin';
@@ -105,6 +100,11 @@ let pendingOpen = queryText(route?.query.item);
 // installing, each with a button that installs and/or turns it on. Once none is
 // missing, the install carries on as usual (capabilities first).
 const pluginNeeds = ref<{ item: HubCatalogItem; plugins: MissingPlugin[] } | null>(null);
+// The picks about its plugins, sent with the install (see useHubPluginChoices).
+const choices = useHubPluginChoices(() => t('hub.plugins.addedByHand'));
+const { chosenOffer, rowOptions, pluginFix, pluginMessage, pluginLabel, stillMissing, usesWithChoices } = choices;
+// The installed plugins the workflow will use, with where each came from; shown before installing.
+const pluginUses = ref<PluginUse[]>([]);
 const pluginBusy = ref<string | null>(null);
 const pluginError = ref('');
 const selectedHubName = computed(() => hubStore.enabledHubs.find((h) => h.id === selectedHubId.value)?.name ?? '—');
@@ -124,22 +124,31 @@ onMounted(async () => {
   }
 });
 
+// Why the selected hub's list couldn't be read, shown instead of its items. Each load
+// starts empty and only the latest answer counts, so another hub's items never show up
+// under this one (a slow answer from the hub picked before, or a hub that fails).
+const catalogError = ref('');
+let catalogRequest = 0;
+
 async function loadCatalog() {
-  if (!selectedHubId.value) {
-    catalogItems.value = [];
-    return;
-  }
+  const request = ++catalogRequest;
+  catalogItems.value = [];
+  catalogError.value = '';
+  if (!selectedHubId.value) return;
   catalogLoading.value = true;
   try {
     const all = await invokeCore<HubCatalogItem[]>(SEND.HUB_CATALOG, { hubId: selectedHubId.value });
+    if (request !== catalogRequest) return;
     catalogItems.value = all.filter((item) => item.type === props.itemType);
     brokenImages.value = new Set();
     if (pendingOpen) {
       detailItem.value = catalogItems.value.find((item) => item.identifier === pendingOpen) ?? null;
       pendingOpen = null;
     }
+  } catch (e: any) {
+    if (request === catalogRequest) catalogError.value = e?.message ?? String(e);
   } finally {
-    catalogLoading.value = false;
+    if (request === catalogRequest) catalogLoading.value = false;
   }
 }
 
@@ -165,7 +174,11 @@ async function doInstall(item: HubCatalogItem) {
   if (!selectedHubId.value) return;
   installingIdentifier.value = item.identifier;
   try {
-    await invokeCore(props.installChannel, { hubId: selectedHubId.value, itemIdentifier: item.identifier });
+    await invokeCore(props.installChannel, {
+      hubId: selectedHubId.value,
+      itemIdentifier: item.identifier,
+      ...choices.choicesPayload(),
+    });
     await loadInstalled();
   } catch (e: any) {
     installError.value = { name: item.name, message: e?.message ?? String(e) };
@@ -180,6 +193,7 @@ function requestInstall(item: HubCatalogItem) {
     pendingInstallItem = item;
     return;
   }
+  choices.reset();
   if (props.itemType === 'task') {
     checkCapabilities(item);
     return;
@@ -195,13 +209,15 @@ async function checkCapabilities(item: HubCatalogItem) {
       hubId: selectedHubId.value,
       itemIdentifier: item.identifier,
     });
-    if (preview.missingPlugins?.length) {
+    const missing = stillMissing(preview.missingPlugins);
+    if (missing.length) {
       pluginError.value = '';
-      pluginNeeds.value = { item, plugins: preview.missingPlugins };
+      pluginNeeds.value = { item, plugins: missing };
       return;
     }
+    pluginUses.value = usesWithChoices(preview);
     const report = preview.capabilities;
-    if (report.capabilities.length === 0 && report.unknownWorkflows.length === 0) {
+    if (report.capabilities.length === 0 && report.unknownWorkflows.length === 0 && !pluginUses.value.length) {
       checkingIdentifier.value = null;
       await doInstall(item);
       return;
@@ -210,6 +226,7 @@ async function checkCapabilities(item: HubCatalogItem) {
     capabilityError.value = '';
   } catch (e: any) {
     capabilityReport.value = null;
+    pluginUses.value = [];
     capabilityError.value = e?.message ?? String(e);
   } finally {
     checkingIdentifier.value = null;
@@ -218,41 +235,33 @@ async function checkCapabilities(item: HubCatalogItem) {
   pendingCapabilityItem = item;
 }
 
-function pluginLabel(plugin: MissingPlugin) {
-  return plugin.pluginName ?? plugin.hubPlugin?.name ?? plugin.group;
-}
-
-/** Whether the dialog can fix this plugin itself: install it from a hub, or turn it on. */
-function pluginFix(plugin: MissingPlugin): 'install' | 'turnOn' | null {
-  if (plugin.state === 'notInstalled') return plugin.hubPlugin ? 'install' : null;
-  if (plugin.state === 'disabled' && plugin.pluginIdentifier) return 'turnOn';
-  return null;
-}
-
 async function fixPlugin(plugin: MissingPlugin) {
   const needs = pluginNeeds.value;
   if (!needs || !selectedHubId.value) return;
   pluginBusy.value = plugin.group;
   pluginError.value = '';
   try {
-    let identifier = plugin.pluginIdentifier;
-    if (pluginFix(plugin) === 'install' && plugin.hubPlugin) {
+    const fix = pluginFix(plugin);
+    const identifier = await choices.applyFix(plugin, async (offer) => {
       const installed = await invokeCore<{ identifier: string }>(SEND.HUB_INSTALL_PLUGIN, {
-        hubId: plugin.hubPlugin.hubId,
-        itemIdentifier: plugin.hubPlugin.identifier,
+        hubId: offer.hubId,
+        itemIdentifier: offer.identifier,
       });
-      identifier = installed?.identifier;
+      return installed?.identifier;
+    });
+    if (fix !== 'pick') {
+      if (!identifier) throw new Error(t('hub.plugins.failed'));
+      // The click is the consent to run the plugin's code: plugins otherwise start off.
+      await invokeCore(SEND.PLUGIN_SET_ENABLED, { identifier, enabled: true });
     }
-    if (!identifier) throw new Error(t('hub.plugins.failed'));
-    // The click is the consent to run the plugin's code: plugins otherwise start off.
-    await invokeCore(SEND.PLUGIN_SET_ENABLED, { identifier, enabled: true });
 
     const preview = await invokeCore<TaskPreview>(SEND.HUB_PREVIEW_TASK, {
       hubId: selectedHubId.value,
       itemIdentifier: needs.item.identifier,
     });
-    if (preview.missingPlugins?.length) {
-      pluginNeeds.value = { item: needs.item, plugins: preview.missingPlugins };
+    const missing = stillMissing(preview.missingPlugins);
+    if (missing.length) {
+      pluginNeeds.value = { item: needs.item, plugins: missing };
       return;
     }
     pluginNeeds.value = null;
@@ -353,6 +362,13 @@ const visibleItems = computed(() => {
         <div v-if="catalogLoading" class="flex items-center justify-center py-20 text-muted-foreground text-sm">
           {{ t('common.loading') }}
         </div>
+        <div
+          v-else-if="catalogError"
+          class="mx-auto max-w-xl py-16 text-center text-sm text-destructive whitespace-pre-wrap wrap-anywhere select-text"
+          data-testid="hub-catalog-error"
+        >
+          {{ t('hub.catalogFailed', { hub: selectedHubName, error: catalogError }) }}
+        </div>
         <div v-else-if="catalogItems.length === 0" class="flex items-center justify-center py-20 text-muted-foreground text-sm">
           {{ t(emptyTextKey) }}
         </div>
@@ -407,18 +423,20 @@ const visibleItems = computed(() => {
                   <span class="truncate">{{ item.author ?? '—' }}</span>
                   <span class="font-mono shrink-0">{{ item.version }}</span>
                 </div>
-                <Badge v-if="installedIdentifiers.has(item.identifier)" variant="secondary" class="shrink-0">
-                  {{ t('hub.installed') }}
-                </Badge>
-                <Button
-                  v-else
-                  size="sm"
-                  class="shrink-0"
-                  :disabled="installingIdentifier === item.identifier || checkingIdentifier === item.identifier"
-                  @click="requestInstall(item)"
-                >
-                  {{ installingIdentifier === item.identifier ? t('hub.installing') : t('hub.install') }}
-                </Button>
+                <!-- As tall as the button, so the footer doesn't shift when it turns into the pill. -->
+                <div class="h-8 shrink-0 flex items-center" data-testid="hub-card-action">
+                  <Badge v-if="installedIdentifiers.has(item.identifier)" variant="secondary">
+                    {{ t('hub.installed') }}
+                  </Badge>
+                  <Button
+                    v-else
+                    size="sm"
+                    :disabled="installingIdentifier === item.identifier || checkingIdentifier === item.identifier"
+                    @click="requestInstall(item)"
+                  >
+                    {{ installingIdentifier === item.identifier ? t('hub.installing') : t('hub.install') }}
+                  </Button>
+                </div>
               </CardFooter>
             </Card>
           </div>
@@ -468,14 +486,16 @@ const visibleItems = computed(() => {
           }}
         </AlertDialogDescription>
       </AlertDialogHeader>
+      <PluginUsesList :uses="pluginUses" />
       <CapabilityList v-if="capabilityReport" :report="capabilityReport" />
-      <p v-else class="text-sm text-red-600 dark:text-red-400">
+      <!-- Checksum errors carry two 64-character hashes: let them wrap anywhere. -->
+      <p v-else class="text-sm text-red-600 dark:text-red-400 whitespace-pre-wrap wrap-anywhere select-text min-w-0">
         {{ t('capabilities.previewFailed', { error: capabilityError }) }}
       </p>
       <p class="text-xs text-muted-foreground">{{ t('capabilities.installNote') }}</p>
       <AlertDialogFooter>
         <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
-        <AlertDialogAction @click="confirmCapabilityInstall">
+        <AlertDialogAction v-if="capabilityReport" @click="confirmCapabilityInstall">
           {{ t('capabilities.install') }}
         </AlertDialogAction>
       </AlertDialogFooter>
@@ -497,7 +517,15 @@ const visibleItems = computed(() => {
         >
           <Puzzle class="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div class="min-w-0 flex-1 space-y-1.5">
-            <p>{{ t(`agent.hub.plugin.${plugin.state}`, { name: pluginLabel(plugin), group: plugin.group }) }}</p>
+            <p>{{ t(`agent.hub.plugin.${pluginMessage(plugin)}`, { name: pluginLabel(plugin), group: plugin.group }) }}</p>
+            <PluginOfferPicker
+              v-if="rowOptions(plugin).length"
+              :offers="rowOptions(plugin)"
+              :group="plugin.group"
+              :disabled="pluginBusy !== null"
+              :model-value="chosenOffer(plugin)?.key ?? ''"
+              @update:model-value="(key: string) => choices.choose(plugin, key)"
+            />
             <Button
               v-if="pluginFix(plugin)"
               size="sm"
@@ -509,8 +537,10 @@ const visibleItems = computed(() => {
               <Loader2 v-if="pluginBusy === plugin.group" class="w-3 h-3 mr-1 animate-spin" />
               {{
                 pluginFix(plugin) === 'install'
-                  ? t('hub.plugins.installAndTurnOn', { name: pluginLabel(plugin), hub: plugin.hubPlugin?.hubName })
-                  : t('hub.plugins.turnOn', { name: pluginLabel(plugin) })
+                  ? t('hub.plugins.installAndTurnOn', { name: pluginLabel(plugin), hub: chosenOffer(plugin)?.hubName })
+                  : pluginFix(plugin) === 'pick'
+                    ? t('hub.plugins.useThis', { name: chosenOffer(plugin)?.name, source: chosenOffer(plugin)?.hubName })
+                    : t('hub.plugins.turnOn', { name: pluginLabel(plugin) })
               }}
             </Button>
           </div>

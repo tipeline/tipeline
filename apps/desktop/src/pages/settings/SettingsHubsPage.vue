@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Plus, Globe, FolderOpen, Trash2, RefreshCw, Pencil, KeyRound } from 'lucide-vue-next';
+import { Plus, Globe, FolderOpen, Trash2, RefreshCw, Pencil, KeyRound, ShieldCheck, PauseCircle } from 'lucide-vue-next';
 import type { z } from 'zod';
 import { coreValidations } from '@tipeline/schemas';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -58,6 +59,20 @@ const fieldConfig = {
     description: t('hub.manage.tokenDescription'),
     inputProps: { type: 'password', autocomplete: 'off' },
   },
+  signingKeys: {
+    label: t('hub.manage.signingKeysLabel'),
+    description: t('hub.manage.signingKeysDescription'),
+    component: 'textarea' as const,
+  },
+  autoUpdate: {
+    label: t('hub.manage.autoUpdateLabel'),
+    description: t('hub.manage.autoUpdateDescription'),
+    component: 'switch' as const,
+  },
+  namespace: {
+    label: t('hub.manage.namespaceLabel'),
+    description: t('hub.manage.namespaceDescription'),
+  },
 };
 // A token only means something for a remote hub.
 const dependencies: Dependency<z.infer<typeof schema>>[] = [
@@ -93,7 +108,11 @@ onMounted(async () => {
 async function submitAdd(data: any) {
   isSubmitting.value = true;
   try {
-    await store.add({ ...data, token: data.type === 'remote' ? data.token : undefined });
+    await store.add({
+      ...data,
+      token: data.type === 'remote' ? data.token : undefined,
+      namespace: data.namespace?.trim() || undefined,
+    });
     showAddDialog.value = false;
   } catch (e: any) {
     toast.error(t('hub.manage.addFailed'), { description: translateError(e?.message ?? String(e)) });
@@ -108,6 +127,11 @@ const editAddress = ref('');
 // Empty keeps the saved token; typing replaces it.
 const editToken = ref('');
 const editRemoveToken = ref(false);
+// One public key per line; emptying it means the hub no longer signs.
+const editSigningKeys = ref('');
+const editAutoUpdate = ref(true);
+// Can change only until a plugin is installed from the hub (Core says so if not).
+const editNamespace = ref('');
 const editSaving = ref(false);
 
 function openEdit(hub: Hub) {
@@ -116,6 +140,9 @@ function openEdit(hub: Hub) {
   editAddress.value = hub.target;
   editToken.value = '';
   editRemoveToken.value = false;
+  editSigningKeys.value = hub.signingKeys.map((key) => key.publicKey).join('\n');
+  editAutoUpdate.value = hub.auto_update !== false;
+  editNamespace.value = hub.namespace ?? '';
 }
 
 async function saveEdit() {
@@ -123,13 +150,24 @@ async function saveEdit() {
   if (!hub || !editName.value.trim() || !editAddress.value.trim()) return;
   editSaving.value = true;
   try {
-    const data: Partial<{ name: string; target: string; token: string | null }> = {
-      name: editName.value.trim(),
-      target: editAddress.value.trim(),
-    };
-    if (editRemoveToken.value) data.token = null;
-    else if (editToken.value.trim()) data.token = editToken.value.trim();
-    await store.update(hub.id, data);
+    // Tipeline Hub's address and keys ship with Tipeline: only its update switch changes.
+    if (!hub.builtIn) {
+      const data: Partial<{ name: string; target: string; token: string | null; signingKeys: string[] | null; namespace: string }> = {
+        name: editName.value.trim(),
+        target: editAddress.value.trim(),
+      };
+      if (editRemoveToken.value) data.token = null;
+      else if (editToken.value.trim()) data.token = editToken.value.trim();
+      const keys = editSigningKeys.value.split(/\s+/).filter(Boolean);
+      const savedKeys = hub.signingKeys.map((key) => key.publicKey);
+      if (keys.join('\n') !== savedKeys.join('\n')) data.signingKeys = keys.length ? keys : null;
+      const namespace = editNamespace.value.trim().toLowerCase();
+      if (namespace && namespace !== hub.namespace) data.namespace = namespace;
+      await store.update(hub.id, data);
+    }
+    if (editAutoUpdate.value !== (hub.auto_update !== false)) {
+      await store.setAutoUpdate(hub.id, editAutoUpdate.value);
+    }
     editTarget.value = null;
   } catch (e: any) {
     toast.error(t('hub.manage.saveFailed'), { description: translateError(e?.message ?? String(e)) });
@@ -220,6 +258,23 @@ async function confirmRemove() {
             <span v-if="hub.hasToken" :title="t('hub.manage.hasToken')">
               <KeyRound class="h-3.5 w-3.5 text-muted-foreground" />
             </span>
+            <span
+              v-if="hub.namespace"
+              class="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground"
+              :title="t('hub.manage.namespaceHint', { namespace: hub.namespace })"
+              data-testid="hub-namespace"
+            >
+              {{ hub.namespace }}/…
+            </span>
+            <span
+              v-if="hub.signed"
+              :title="hub.builtIn ? t('hub.manage.signedByTipeline') : t('hub.manage.signedHint', { count: hub.signingKeys.length })"
+            >
+              <ShieldCheck class="h-3.5 w-3.5 text-emerald-600" />
+            </span>
+            <span v-if="hub.auto_update === false" :title="t('hub.manage.autoUpdateOffHint')">
+              <PauseCircle class="h-3.5 w-3.5 text-muted-foreground" />
+            </span>
           </div>
           <div class="text-xs text-muted-foreground truncate">{{ hub.target }}</div>
           <div class="text-xs text-muted-foreground">
@@ -236,13 +291,7 @@ async function confirmRemove() {
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': checkingId === hub.id }" />
         </Button>
-        <Button
-          v-if="!hub.builtIn"
-          variant="ghost"
-          size="icon"
-          :title="t('hub.manage.edit')"
-          @click="openEdit(hub)"
-        >
+        <Button variant="ghost" size="icon" :title="t('hub.manage.edit')" @click="openEdit(hub)">
           <Pencil class="h-4 w-4" />
         </Button>
         <SaveStatus v-bind="autoSave.status(`enabled:${hub.id}`)" />
@@ -298,13 +347,13 @@ async function confirmRemove() {
       <form class="space-y-4" @submit.prevent="saveEdit">
         <div class="space-y-2">
           <Label for="hub-edit-name">{{ t('hub.manage.nameLabel') }}</Label>
-          <Input id="hub-edit-name" v-model="editName" />
+          <Input id="hub-edit-name" v-model="editName" :disabled="editTarget?.builtIn" />
         </div>
         <div class="space-y-2">
           <Label for="hub-edit-target">{{ t('hub.manage.targetLabel') }}</Label>
-          <Input id="hub-edit-target" v-model="editAddress" />
+          <Input id="hub-edit-target" v-model="editAddress" :disabled="editTarget?.builtIn" />
         </div>
-        <div v-if="editTarget?.type === 'remote'" class="space-y-2">
+        <div v-if="editTarget?.type === 'remote' && !editTarget?.builtIn" class="space-y-2">
           <Label for="hub-edit-token">{{ t('hub.manage.tokenLabel') }}</Label>
           <Input
             id="hub-edit-token"
@@ -319,6 +368,30 @@ async function confirmRemove() {
             <Checkbox id="hub-edit-remove-token" v-model="editRemoveToken" />
             <Label for="hub-edit-remove-token" class="font-normal">{{ t('hub.manage.removeToken') }}</Label>
           </div>
+        </div>
+        <div v-if="editTarget?.builtIn" class="flex items-start gap-2 text-xs text-muted-foreground">
+          <ShieldCheck class="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>{{ t('hub.manage.signedByTipeline') }}</span>
+        </div>
+        <div v-if="!editTarget?.builtIn" class="space-y-2">
+          <Label for="hub-edit-namespace">{{ t('hub.manage.namespaceLabel') }}</Label>
+          <Input id="hub-edit-namespace" v-model="editNamespace" class="font-mono text-xs" autocomplete="off" />
+          <p class="text-xs text-muted-foreground">{{ t('hub.manage.namespaceDescription') }}</p>
+        </div>
+        <div v-if="!editTarget?.builtIn" class="space-y-2">
+          <Label for="hub-edit-keys">{{ t('hub.manage.signingKeysLabel') }}</Label>
+          <Textarea id="hub-edit-keys" v-model="editSigningKeys" rows="2" class="font-mono text-xs" />
+          <p class="text-xs text-muted-foreground">{{ t('hub.manage.signingKeysDescription') }}</p>
+          <p v-for="key in editTarget?.signingKeys ?? []" :key="key.id" class="text-xs text-muted-foreground">
+            {{ t('hub.manage.signingKeyId', { id: key.id }) }}
+          </p>
+        </div>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <Label for="hub-edit-auto-update">{{ t('hub.manage.autoUpdateLabel') }}</Label>
+            <p class="text-xs text-muted-foreground mt-0.5">{{ t('hub.manage.autoUpdateDescription') }}</p>
+          </div>
+          <Switch id="hub-edit-auto-update" v-model="editAutoUpdate" />
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" :disabled="editSaving" @click="editTarget = null">

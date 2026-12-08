@@ -77,7 +77,7 @@ import { hasFlowOrderingErrors, hasFlowFieldErrors } from '@/utils/flowValidatio
 import AssistantButton from '@/components/agent/AssistantButton.vue';
 
 const { getIconComponent } = useIcon();
-const { tGroup, tAction, tActionDescription } = useActionT();
+const { tGroup, tAction, tActionDescription, pluginSource } = useActionT();
 const router = useRouter();
 const taskStore = useTaskStore();
 const pluginStore = usePluginStore();
@@ -698,7 +698,8 @@ const extraPluginItems = computed(() =>
     .map((p) => ({
       id: p.group,
       name: p.name,
-      label: p.name,
+      // Each plugin with where it came from: two hubs can each have a "Gmail".
+      label: `${p.name} · ${pluginSource(p)}`,
       icon: 'Boxes',
       isPlugin: true,
       children: p.actions.map((action: string) => ({

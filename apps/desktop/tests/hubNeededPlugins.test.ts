@@ -17,7 +17,7 @@ const NO_CAPABILITIES = { capabilities: [], unknownWorkflows: [] };
 const CALENDAR = {
   group: 'googlecalendar',
   state: 'notInstalled',
-  hubPlugin: { hubId: 'h1', hubName: 'Local', identifier: 'google-calendar', name: 'Google Calendar' },
+  hubPlugin: { hubId: 'h1', hubName: 'Local', identifier: 'google-calendar', name: 'Google Calendar', key: 'local1/googlecalendar' },
 };
 
 const flush = async () => {
@@ -26,7 +26,7 @@ const flush = async () => {
 };
 
 /** Core answers by channel; `previews` are the HUB_PREVIEW_TASK answers in order. */
-function core(previews: Array<{ missingPlugins: unknown[] }>) {
+function core(previews: Array<{ missingPlugins: unknown[]; usesPlugins?: unknown[] }>) {
   const queue = [...previews];
   vi.mocked(invokeCore).mockImplementation(async (channel: string) => {
     switch (channel) {
@@ -104,7 +104,12 @@ describe('hub workflow that needs plugins', () => {
 
     expect(calls(SEND.HUB_INSTALL_PLUGIN)[0][1]).toEqual({ hubId: 'h1', itemIdentifier: 'google-calendar' });
     expect(calls(SEND.PLUGIN_SET_ENABLED)[0][1]).toEqual({ identifier: 'google-calendar', enabled: true });
-    expect(calls(SEND.HUB_INSTALL_TASK)[0][1]).toEqual({ hubId: 'h1', itemIdentifier: 'calendar-events' });
+    // Pinned to exactly the plugin it installed.
+    expect(calls(SEND.HUB_INSTALL_TASK)[0][1]).toEqual({
+      hubId: 'h1',
+      itemIdentifier: 'calendar-events',
+      pluginChoices: { googlecalendar: 'local1/googlecalendar' },
+    });
     expect(document.body.querySelectorAll('[data-testid="needed-plugin"]')).toHaveLength(0);
   });
 
@@ -127,8 +132,113 @@ describe('hub workflow that needs plugins', () => {
     await openAndInstall();
 
     const row = document.body.querySelector('[data-testid="needed-plugin"]')!;
-    expect(row.textContent).toContain("Needs mystery, which isn't installed.");
+    expect(row.textContent).toContain("Needs mystery, which isn't installed, and none of your hubs offers it.");
     expect(row.querySelector('button')).toBeNull();
     expect(calls(SEND.HUB_INSTALL_TASK)).toHaveLength(0);
+  });
+
+  it('shows the plugins it will use and where each came from, before installing', async () => {
+    const telegram = { group: 'telegram', key: 'tipeline/telegram', pluginName: 'Telegram', pluginIdentifier: 't1', sourceHubName: 'Tipeline Hub', sameHub: false };
+    core([{ missingPlugins: [], usesPlugins: [telegram] }]);
+    await openAndInstall();
+
+    const use = document.body.querySelector('[data-testid="plugin-use"]')!;
+    expect(use.textContent).toContain('Telegram');
+    expect(use.textContent).toContain('Tipeline Hub');
+    expect(use.textContent).toContain("Not from this workflow's hub");
+    expect(calls(SEND.HUB_INSTALL_TASK)).toHaveLength(0);
+
+    buttonWithText('Install').click();
+    await flush();
+    expect(calls(SEND.HUB_INSTALL_TASK)[0][1]).toEqual({ hubId: 'h1', itemIdentifier: 'calendar-events' });
+  });
+
+  it('a workflow with no plugins installs without asking', async () => {
+    core([{ missingPlugins: [], usesPlugins: [] }]);
+    await openAndInstall();
+    expect(document.body.querySelector('[data-testid="plugin-use"]')).toBeNull();
+    expect(calls(SEND.HUB_INSTALL_TASK)[0][1]).toEqual({ hubId: 'h1', itemIdentifier: 'calendar-events' });
+  });
+
+  it('when several installed plugins could be meant, the one picked is sent with the install', async () => {
+    const use = (key: string, source?: string) => ({
+      group: 'googlecalendar',
+      key,
+      pluginName: 'Google Calendar',
+      pluginIdentifier: key,
+      ...(source ? { sourceHubName: source } : {}),
+      sameHub: false,
+    });
+    const ambiguous = { group: 'googlecalendar', state: 'ambiguous', installed: [use('acme/googlecalendar', 'Acme'), use('local/googlecalendar')] };
+    core([{ missingPlugins: [ambiguous] }, { missingPlugins: [ambiguous] }]);
+    await openAndInstall();
+
+    const options = [...document.body.querySelectorAll('[data-testid="plugin-offer"]')];
+    expect(options.map((o) => o.textContent)).toEqual([expect.stringContaining('Acme'), expect.stringContaining('Added by hand')]);
+    (options[1].querySelector('input') as HTMLInputElement).click();
+    await flush();
+    buttonWithText('Use Google Calendar from Added by hand').click();
+    await flush();
+    buttonWithText('Install').click();
+    await flush();
+
+    expect(calls(SEND.HUB_INSTALL_PLUGIN)).toHaveLength(0);
+    expect(calls(SEND.HUB_INSTALL_TASK)[0][1]).toEqual({
+      hubId: 'h1',
+      itemIdentifier: 'calendar-events',
+      pluginChoices: { googlecalendar: 'local/googlecalendar' },
+    });
+  });
+
+  it('lists every hub that offers the plugin and installs from the one picked', async () => {
+    const own = { hubId: 'h1', hubName: 'Local', identifier: 'google-calendar', name: 'Google Calendar', key: 'local1/googlecalendar', version: '1.0.0', sameHub: true, signed: false };
+    const official = { hubId: 'tipeline-hub', hubName: 'Tipeline Hub', identifier: 'google-calendar', name: 'Google Calendar', key: 'tipeline/googlecalendar', version: '1.1.0', author: 'Tipeline', sameHub: false, signed: true };
+    const offered = { ...CALENDAR, hubPlugin: own, hubPlugins: [own, official] };
+    core([{ missingPlugins: [offered] }, { missingPlugins: [] }, { missingPlugins: [] }]);
+    await openAndInstall();
+
+    const offers = [...document.body.querySelectorAll('[data-testid="plugin-offer"]')];
+    expect(offers).toHaveLength(2);
+    for (const text of ['Local', '1.0.0', "This workflow's hub", 'Not signed']) expect(offers[0].textContent).toContain(text);
+    for (const text of ['Tipeline Hub', '1.1.0', 'by Tipeline', 'Signed', "Not this workflow's hub"]) {
+      expect(offers[1].textContent).toContain(text);
+    }
+    expect((offers[0].querySelector('input') as HTMLInputElement).checked).toBe(true);
+
+    (offers[1].querySelector('input') as HTMLInputElement).click();
+    await flush();
+    buttonWithText('Install and turn on Google Calendar from Tipeline Hub').click();
+    await flush();
+    expect(calls(SEND.HUB_INSTALL_PLUGIN)[0][1]).toEqual({ hubId: 'tipeline-hub', itemIdentifier: 'google-calendar' });
+    expect(calls(SEND.HUB_INSTALL_TASK)[0][1]).toMatchObject({ pluginChoices: { googlecalendar: 'tipeline/googlecalendar' } });
+  });
+
+  it("its own hub's plugin or the one already installed: preselects the hub's, and keeping yours pins it", async () => {
+    const own = { hubId: 'h1', hubName: 'Local', identifier: 'telegram', name: 'Telegram', key: 'local1/telegram', sameHub: true, signed: true };
+    const mine = { group: 'telegram', key: 'tipeline/telegram', pluginName: 'Telegram', pluginIdentifier: 't1', sourceHubName: 'Tipeline Hub', sameHub: false };
+    const choice = { group: 'telegram', key: 'tipeline/telegram', state: 'choice', pluginName: 'Telegram', hubPlugin: own, hubPlugins: [own], installed: [mine] };
+    core([{ missingPlugins: [choice] }, { missingPlugins: [choice] }]);
+    await openAndInstall();
+
+    expect(document.body.textContent).toContain("This workflow's hub has its own Telegram.");
+    const options = [...document.body.querySelectorAll('[data-testid="plugin-offer"]')];
+    expect(options).toHaveLength(2);
+    expect((options[0].querySelector('input') as HTMLInputElement).checked).toBe(true);
+    expect(options[1].textContent).toContain('Installed');
+    expect(buttonWithText('Install and turn on Telegram from Local')).toBeTruthy();
+
+    // Keep the one installed from Tipeline Hub instead.
+    (options[1].querySelector('input') as HTMLInputElement).click();
+    await flush();
+    buttonWithText('Use Telegram from Tipeline Hub').click();
+    await flush();
+    buttonWithText('Install').click();
+    await flush();
+    expect(calls(SEND.HUB_INSTALL_PLUGIN)).toHaveLength(0);
+    expect(calls(SEND.HUB_INSTALL_TASK)[0][1]).toEqual({
+      hubId: 'h1',
+      itemIdentifier: 'calendar-events',
+      pluginChoices: { telegram: 'tipeline/telegram' },
+    });
   });
 });

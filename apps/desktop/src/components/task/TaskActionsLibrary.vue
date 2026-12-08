@@ -155,7 +155,7 @@ function onSearchKeydown(event) {
             class="flex items-center gap-2 px-2 pt-3 pb-1"
           >
             <div class="h-px flex-1 bg-border" />
-            <span class="text-xs text-muted-foreground font-medium shrink-0">{{ t('actionsLibrary.customPlugins') }}</span>
+            <span class="text-xs text-muted-foreground font-medium shrink-0">{{ t('actionsLibrary.plugins') }}</span>
             <div class="h-px flex-1 bg-border" />
           </div>
 

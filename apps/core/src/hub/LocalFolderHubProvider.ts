@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { Hub } from '@database/models/Hub';
-import type { HubCatalogItem, HubProvider } from '@/hub/HubProvider';
+import { declaredNamespace, type HubCatalogItem, type HubProvider } from '@/hub/HubProvider';
 import { verifyHubFile } from '@/hub/HubChecksum';
 
 const IMAGE_MIME_BY_EXT: Record<string, string> = {
@@ -34,6 +34,12 @@ export class LocalFolderHubProvider implements HubProvider {
       const base64 = fs.readFileSync(imagePath).toString('base64');
       return { ...item, image: `data:${mime};base64,${base64}` };
     });
+  }
+
+  async fetchDeclaredNamespace(hub: Hub): Promise<string | null> {
+    const catalogPath = path.join(hub.target, 'hub.json');
+    if (!fs.existsSync(catalogPath)) return null;
+    return declaredNamespace(JSON.parse(fs.readFileSync(catalogPath, 'utf-8')));
   }
 
   async fetchFile(hub: Hub, item: HubCatalogItem): Promise<string> {

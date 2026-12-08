@@ -37,6 +37,7 @@ vi.mock('@database/services/AppService', () => ({
 }));
 vi.mock('@database/services/PluginService', () => ({
   PluginService: {
+    getAll: vi.fn(async () => []),
     getByHubRef: vi.fn(),
     getByGroup: vi.fn(),
     movePath: vi.fn(),

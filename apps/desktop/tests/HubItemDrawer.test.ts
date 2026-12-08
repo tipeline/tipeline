@@ -73,6 +73,26 @@ describe('HubItemDrawer', () => {
     );
   });
 
+  it("lists a missing plugin's options: the hub's own to install, and the one already installed", async () => {
+    const own = { hubId: 'h1', hubName: 'Team Hub', identifier: 'crm', name: 'CRM', key: 'team/crm', signed: false, sameHub: true };
+    const mine = { group: 'crm', key: 'tipeline/crm', pluginName: 'CRM', pluginIdentifier: 'c1', sourceHubName: 'Tipeline Hub', sameHub: false };
+    vi.mocked(invokeCore).mockResolvedValue({
+      ...workflowDetail,
+      missingPlugins: [{ group: 'crm', key: 'tipeline/crm', state: 'choice', pluginName: 'CRM', hubPlugin: own, hubPlugins: [own], installed: [mine] }],
+    });
+    mountDrawer(workflowItem);
+    await flushPromises();
+
+    const options = [...drawer()!.querySelectorAll('[data-testid="plugin-offer"]')];
+    expect(options).toHaveLength(2);
+    expect(options[0].textContent).toContain('Team Hub');
+    expect(options[0].textContent).toContain('Not signed');
+    expect(options[1].textContent).toContain('Tipeline Hub');
+    expect(options[1].textContent).toContain('Installed');
+    // Only listed here: Install asks which one.
+    expect(drawer()!.querySelector('[data-testid="plugin-offer"] input')).toBeNull();
+  });
+
   it('installs from the footer, and shows Installed once it is', async () => {
     vi.mocked(invokeCore).mockResolvedValue(workflowDetail);
     const w = mountDrawer(workflowItem);

@@ -105,6 +105,26 @@ Add the token when you add the hub, or later with the pencil button on the hub i
 it). The token stays in Core: Desktop, the CLI and Tipeline Server only see that one is
 saved.
 
+A team hub can also be **signed**: give it the team's public signing key, and Tipeline
+installs only items signed with it. See [Signing your own hub](/hub/publishing#signing-your-own-hub).
+
+### Plugin namespaces
+
+Every hub has a **namespace** that names its plugins: Tipeline Hub's is `tipeline`, so its
+Gmail plugin is `tipeline/gmail`. That's what lets two hubs each have a `gmail` plugin
+without them ever being confused. You see it next to the hub's name in **Settings → Hubs**,
+and in `tipeline hub list`.
+
+- A hub can declare its own in its `hub.json` (`"namespace": "acme"`, see
+  [Publishing](/hub/publishing#hub-json)). Otherwise Tipeline makes one from the hub's name
+  ("Local Hub #1" → `localhub1`). You can set it yourself when adding the hub
+  (`tipeline hub add … --namespace acme`, or the form), or later in its settings, until a
+  plugin has been installed from it: after that, installed plugins and the workflows using
+  them are named with it, so it's fixed.
+- `tipeline` belongs to Tipeline Hub and `local` to plugins you add by hand; no other hub
+  can use them. Two hubs can't have the same namespace, and a new hub can't take the
+  namespace of plugins still installed from a hub you removed.
+
 ## Installing
 
 Open **Hub** in the sidebar to browse every enabled hub's catalog, and click **Install**.
@@ -123,16 +143,27 @@ Reading the file installs nothing. The drawer has its own **Install** button.
 
 - **Workflows** are installed like any other and keep a link to their hub. If a workflow
   uses a plugin that isn't installed or is turned off, Tipeline lists it first, with a
-  button: **Install and turn on** (when one of your hubs has it) or **Turn on**. Clicking it
-  lets that plugin's code run; once nothing is missing, the install carries on.
+  button: **Install and turn on** (when one of your hubs has it) or **Turn on**. Clicking
+  it lets that plugin's code run; once nothing is missing, the install carries on.
+
+  **Which plugin a workflow uses.** Two hubs can each publish a `gmail` plugin, and both
+  can be installed: each plugin is named by where it came from plus its group, like
+  `tipeline/gmail` (Tipeline Hub) or `acme/gmail` (a hub whose namespace is `acme`; see
+  [Plugin namespaces](#plugin-namespaces)). A workflow file usually says just `gmail`. When it's
+  installed, Tipeline pins each step to one installed plugin: the workflow's own hub's,
+  else Tipeline Hub's, else the only one installed. The install dialog lists the plugins it
+  will use and where each came from. When none is installed, it lists every hub that offers
+  one (version, author, and whether that hub signs its items) and you pick; when several
+  are installed and none comes first, you pick which. The workflow keeps using that exact
+  plugin, through updates too, until you change it.
 - **Apps** install the workflows they use from the same hub too (or reuse them if they're
   already installed).
 - **Plugins** are downloaded into `~/.tipeline/plugins/hubs/<hub id>/`, and Tipeline installs their npm
   packages (`npm ci`, from their lockfile) when they list any (see [Packages](/hub/plugins#packages)). That runs code
   from the hub, so Tipeline asks first: only continue if you trust the hub. A new plugin starts **turned off**. Turn it on in **Plugins**.
-  A plugin whose `group` (the first part of its action names) another installed plugin
-  already has isn't installed; the message names the plugin that has it. Plugins installed
-  from a hub by an earlier release are moved into their hub's folder when Core starts.
+  It's installed as `<hub namespace>/<group>`, so another hub's plugin with the same group
+  installs next to it. Plugins installed from a hub by an earlier release are moved into
+  their hub's folder when Core starts.
 
 ```bash
 tipeline hub catalog <hubId>
@@ -165,13 +196,18 @@ Each check compares your installed version with the one the hub lists:
 
 | The hub lists | What happens |
 |---|---|
-| A newer **patch or minor** version | Installed automatically if **Auto-update** is on. If it's off, it's flagged for you to install. |
+| A newer **patch or minor** version | Installed automatically if **Auto-update** is on for the item and **Install updates automatically** is on for its hub. If either is off, it's flagged for you to install. |
 | A newer **major** version | Never installed on its own, even with Auto-update on. It waits for you to review it. |
 | An **older** version | Never installed. It's flagged so you know the hub went backwards. |
 
 Tipeline also reads the version inside the downloaded file, because a hub can list one version
 and serve another. A file older than your copy, or with the same version as your copy, isn't
 installed. A file that turns out to be a major version waits for you, whatever the catalog said.
+
+To hold back every update from one hub, for example so an organization reviews each new
+version first, turn off **Install updates automatically** in the hub's settings (**Settings →
+Hubs**, pencil button), or run `tipeline hub auto-update <hub id> off`. That works for Tipeline
+Hub too. Updates still show up, under **Updates**, to install when you're ready.
 
 ### Plugin updates that would break workflows
 
