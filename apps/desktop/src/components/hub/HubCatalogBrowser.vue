@@ -32,8 +32,12 @@ import { isFeatured } from '@/utils/hubSuggestions';
 import PluginOfferPicker, { type PluginUse } from '@/components/hub/PluginOfferPicker.vue';
 import { useHubPluginChoices, type MissingPlugin, type PluginPreview } from '@/composables/useHubPluginChoices';
 import PluginUsesList from '@/components/hub/PluginUsesList.vue';
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
+import { parsePluginPermissions, type PluginPermissions } from '@tipeline/utils';
 
 type HubCatalogItem = {
+  /** Plugins: what it declares it needs, as the hub lists it (checked against the package on install). */
+  permissions?: unknown;
   type: 'task' | 'app' | 'plugin';
   identifier: string;
   name: string;
@@ -288,6 +292,17 @@ async function confirmInstall() {
   await doInstall(item);
 }
 
+/** What a plugin declares, as its hub lists it: undefined when the hub doesn't list it. */
+function listedPermissions(item: HubCatalogItem): PluginPermissions | null | undefined {
+  if (item.permissions === undefined) return undefined;
+  if (item.permissions === null) return null;
+  try {
+    return parsePluginPermissions(item.permissions);
+  } catch {
+    return undefined;
+  }
+}
+
 function imageSrc(item: HubCatalogItem): string | null {
   if (brokenImages.value.has(item.identifier)) return null;
   return toAssetUrl(item.image);
@@ -463,6 +478,12 @@ const visibleItems = computed(() => {
           {{ t('hub.pluginInstallConfirm.description', { name: confirmItem?.name }) }}
         </AlertDialogDescription>
       </AlertDialogHeader>
+      <PluginPermissionsList
+        v-if="confirmItem && listedPermissions(confirmItem) !== undefined"
+        :permissions="listedPermissions(confirmItem)"
+        :title="t('plugins.permissions.title')"
+      />
+      <p v-else class="text-xs text-muted-foreground">{{ t('plugins.permissions.notListed') }}</p>
       <AlertDialogFooter>
         <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
         <AlertDialogAction @click="confirmInstall">

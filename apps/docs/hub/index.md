@@ -231,6 +231,15 @@ The check reads each action's declared settings and result type. It can't see a 
 shape of a result, such as a field an object no longer has, so read the publisher's notes for
 a major version.
 
+### Plugin updates that ask for more
+
+A plugin version that declares more [permissions](/hub/plugins#permissions) than the installed
+one (a new host it connects to, access to files, running programs) is never installed by
+itself, even with automatic updates on. **Hub → Updates** lists it with what it now asks for,
+and **Review update** shows the same before you install it. One that asks for the same or
+less updates as usual. A hub's catalog lists each plugin's permissions; Tipeline refuses a
+package that declares something else than its hub showed.
+
 Workflows, apps and plugins all have an **Auto-update** switch and the same rules. A workflow's
 is on its Overview, a plugin's is on its page, and an app's is in its **Edit** dialog.
 

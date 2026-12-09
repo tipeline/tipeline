@@ -57,6 +57,7 @@ import { addActionsIdentifiers as sharedAddActionsIdentifiers } from '@utils/Act
 import { coreValidations } from '@tipeline/schemas';
 import { getJobRunner } from '@engine/runner/JobRunnerFactory';
 import type { RunTrigger } from '@engine/runner/IJobRunner';
+import { readPluginManifest } from '@/plugin/PluginManifest';
 import { PluginLoader } from '@/plugin/PluginLoader';
 import { AppSettings } from '@engine/AppSettings';
 import { HubService, isBuiltInHub } from '@database/services/HubService';
@@ -2210,9 +2211,13 @@ export default class Core {
   // Merges the DB-persisted plugin record with the in-memory registries
   // populated by PluginLoader (actions/params/docs aren't persisted — they
   // only exist for the lifetime of the loaded module).
-  private static enrichPlugin<T extends { group: string; status: string }>(plugin: T) {
+  private static enrichPlugin<T extends { group: string; status: string; path?: string }>(plugin: T) {
+    // What it declares it needs, from its package.json (none of its code runs for this).
+    const manifest = plugin.path ? readPluginManifest(plugin.path) : null;
     return {
       ...plugin,
+      permissions: manifest?.permissions ?? null,
+      ...(manifest?.permissionsError ? { permissionsError: manifest.permissionsError } : {}),
       actions: plugin.status === 'ok' ? Object.keys(PluginActionRegistry[plugin.group] ?? {}) : [],
       params: plugin.status === 'ok' ? (PluginParamsRegistry[plugin.group] ?? {}) : {},
       docs: plugin.status === 'ok' ? (PluginDocsRegistry[plugin.group] ?? {}) : {},

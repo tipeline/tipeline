@@ -25,6 +25,7 @@ import { usePluginStore } from '@/store/pluginStore';
 import { toAssetUrl } from '@/utils/assetUrl';
 import { Boxes } from 'lucide-vue-next';
 import HubSourceBlock from '@/components/hub/HubSourceBlock.vue';
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 import { useHubChecks } from '@/composables/useHubChecks';
 
 const route = useRoute();
@@ -83,8 +84,15 @@ async function requestToggle() {
     disableMessage.value = message;
     dialogOpen.value = true;
   } else {
-    await applyToggle();
+    // Turning on lets its code run: say what it declares first.
+    enableOpen.value = true;
   }
+}
+
+const enableOpen = ref(false);
+async function confirmEnable() {
+  enableOpen.value = false;
+  await applyToggle();
 }
 
 async function applyToggle() {
@@ -245,6 +253,11 @@ async function removePlugin() {
                 <span class="text-xs text-muted-foreground uppercase tracking-wide">{{ t('plugins.detail.path') }}</span>
                 <span class="font-mono text-xs text-muted-foreground break-all">{{ plugin.path }}</span>
               </div>
+              <div class="col-span-2 flex flex-col gap-1" data-testid="plugin-detail-permissions">
+                <span class="text-xs text-muted-foreground uppercase tracking-wide">{{ t('plugins.permissions.title') }}</span>
+                <span v-if="plugin.permissionsError" class="text-xs text-destructive">{{ plugin.permissionsError }}</span>
+                <PluginPermissionsList v-else :permissions="plugin.permissions ?? null" />
+              </div>
             </div>
           </template>
         </Card>
@@ -285,6 +298,20 @@ async function removePlugin() {
       </div>
     </template>
   </Page>
+
+  <AlertDialog :open="enableOpen" @update:open="enableOpen = $event">
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{{ t('plugins.permissions.turnOnTitle', { name: plugin?.name }) }}</AlertDialogTitle>
+        <AlertDialogDescription>{{ t('plugins.permissions.turnOnDescription') }}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <PluginPermissionsList :permissions="plugin?.permissions ?? null" />
+      <AlertDialogFooter>
+        <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
+        <AlertDialogAction data-testid="plugin-enable-confirm" @click="confirmEnable">{{ t('plugins.permissions.turnOn') }}</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 
   <AlertDialog :open="removeOpen" @update:open="removeOpen = $event">
     <AlertDialogContent>

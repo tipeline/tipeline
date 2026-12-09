@@ -309,7 +309,9 @@ describe('two plugins with the same group, side by side', () => {
     await PluginLoader.load();
 
     const org: any = (await PluginService.getAll()).find((p: any) => p.group === 'org/greeting');
+    await HubUpdateEventService.recordUpdated({ type: 'plugin', identifier: org.identifier, name: 'Greeting' }, '1.1.0');
     const { movedTo } = await PluginLoader.uninstall(org.identifier);
+    expect((await HubUpdateEventService.list()).filter((e) => e.item_identifier === org.identifier)).toEqual([]);
     expect(fs.existsSync(folder)).toBe(false);
     expect(movedTo!.startsWith(REMOVED_PLUGINS_DIR)).toBe(true);
     expect(fs.readFileSync(path.join(movedTo!, 'index.mjs'), 'utf8')).toContain('from org');

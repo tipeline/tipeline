@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { ShieldCheck, ShieldOff } from 'lucide-vue-next';
+import type { PluginPermissions } from '@tipeline/utils';
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 
 /**
  * Which plugin a workflow will use, when there's a choice: the hubs that offer a plugin
@@ -24,6 +26,8 @@ export interface PluginOffer {
   sameHub?: boolean;
   /** Already installed: picking it uses it, nothing is installed. */
   installed?: boolean;
+  /** What it declares it needs (null: nothing declared, full access); absent when unknown. */
+  permissions?: PluginPermissions | null;
 }
 
 /** An installed plugin a workflow will use (Core's PluginUse). */
@@ -95,6 +99,7 @@ const { t } = useI18n();
         >
           {{ offer.sameHub ? t('hub.plugins.offerSameHub') : t('hub.plugins.offerOtherHub') }}
         </span>
+        <PluginPermissionsList v-if="!offer.installed && offer.permissions !== undefined" :permissions="offer.permissions" compact />
       </span>
     </label>
   </div>

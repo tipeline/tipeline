@@ -8,6 +8,8 @@ export type HubAttentionKind =
   | 'blocked'
   | 'not_bumped'
   | 'breaks_workflows'
+  /** A plugin version that asks for more permissions; `message` is the added ones as JSON. */
+  | 'permissions_waiting'
   | 'failed';
 export type HubUpdateEventKind = 'updated' | HubAttentionKind;
 

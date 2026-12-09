@@ -1159,6 +1159,25 @@
       "usedBy": "{count} flujo(s) de trabajo lo usan y dejarán de funcionar hasta que se vuelva a instalar un plugin con su nombre: {names}",
       "removed": "{name} quitado",
       "backup": "Su carpeta se movió a {path}"
+    },
+    "permissions": {
+      "network": "Se conecta a {hosts}",
+      "networkWorkflow": "Se conecta a las direcciones que le dan tus flujos de trabajo",
+      "networkAny": "Se conecta a cualquier dirección",
+      "files": {
+        "workflow": "Lee y escribe los archivos que tus flujos de trabajo le indican",
+        "read": "Lee archivos en cualquier lugar de este equipo",
+        "write": "Lee y escribe archivos en cualquier lugar de este equipo"
+      },
+      "programs": "Ejecuta programas en este equipo",
+      "nothing": "No necesita red, archivos ni programas",
+      "undeclared": "No declarado: acceso total. No dice qué hace, así que puede usar todo lo que Core puede.",
+      "title": "Qué puede hacer",
+      "addedTitle": "Esta versión además pide:",
+      "turnOnTitle": "¿Activar {name}?",
+      "turnOnDescription": "Su código se ejecuta en este equipo una vez activado. Declara que:",
+      "turnOn": "Activar",
+      "notListed": "Este hub no indica qué puede hacer el plugin. Lo verás en la página del plugin una vez instalado, antes de activarlo."
     }
   },
   "projects": {
@@ -1859,7 +1878,8 @@
         "blocked": "El archivo del hub es la versión {to}, anterior a tu {from}, así que no se instaló.",
         "failed": "La actualización no se completó. Tu copia no cambió.",
         "not_bumped": "El hub ofrece una versión más reciente, pero su archivo sigue siendo la {to}, así que no se instaló. Quien lo publica debe corregirlo.",
-        "breaks_workflows": "La versión {to} rompería pasos de tus flujos de trabajo, así que no se instaló. Tienes la {from}."
+        "breaks_workflows": "La versión {to} rompería pasos de tus flujos de trabajo, así que no se instaló. Tienes la {from}.",
+        "permissions_waiting": "La versión {to} pide más que la {from}: revisa qué pide"
       }
     },
     "review": {

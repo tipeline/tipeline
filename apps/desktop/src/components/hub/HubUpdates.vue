@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -25,7 +26,20 @@ const ITEM_ROUTE = { task: '/tasks', app: '/apps', plugin: '/plugins' };
 const itemLink = (event: HubUpdateEvent) => `${ITEM_ROUTE[event.item_type]}/${event.item_identifier}`;
 const typeLabel = (event: HubUpdateEvent) => t(`hub.updates.type.${event.item_type}`);
 const canInstall = (event: HubUpdateEvent) =>
-  event.kind === 'major_waiting' || event.kind === 'update_available' || event.kind === 'breaks_workflows';
+  event.kind === 'major_waiting' ||
+  event.kind === 'update_available' ||
+  event.kind === 'breaks_workflows' ||
+  event.kind === 'permissions_waiting';
+
+// What a held plugin version asks for beyond the installed one, stored with the event as JSON.
+const addedPermissions = (event: HubUpdateEvent): any[] => {
+  if (event.kind !== 'permissions_waiting' || !event.message) return [];
+  try {
+    return JSON.parse(event.message);
+  } catch {
+    return [];
+  }
+};
 
 // The steps a held-back plugin version would break, stored with the event as JSON.
 const brokenSteps = (event: HubUpdateEvent): any[] => {
@@ -86,6 +100,7 @@ onMounted(async () => {
             <p v-if="brokenWorkflows(event).length" class="text-xs text-destructive m-0 break-words">
               {{ t('hub.review.usedByWorkflows', { names: brokenWorkflows(event).join(', ') }) }}
             </p>
+            <PluginPermissionsList v-if="addedPermissions(event).length" :added="addedPermissions(event)" compact />
           </div>
           <Button v-if="canInstall(event)" variant="outline" size="sm" @click="reviewing = event">
             {{ t('hub.reviewUpdate') }}

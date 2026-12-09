@@ -15,6 +15,7 @@ import { RefreshCw } from 'lucide-vue-next';
 import { SEND } from '@/ipc-channels';
 import { invokeCore } from '@/utils/invoke';
 import { usePluginStore } from '@/store/pluginStore';
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -51,8 +52,22 @@ async function onRequestToggle(row: PluginItem, value: boolean) {
     pendingToggle.value = { row, value, message };
     dialogOpen.value = true;
   } else {
-    await applyToggle(row, value);
+    // Turning on lets its code run: say what it declares first.
+    pendingEnable.value = row;
   }
+}
+
+const pendingEnable = ref<PluginItem | null>(null);
+// The dialog's button closes it (clearing pendingEnable) before its click runs: keep a copy.
+let enableTarget: PluginItem | null = null;
+watch(pendingEnable, (row) => {
+  if (row) enableTarget = row;
+});
+async function confirmEnable() {
+  const row = enableTarget;
+  enableTarget = null;
+  pendingEnable.value = null;
+  if (row) await applyToggle(row, true);
 }
 
 async function confirmToggle() {
@@ -142,6 +157,20 @@ onMounted(async () => {
       </Card>
     </template>
   </Page>
+
+  <AlertDialog :open="!!pendingEnable" @update:open="(v: boolean) => !v && (pendingEnable = null)">
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{{ t('plugins.permissions.turnOnTitle', { name: pendingEnable?.name }) }}</AlertDialogTitle>
+        <AlertDialogDescription>{{ t('plugins.permissions.turnOnDescription') }}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <PluginPermissionsList :permissions="pendingEnable?.permissions ?? null" />
+      <AlertDialogFooter>
+        <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
+        <AlertDialogAction data-testid="plugin-enable-confirm" @click="confirmEnable">{{ t('plugins.permissions.turnOn') }}</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 
   <AlertDialog :open="dialogOpen" @update:open="dialogOpen = $event">
     <AlertDialogContent>
