@@ -1,6 +1,6 @@
 {
   "name": "@tipeline/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tipeline Core",
   "type": "module",
   "scripts": {
@@ -19,7 +19,7 @@
     "url": "git+https://github.com/tipeline/tipeline.git",
     "directory": "apps/core"
   },
-  "author": "Jos\u00e9 Daniel Estrada Guzm\u00e1n",
+  "author": "José Daniel Estrada Guzmán",
   "license": "Apache-2.0",
   "bugs": {
     "url": "https://github.com/tipeline/tipeline/issues"
@@ -58,8 +58,8 @@
     "@apidevtools/swagger-parser": "^10.1.1",
     "@date-fns/tz": "^1.5.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@tipeline/schemas": "0.2.0",
-    "@tipeline/utils": "0.2.0",
+    "@tipeline/schemas": "0.3.0",
+    "@tipeline/utils": "0.3.0",
     "@xhmikosr/decompress": "^11.1.4",
     "archiver": "^8.0.0",
     "axios": "^1.9.0",
