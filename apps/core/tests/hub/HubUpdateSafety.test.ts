@@ -308,6 +308,8 @@ describe('plugin updates', () => {
       hub_plugin_identifier: 'greeting',
       hub_status: 'ok',
       auto_update: true,
+      // On: its saved steps can run, so updates are checked against them.
+      enabled: true,
     };
     vi.mocked(PluginService.getInstalledForHub).mockResolvedValue([record] as any);
     vi.mocked(PluginService.getByIdentifier).mockResolvedValue({ ...record, source_type: 'hub', hub_id: 'hub-1' } as any);
@@ -531,7 +533,7 @@ describe('plugin folders per hub', () => {
   it('install into the hub’s own folder', async () => {
     await HubSyncService.installPlugin('hub-1', 'greeting');
     expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('new code');
-    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-1'));
+    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-1'), expect.anything());
   });
 
   it('install a second hub’s plugin with the same identifier but another group next to the first', async () => {
@@ -580,7 +582,7 @@ describe('plugin folders per hub', () => {
     expect(fs.existsSync(legacyDir)).toBe(false);
     expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('new code');
     expect(PluginService.movePath).toHaveBeenCalledWith(legacyDir, hubDirFor('hub-1'));
-    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-1'));
+    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-1'), expect.anything());
   });
 
   it('put a moved plugin back where it was when the new one fails to load', async () => {
@@ -609,7 +611,7 @@ describe('plugin folders per hub', () => {
     await HubSyncService.updatePlugin('p-old');
     expect(fs.readFileSync(path.join(hubDirFor('hub-2'), 'index.mjs'), 'utf8')).toBe('new code');
     expect(fs.readFileSync(path.join(hubDirFor('hub-1'), 'index.mjs'), 'utf8')).toBe('hub-1 code');
-    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-2'));
+    expect(PluginLoader.reloadSingle).toHaveBeenCalledWith(hubDirFor('hub-2'), expect.anything());
   });
 
   it('refuse an identifier that is not a plain folder name', async () => {

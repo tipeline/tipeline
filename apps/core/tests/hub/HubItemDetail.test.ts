@@ -185,6 +185,8 @@ describe('hubItemDetail', () => {
     const detail: any = await hubItemDetail(hub.id, 'plugin', 'crm');
     expect(detail).toEqual({
       type: 'plugin',
+      // Its package.json declares no permissions: full access.
+      permissions: null,
       group: 'crm',
       license: 'MIT',
       dependencies: [{ name: 'axios', version: '^1.7.0' }],

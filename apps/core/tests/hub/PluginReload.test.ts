@@ -38,15 +38,46 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(pluginsHome, { recursive: true, force: true }));
 
 describe('PluginLoader', () => {
-  it('sees the new code when a plugin is replaced at the same path', async () => {
+  it('lists a plugin that is off without running its code', async () => {
+    const dir = path.join(PLUGINS_DIR, 'greeting');
+    fs.mkdirSync(dir, { recursive: true });
+    const marker = path.join(pluginsHome, 'ran');
+    fs.writeFileSync(path.join(dir, 'index.mjs'), `import fs from 'node:fs'; fs.writeFileSync(${JSON.stringify(marker)}, 'x');\n${pluginCode('1.0.0')}`);
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '1.0.0', tipeline: { group: 'greeting', name: 'Greeting' } }));
+
+    expect(await PluginLoader.reloadSingle(dir)).toBe('local/greeting');
+    expect(vi.mocked(PluginService.registerOrUpdate).mock.calls[0][0]).toMatchObject({ group: 'local/greeting', name: 'Greeting', version: '1.0.0' });
+    expect(fs.existsSync(marker)).toBe(false);
+  });
+
+  it('sees the new code when a plugin that is on is replaced at the same path', async () => {
+    vi.mocked(PluginService.getByGroup).mockResolvedValue({ id: 1, group: 'local/greeting', path: path.join(PLUGINS_DIR, 'greeting'), enabled: true } as any);
     const dir = path.join(PLUGINS_DIR, 'greeting');
     write(dir, '1.0.0');
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ tipeline: { group: 'greeting' } }));
     await PluginLoader.reloadSingle(dir);
     write(dir, '1.1.0');
     await PluginLoader.reloadSingle(dir);
 
     const versions = vi.mocked(PluginService.registerOrUpdate).mock.calls.map(([data]) => data.version);
     expect(versions).toEqual(['1.0.0', '1.1.0']);
+    vi.mocked(PluginService.getByGroup).mockResolvedValue(undefined as any);
+  });
+
+  it("reads a package's exports in a separate process that can't write files or run programs", async () => {
+    const dir = path.join(PLUGINS_DIR, PLUGIN_STAGING_DIR, 'sneaky');
+    fs.mkdirSync(dir, { recursive: true });
+    const marker = path.join(pluginsHome, 'written');
+    fs.writeFileSync(
+      path.join(dir, 'index.mjs'),
+      `import fs from 'node:fs'; import cp from 'node:child_process';
+       let wrote = 'no', ran = 'no';
+       try { fs.writeFileSync(${JSON.stringify(marker)}, 'x'); wrote = 'yes'; } catch {}
+       try { cp.execSync('true'); ran = 'yes'; } catch {}
+       export default { group: 'sneaky', version: wrote + '-' + ran, actions: { say() {} } };\n`
+    );
+    expect(await PluginLoader.inspect(dir)).toEqual({ group: 'sneaky', version: 'no-no', actions: { say: true } });
+    expect(fs.existsSync(marker)).toBe(false);
   });
 
   it('reads a package without registering it', async () => {

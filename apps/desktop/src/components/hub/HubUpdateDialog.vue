@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -230,6 +231,13 @@ async function install() {
           <p class="text-xs text-muted-foreground m-0">
             {{ t('hub.review.breaksNote', { version: preview.toVersion }) }}
           </p>
+        </section>
+
+        <section v-if="plugin.addedPermissions?.length" class="space-y-1" data-testid="review-added-permissions">
+          <h4 class="text-xs font-medium text-muted-foreground uppercase tracking-wide m-0">
+            {{ t('plugins.permissions.addedTitle') }}
+          </h4>
+          <PluginPermissionsList :added="plugin.addedPermissions" />
         </section>
 
         <section class="space-y-1">

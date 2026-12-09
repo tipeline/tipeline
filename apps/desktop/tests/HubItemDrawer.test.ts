@@ -115,6 +115,20 @@ describe('HubItemDrawer', () => {
     expect(drawer()!.textContent).toContain("Couldn't read this item's file: offline");
   });
 
+  it('shows what a plugin declares it can do, before installing', async () => {
+    vi.mocked(invokeCore).mockResolvedValue({
+      type: 'plugin',
+      dependencies: [],
+      files: [],
+      permissions: { network: ['gmail.googleapis.com'], files: 'workflow', programs: false },
+    });
+    mountDrawer({ type: 'plugin', identifier: 'gmail', name: 'Gmail', version: '1.1.2' });
+    await flushPromises();
+    const section = drawer()!.querySelector('[data-testid="hub-detail-permissions"]')!;
+    expect(section.textContent).toContain('Connects to gmail.googleapis.com');
+    expect(section.textContent).toContain('Reads and writes files your workflows point it to');
+  });
+
   it("lists a plugin's npm packages and files", async () => {
     vi.mocked(invokeCore).mockResolvedValue({
       type: 'plugin',

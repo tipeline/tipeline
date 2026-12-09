@@ -57,6 +57,11 @@ export class HubUpdateEventService {
     } as any);
   }
 
+  /** Drops an item's updates and attention, once it's gone for good (a plugin removed). */
+  static async forget(type: HubItemType, identifier: string) {
+    await HubUpdateEvent.query().delete().where({ item_type: type, item_identifier: identifier });
+  }
+
   /** What an item needs from the user right now, if anything. */
   static async attentionFor(type: HubItemType, identifier: string) {
     return await HubUpdateEvent.query()
