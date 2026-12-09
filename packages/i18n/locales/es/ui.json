@@ -1169,7 +1169,7 @@
         "read": "Lee archivos en cualquier lugar de este equipo",
         "write": "Lee y escribe archivos en cualquier lugar de este equipo"
       },
-      "programs": "Ejecuta programas en este equipo",
+      "programs": "Ejecuta programas en este equipo (acceso total: los programas que inicia pueden hacer todo lo que tú puedes)",
       "nothing": "No necesita red, archivos ni programas",
       "undeclared": "No declarado: acceso total. No dice qué hace, así que puede usar todo lo que Core puede.",
       "title": "Qué puede hacer",
@@ -1786,6 +1786,7 @@
       "offerSigned": "Firmado",
       "offerSameHub": "El hub de este flujo de trabajo",
       "offerOtherHub": "No es el hub de este flujo de trabajo: puede no ser el plugin para el que se escribió",
+      "offerPermissionsUnlisted": "Este hub no indica qué puede hacer esta versión: puede tener acceso total",
       "useThis": "Usar {name} de {source}",
       "addedByHand": "Añadido a mano",
       "offerNotSigned": "Sin firmar",

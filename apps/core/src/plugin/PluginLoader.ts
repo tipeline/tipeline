@@ -21,6 +21,7 @@ import { HubUpdateEventService } from '@database/services/HubUpdateEventService'
 import { LOCAL_NAMESPACE, namespaceOfHub } from '@/plugin/PluginKeys';
 import { isPluginKey, pluginKey, plainGroup, splitPluginKey } from '@tipeline/utils';
 import { readPluginManifest } from '@/plugin/PluginManifest';
+import { PluginHostRegistry, PluginHosts, type PluginHostSpec } from '@/plugin/PluginHosts';
 
 export { PLUGIN_HUBS_DIR };
 
@@ -66,6 +67,39 @@ async function namespaceOfFolder(pluginPath: string): Promise<string> {
   const hubId = relative.split(path.sep)[0];
   const hub = await HubService.getById(hubId);
   return hub ? namespaceOfHub(hub) : hubId.toLowerCase().replace(/[^a-z0-9]/g, '') || LOCAL_NAMESPACE;
+}
+
+/** Where what plugins export is cached (outside the plugins folder: never scanned, never theirs). */
+export const PLUGIN_CACHE_DIR = path.join(os.homedir(), '.tipeline', 'plugin-cache');
+const exportsCache = new Map<string, any>();
+
+/** A hash of a plugin folder's files (not node_modules): changes whenever its code does. */
+function folderFingerprint(folder: string): string {
+  const hash = crypto.createHash('sha256').update(fs.realpathSync(folder));
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.name === 'node_modules') continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) hash.update(entry.name).update(fs.readFileSync(full));
+    }
+  };
+  walk(folder);
+  return hash.digest('hex').slice(0, 32);
+}
+
+/** The params each action marks as files (`file: "read" | "write"`), for its host's grants. */
+function fileParamsOf(params: unknown): PluginHostSpec['fileParams'] {
+  const out: PluginHostSpec['fileParams'] = {};
+  if (!params || typeof params !== 'object') return out;
+  for (const [action, defs] of Object.entries(params as Record<string, any[]>)) {
+    if (!Array.isArray(defs)) continue;
+    const marked = defs
+      .filter((d) => d && (d.file === 'read' || d.file === 'write') && typeof d.name === 'string')
+      .map((d) => ({ name: d.name, mode: d.file as 'read' | 'write' }));
+    if (marked.length) out[action] = marked;
+  }
+  return out;
 }
 
 /**
@@ -135,6 +169,8 @@ export class PluginLoader {
 
   /** Drops a plugin's actions, params, docs, rules, schemas and returns from memory. */
   static unregister(key: string) {
+    PluginHosts.stop(key);
+    delete PluginHostRegistry[key];
     delete PluginActionRegistry[key];
     delete PluginParamsRegistry[key];
     delete PluginDocsRegistry[key];
@@ -190,11 +226,14 @@ export class PluginLoader {
       const mod = await import(${JSON.stringify(pathToFileURL(entryFile).href)});
       const d = mod.default ?? mod;
       const plain = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : undefined);
+      const text = (v) => (typeof v === 'string' ? v : undefined);
       const ok = d && d.group && d.actions && typeof d.actions === 'object';
       process.stdout.write(JSON.stringify(ok ? {
-        group: d.group, version: d.version,
+        group: d.group, version: text(d.version), name: text(d.name), description: text(d.description),
+        author: text(d.author), image: text(d.image),
         actions: Object.fromEntries(Object.keys(d.actions).map((name) => [name, true])),
-        params: plain(d.params), rules: plain(d.rules), returns: plain(d.returns),
+        params: plain(d.params), rules: plain(d.rules), returns: plain(d.returns), docs: plain(d.docs),
+        cacheable: Array.isArray(d.cacheable) ? d.cacheable.filter((n) => typeof n === 'string') : undefined,
       } : null));`;
     const output = await new Promise<string>((resolve, reject) => {
       const child = spawn(
@@ -221,15 +260,32 @@ export class PluginLoader {
   }
 
   /**
-   * Imports a plugin's entry file as it is on disk now. Node caches a module by its URL for
-   * the life of the process, and an updated plugin keeps its path, so the URL carries a hash
-   * of the file: new code is a new module, while unchanged code (every routine rescan) reuses
-   * the one already loaded. A plain URL here once handed rescans the code Core started with,
-   * which put the old version and actions back after every hub update.
+   * A plugin's exports as `inspect` reads them, cached per version of its files (a hash of
+   * everything in its folder but node_modules), in memory and in PLUGIN_CACHE_DIR, so Core's
+   * start and every run thread don't each start a process per plugin.
    */
-  private static async importEntry(entryFile: string) {
-    const hash = crypto.createHash('sha256').update(fs.readFileSync(entryFile)).digest('hex').slice(0, 16);
-    return await import(`${pathToFileURL(entryFile).href}?v=${hash}`);
+  static async readExports(pluginPath: string): Promise<any | null> {
+    const fingerprint = folderFingerprint(pluginPath);
+    const cached = exportsCache.get(fingerprint);
+    if (cached) return cached;
+    const cacheFile = path.join(PLUGIN_CACHE_DIR, `${fingerprint}.json`);
+    try {
+      const fromDisk = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+      exportsCache.set(fingerprint, fromDisk);
+      return fromDisk;
+    } catch {
+      // Not read yet.
+    }
+    const definition = await this.inspect(pluginPath);
+    if (!definition) return null;
+    exportsCache.set(fingerprint, definition);
+    try {
+      fs.mkdirSync(PLUGIN_CACHE_DIR, { recursive: true });
+      fs.writeFileSync(cacheFile, JSON.stringify(definition));
+    } catch {
+      // Read again next time.
+    }
+    return definition;
   }
 
   /** Loads the plugin in a folder; returns its key (`<namespace>/<group>`), or null. */
@@ -292,9 +348,18 @@ export class PluginLoader {
         return key;
       }
 
-      // Turned on: now its code runs.
-      const mod = await this.importEntry(entryFile);
-      const definition = mod.default ?? mod;
+      // Turned on. Its code still never runs in Core: what Core needs to know (actions,
+      // params, docs…) is read in a restricted process (cached per version of its files), and
+      // its actions run in its own plugin host (PluginHosts).
+      if (manifest?.permissionsError) {
+        console.warn(`[PluginLoader] ${pluginPath}: its declared permissions can't be read (${manifest.permissionsError}), skipping`);
+        return null;
+      }
+      const definition: any = await this.readExports(pluginPath);
+      if (!definition) {
+        console.warn(`[PluginLoader] Plugin at ${pluginPath} must export { group, actions }, skipping`);
+        return null;
+      }
 
       if (!definition.group || typeof definition.actions !== 'object') {
         console.warn(`[PluginLoader] Plugin at ${pluginPath} must export { group, actions }, skipping`);
@@ -333,9 +398,24 @@ export class PluginLoader {
         image: this.resolveImage(pluginPath, definition.image ?? manifest?.image),
       });
 
-      // Register actions into the plugin-only registry (kept separate from
-      // ActionRegistry, which stays a static, core-only map)
-      PluginActionRegistry[key] = definition.actions;
+      // Each action is a stand-in that runs it in the plugin's host. A new version stops the
+      // hosts of the old one.
+      PluginHosts.stop(key);
+      const folder = fs.realpathSync(pluginPath);
+      PluginHostRegistry[key] = {
+        key,
+        folder,
+        entry: path.join(folder, path.basename(entryFile)),
+        permissions: manifest?.permissions ?? null,
+        fileParams: fileParamsOf(definition.params),
+      };
+      const hostKey = key;
+      PluginActionRegistry[key] = Object.fromEntries(
+        Object.keys(definition.actions).map((name) => [
+          name,
+          (params: any, task: any) => PluginHosts.call(hostKey, name, params, task),
+        ])
+      );
 
       // Register optional param metadata
       if (definition.params && typeof definition.params === 'object') {
