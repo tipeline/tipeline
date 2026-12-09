@@ -151,8 +151,8 @@ migration can't be undone automatically; the database is backed up before it run
 - Hub settings: the hub's namespace.
 
 **CLI**: `plugin list` shows keys; `plugin enable|disable|remove` take a key, or a plain group when
-only one is installed; `hub list` shows namespaces; `hub add --namespace`; `hub install --use
-<group>=<key>` picks a plugin when several could be meant.
+only one is installed; `hub list` shows namespaces; `hub add --namespace`; `hub install --use <group>=<key>`
+picks a plugin when several could be meant.
 
 **tipeline-catalog**: `hub.json` declares `"namespace": "tipeline"`; `check` refuses a
 plugin group with `/`. Workflows keep plain groups.
