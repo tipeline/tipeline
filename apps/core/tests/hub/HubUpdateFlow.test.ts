@@ -488,7 +488,8 @@ describe('hub updates end to end', () => {
       fs.mkdirSync(build, { recursive: true });
       fs.writeFileSync(
         path.join(build, 'index.mjs'),
-        `import fs from 'node:fs'; fs.writeFileSync(${JSON.stringify(marker())}, 'ran');\n${plugin(version)}`
+        // Tries to leave a marker file whenever its code runs anywhere.
+        `import fs from 'node:fs'; try { fs.writeFileSync(${JSON.stringify(marker())}, 'ran'); } catch {}\n${plugin(version)}`
       );
       fs.writeFileSync(
         path.join(build, 'package.json'),
@@ -510,7 +511,7 @@ describe('hub updates end to end', () => {
     }
     beforeEach(() => fs.rmSync(marker(), { force: true }));
 
-    it("installs and lists a plugin without running its code until it's turned on", async () => {
+    it("never runs a plugin's code in Core: not while off, and once on only where it can't write files", async () => {
       publishDeclared('1.0.0', { network: ['api.example.com'] });
       const { identifier } = (await HubSyncService.installPlugin(hubId, 'greeting')) as any;
       await PluginLoader.load();
@@ -518,8 +519,10 @@ describe('hub updates end to end', () => {
       expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ group: 'teamhub/greeting', name: 'Greeting', version: '1.0.0' });
 
       await PluginService.setEnabled(identifier, true);
-      await PluginLoader.reloadSingle(path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting'));
-      expect(fs.existsSync(marker())).toBe(true);
+      expect(await PluginLoader.reloadSingle(path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting'))).toBe('teamhub/greeting');
+      // Loaded and listed, but its code ran only in the restricted reader: no marker.
+      expect(PluginActionRegistry['teamhub/greeting']).toBeDefined();
+      expect(fs.existsSync(marker())).toBe(false);
     });
 
     it('refuses a package that declares other permissions than the hub shows', async () => {

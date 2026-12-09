@@ -127,6 +127,7 @@ rules: {
 | `pattern` | A regular expression the string must match |
 | `min`, `max` | Number limits, or string length limits |
 | `precision` | Maximum decimal places for a number |
+| `file` | `"read"` or `"write"`: the value names a file or folder on this computer (or a list of them; relative paths start at the workflow file). A plugin that declares `files: "workflow"` gets exactly these opened for the step, and nothing else. `"write"` includes creating it, and missing folders on the way. |
 
 Every field except `variable` also accepts a `{{ }}` or `{= =}` template.
 
@@ -190,9 +191,21 @@ data, so it can list a plugin and show what it can do without running any of its
 - Tipeline shows the permissions on the hub before install, when turning the plugin on, and on
   its page. An update that declares more than the installed version (a new host, files,
   programs) waits for your review instead of installing by itself.
-- Today they're shown, not enforced: a plugin still runs inside Core. Running each plugin
-  in its own process, allowed only what it declared, comes next (see
-  [the design](/internals/plugin-permissions)).
+- **Files and programs are enforced.** A turned-on plugin runs in its own process, never in
+  Core, started with only what it declared: it can't read or write files it wasn't given or
+  start programs it didn't declare, and it can't see Core's memory or other plugins' data. It
+  starts on first use and stops after a few idle minutes; the first step after that waits a
+  fraction of a second.
+- `files: "workflow"` means the params you mark with `file: "read"` or `"write"` (see
+  [Parameter fields](#parameter-fields)): Tipeline opens exactly the files a step names
+  there, and the plugin's own folder. Mark every param that names a local file, or the plugin
+  can't open it.
+- `programs: true` is full access in practice: Node's limits don't reach a program a plugin
+  starts, so Tipeline says so.
+- **The network isn't enforced.** Node 24 has no permission for it, so a plugin can connect to
+  hosts it didn't declare. Tipeline shows and reviews what it declares, and Tipeline Hub's
+  catalog checks it against the code (see [the design](/internals/plugin-permissions)).
+- A plugin that declares nothing runs in its own process with full access.
 
 ### Packages
 

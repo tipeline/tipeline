@@ -1,7 +1,7 @@
 # Plugin permissions (design)
 
-**Status:** stage 1 built (tipeline branch `feat/plugin-permissions`); stages 2 and 3 not
-started. *Built:* notes mark where stage 1 differs from the proposal.
+**Status:** stage 1 released (tipeline #6); stage 2 built on branch `feat/plugin-hosts`
+(`src/plugin/PluginHosts.ts`, `src/plugin/host/pluginHost.mjs`); stage 3 not started. *Built:* notes mark where stage 1 differs from the proposal.
 
 ## The problem
 
@@ -127,23 +127,68 @@ Not goals: stopping a plugin from misusing what it was granted (a plugin allowed
 
 ### 4. Plugins run in their own process (stage 2)
 
-- Each turned-on plugin runs in a **plugin host**: a Node process Core starts on first use,
-  with `--permission` and flags from its declaration (`--allow-fs-read` for its folder and
-  granted paths, `--allow-fs-write` per grant, `--allow-child-process` only for `programs`;
-  never workers, addons or the inspector), and an empty environment. Desktop starts it with
-  Electron's Node (`ELECTRON_RUN_AS_NODE`), like Core itself.
-- Core sends each action call as a message (params in, result out: JSON, as workflows already
-  store them). The host is reused across calls and runs; it stops when idle, when the plugin
-  is turned off or updated, and when Core stops.
-- `"workflow"` file access: before a call, Core works out the paths in its params (the same
-  resolution `task.getFilePath()` does today) and the host for that run is started with
-  exactly those granted; a call naming another path gets a new host. (Node can't change a
-  process's permissions once started.)
-- **Live objects stay in Core.** A param holding one (an SSH connection) arrives in the
-  plugin as a stand-in with the same methods; calling `execCommand` sends a message and Core
-  runs it on the real object, but only objects that call's params carried. `task` is a
-  stand-in with what plugins use (`getFilePath`).
-- A plugin that crashes or hangs takes down its host, not Core; the step fails with the error.
+Checked before planning (2026-12-09, Node 24.15 and Electron's 24.18): a process started by
+`child_process.fork` with `--permission` talks to Core over IPC (`serialization: 'advanced'`
+keeps Buffers and Dates), and inside it writing a file or reading outside the allowed folder
+fails. That's the base.
+
+**One process per plugin, not per action.** Core starts a plugin's process (its *host*) the
+first time a step uses it and reuses it for every later step and run; it stops after a few
+idle minutes, when the plugin is turned off, updated or removed, and when Core stops. The run
+workers (threads of Core) each keep their own hosts. A crash or hang fails the step that was
+running, never Core.
+
+**Core no longer imports plugin code at all.** What it needs to list and check a plugin (its
+actions, params, docs, rules, returns, cacheable actions) is read once per version in the
+restricted `inspect` process (stage 1) and kept; each action in the registries becomes a small
+function that sends the call to the plugin's host.
+
+**Flags, from the declaration:**
+
+| Declared | Host starts with |
+|---|---|
+| always | `--permission`, read access to its own folder, an empty environment (plus `TZ`) |
+| `files: "workflow"` | read/write for exactly the files the step names (below) |
+| `files: "read"` / `"write"` | read anywhere / read and write anywhere |
+| `programs: true` | `--allow-child-process`, and `PATH`/`HOME` in its environment |
+| not declared | no `--permission` at all: full access, but still out of Core's memory |
+
+**"Files your workflows point it to" needs the plugin to say which params are files.** Core
+can't guess: GitHub's `path` is a path in a repository, Gmail's `folder` is where attachments
+are saved, Discord's `files` is a list. So `PluginParamDef` gains `file: "read" | "write"`
+(write includes creating the file or folder). Before a call, Core resolves those params the way
+plugins do (relative to the workflow file, `~` expanded; a list of paths for list params) and
+grants exactly those. Node fixes a process's permissions when it starts, so a call naming files
+the current host wasn't started with gets a host started for them (for file plugins that's in
+practice one host per run). Every catalog plugin with `files: "workflow"` marks its params
+(about 15 params in 10 plugins), and `check` requires a mark on any plugin declaring
+`"workflow"`.
+
+**Programs mean full access.** Node's permissions don't reach a program a plugin starts: Drush
+running `drush` or `ssh` can do anything you can. The UI says "Runs programs on this computer
+(full access)" rather than suggesting a limit that isn't there.
+
+**Live objects stay in Core.** A param holding a live object (the SSH connection Drush gets
+from `ssh.connect`) is sent to the host as a stand-in with the same methods; calling one asks
+Core to run it on the real object, for objects that call's params carried only. `task` is a
+stand-in with `getFilePath()`.
+
+**What it doesn't change:** workflows, steps, results and plugins' code stay the same (plugins
+only add `file` marks to params). The first call after a host stopped waits a fraction of a
+second for it to start.
+
+*Built:* a host that stops hearing Core's ping for a minute (and has nothing running) exits by
+itself, since a run thread that's ended can't stop the hosts it started. A write to a path
+that doesn't exist yet is granted from its first missing folder, with Node's wildcard form
+(`<folder>/*`): Node treats a grant on a missing path as a file otherwise. Each host gets its
+own temp folder (`TMPDIR`), read/write, removed when it stops. What plugins export is cached
+in `~/.tipeline/plugin-cache/` by a hash of their files, so run threads don't each start a
+reader process.
+
+**Tests:** every catalog plugin's unit tests and demos keep passing through a host; a host with
+nothing declared can't read or write outside its folder; `"workflow"` grants only the named
+files; Drush runs through an SSH stand-in; a crashing plugin fails the step and Core stays up;
+in the running app, a workflow per file plugin.
 
 ### 5. Network (stage 3, when Node allows it)
 

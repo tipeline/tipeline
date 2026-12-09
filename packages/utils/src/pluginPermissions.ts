@@ -130,7 +130,8 @@ export function permissionItemText(item: PluginPermissionItem | { kind: 'undecla
           ? 'Reads files anywhere on this computer'
           : 'Reads and writes files anywhere on this computer';
     case 'programs':
-      return 'Runs programs on this computer';
+      // Node's permissions don't reach a program a plugin starts.
+      return 'Runs programs on this computer (full access)';
     case 'nothing':
       return 'Needs no network, files or programs';
     case 'undeclared':

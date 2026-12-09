@@ -22,6 +22,12 @@ export interface PluginParamDef {
   min?: number; // 'number': minimum value. 'string': minimum length.
   max?: number; // 'number': maximum value. 'string': maximum length.
   precision?: number; // 'number' fields only — max allowed decimal places
+  /**
+   * The param names a file on this computer (or a list of them): "read" or "write" (write
+   * includes creating it). A plugin that declares `files: "workflow"` gets exactly these
+   * files opened for the step (apps/docs/internals/plugin-permissions.md).
+   */
+  file?: 'read' | 'write';
 }
 
 // Declarative cross-field rule: when `when.field` equals `when.equals`, every

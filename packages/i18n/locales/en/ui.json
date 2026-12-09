@@ -1169,7 +1169,7 @@
         "read": "Reads files anywhere on this computer",
         "write": "Reads and writes files anywhere on this computer"
       },
-      "programs": "Runs programs on this computer",
+      "programs": "Runs programs on this computer (full access: the programs it starts can do anything you can)",
       "nothing": "Needs no network, files or programs",
       "undeclared": "Not declared: full access. It doesn't say what it does, so it can use anything Core can.",
       "title": "What it can do",
@@ -1786,6 +1786,7 @@
       "offerSigned": "Signed",
       "offerSameHub": "This workflow's hub",
       "offerOtherHub": "Not this workflow's hub: it may not be the plugin it was written for",
+      "offerPermissionsUnlisted": "This hub doesn't list what this version can do: it may have full access",
       "useThis": "Use {name} from {source}",
       "addedByHand": "Added by hand",
       "offerNotSigned": "Not signed",
