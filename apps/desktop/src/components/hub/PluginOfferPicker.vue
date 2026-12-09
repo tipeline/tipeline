@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { ShieldCheck, ShieldOff } from 'lucide-vue-next';
+import { ShieldAlert, ShieldCheck, ShieldOff } from 'lucide-vue-next';
+import type { PluginPermissions } from '@tipeline/utils';
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 
 /**
  * Which plugin a workflow will use, when there's a choice: the hubs that offer a plugin
@@ -24,6 +26,8 @@ export interface PluginOffer {
   sameHub?: boolean;
   /** Already installed: picking it uses it, nothing is installed. */
   installed?: boolean;
+  /** What it declares it needs (null: nothing declared, full access); absent when unknown. */
+  permissions?: PluginPermissions | null;
 }
 
 /** An installed plugin a workflow will use (Core's PluginUse). */
@@ -94,6 +98,16 @@ const { t } = useI18n();
           :class="offer.sameHub ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400'"
         >
           {{ offer.sameHub ? t('hub.plugins.offerSameHub') : t('hub.plugins.offerOtherHub') }}
+        </span>
+        <PluginPermissionsList v-if="!offer.installed && offer.permissions !== undefined" :permissions="offer.permissions" compact />
+        <!-- The hub lists no permissions (a version from before they existed): say so, don't stay silent. -->
+        <span
+          v-else-if="!offer.installed"
+          class="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-400"
+          data-testid="plugin-offer-permissions-unlisted"
+        >
+          <ShieldAlert class="w-3 h-3 mt-px shrink-0" />
+          <span class="min-w-0 wrap-anywhere">{{ t('hub.plugins.offerPermissionsUnlisted') }}</span>
         </span>
       </span>
     </label>

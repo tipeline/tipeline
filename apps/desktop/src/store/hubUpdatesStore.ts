@@ -23,6 +23,8 @@ export interface HubUpdateEvent {
     | 'blocked'
     | 'not_bumped'
     | 'breaks_workflows'
+    /** A plugin version that asks for more permissions; `message`: the added ones as JSON. */
+    | 'permissions_waiting'
     | 'failed';
   /** Readable text, except for `breaks_workflows`: the broken steps as JSON. */
   from_version: string | null;

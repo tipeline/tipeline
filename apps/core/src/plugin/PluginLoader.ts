@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
+import { spawn } from 'child_process';
 import type { ZodTypeAny } from 'zod';
 import { buildPluginSchema } from '@tipeline/schemas';
 import { PluginService } from '@database/services/PluginService';
@@ -16,8 +17,11 @@ import { PluginCacheableRegistry } from '@/plugin/PluginCacheableRegistry';
 import type { PluginDefinition } from '@/hub/PluginUpdateCheck';
 import { PLUGIN_HUBS_DIR, hubPluginPath, isInHubFolder } from '@/plugin/hubPluginPath';
 import { HubService } from '@database/services/HubService';
+import { HubUpdateEventService } from '@database/services/HubUpdateEventService';
 import { LOCAL_NAMESPACE, namespaceOfHub } from '@/plugin/PluginKeys';
-import { pluginKey, plainGroup } from '@tipeline/utils';
+import { isPluginKey, pluginKey, plainGroup, splitPluginKey } from '@tipeline/utils';
+import { readPluginManifest } from '@/plugin/PluginManifest';
+import { PluginHostRegistry, PluginHosts, type PluginHostSpec } from '@/plugin/PluginHosts';
 
 export { PLUGIN_HUBS_DIR };
 
@@ -64,6 +68,48 @@ async function namespaceOfFolder(pluginPath: string): Promise<string> {
   const hub = await HubService.getById(hubId);
   return hub ? namespaceOfHub(hub) : hubId.toLowerCase().replace(/[^a-z0-9]/g, '') || LOCAL_NAMESPACE;
 }
+
+/** Where what plugins export is cached (outside the plugins folder: never scanned, never theirs). */
+export const PLUGIN_CACHE_DIR = path.join(os.homedir(), '.tipeline', 'plugin-cache');
+const exportsCache = new Map<string, any>();
+
+/** A hash of a plugin folder's files (not node_modules): changes whenever its code does. */
+function folderFingerprint(folder: string): string {
+  const hash = crypto.createHash('sha256').update(fs.realpathSync(folder));
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.name === 'node_modules') continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) hash.update(entry.name).update(fs.readFileSync(full));
+    }
+  };
+  walk(folder);
+  return hash.digest('hex').slice(0, 32);
+}
+
+/** The params each action marks as files (`file: "read" | "write"`), for its host's grants. */
+function fileParamsOf(params: unknown): PluginHostSpec['fileParams'] {
+  const out: PluginHostSpec['fileParams'] = {};
+  if (!params || typeof params !== 'object') return out;
+  for (const [action, defs] of Object.entries(params as Record<string, any[]>)) {
+    if (!Array.isArray(defs)) continue;
+    const marked = defs
+      .filter((d) => d && (d.file === 'read' || d.file === 'write') && typeof d.name === 'string')
+      .map((d) => ({ name: d.name, mode: d.file as 'read' | 'write' }));
+    if (marked.length) out[action] = marked;
+  }
+  return out;
+}
+
+/**
+ * The placeholder group of a plugin found without a manifest: its code hasn't run, so its real
+ * group isn't known yet. `~` never appears in a real group, so no workflow step can name it.
+ */
+function unreadGroup(pluginPath: string): string {
+  return `~${path.basename(pluginPath).toLowerCase().replace(/[^a-z0-9-]/g, '')}`;
+}
+const isUnreadKey = (key: string) => plainGroup(key).startsWith('~');
 
 export class PluginLoader {
   /**
@@ -123,6 +169,8 @@ export class PluginLoader {
 
   /** Drops a plugin's actions, params, docs, rules, schemas and returns from memory. */
   static unregister(key: string) {
+    PluginHosts.stop(key);
+    delete PluginHostRegistry[key];
     delete PluginActionRegistry[key];
     delete PluginParamsRegistry[key];
     delete PluginDocsRegistry[key];
@@ -152,48 +200,96 @@ export class PluginLoader {
     }
     await PluginService.unlinkHub(plugin.id);
     await PluginService.remove(identifier);
+    // Its update history and anything waiting for review go with it.
+    await HubUpdateEventService.forget('plugin', identifier);
     return { movedTo };
   }
 
-  static async reloadSingle(pluginPath: string): Promise<string | null> {
-    return await this.loadPlugin(pluginPath);
+  /** `known.group`: the plugin's group when the caller learned it another way (a hub install). */
+  static async reloadSingle(pluginPath: string, known: { group?: string } = {}): Promise<string | null> {
+    return await this.loadPlugin(pluginPath, known);
   }
 
   /**
-   * Reads a package's exports without registering anything — group, version, and what
-   * checking saved workflows against it needs. Its code does run.
+   * Reads a package's exports (group, version, actions, params, rules, returns) without
+   * registering anything, for checking an update against saved workflows. Its code runs, but
+   * never in Core: in a separate Node process under Node's permission model, allowed to read
+   * only the package's own folder, with no file writes, no programs, no workers and an empty
+   * environment. (Node 24 can't block its network; see plugin-permissions.md.)
    */
   static async inspect(pluginPath: string): Promise<PluginDefinition | null> {
-    const entryFile = this.resolveEntry(pluginPath);
+    // Node's permission checks compare real paths (on macOS /var is a link to /private/var).
+    const folder = fs.realpathSync(pluginPath);
+    const entryFile = this.resolveEntry(folder);
     if (!entryFile) return null;
-    const mod = await this.importEntry(entryFile);
-    const definition = mod.default ?? mod;
-    if (!definition.group || typeof definition.actions !== 'object' || !definition.actions) return null;
-    const asObject = (value: unknown) => (value && typeof value === 'object' ? (value as any) : undefined);
-    return {
-      group: definition.group,
-      version: definition.version,
-      actions: definition.actions,
-      params: asObject(definition.params),
-      rules: asObject(definition.rules),
-      returns: asObject(definition.returns),
-    };
+    const script = `
+      const mod = await import(${JSON.stringify(pathToFileURL(entryFile).href)});
+      const d = mod.default ?? mod;
+      const plain = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : undefined);
+      const text = (v) => (typeof v === 'string' ? v : undefined);
+      const ok = d && d.group && d.actions && typeof d.actions === 'object';
+      process.stdout.write(JSON.stringify(ok ? {
+        group: d.group, version: text(d.version), name: text(d.name), description: text(d.description),
+        author: text(d.author), image: text(d.image),
+        actions: Object.fromEntries(Object.keys(d.actions).map((name) => [name, true])),
+        params: plain(d.params), rules: plain(d.rules), returns: plain(d.returns), docs: plain(d.docs),
+        cacheable: Array.isArray(d.cacheable) ? d.cacheable.filter((n) => typeof n === 'string') : undefined,
+      } : null));`;
+    const output = await new Promise<string>((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        ['--permission', `--allow-fs-read=${folder}`, '--input-type=module', '--eval', script],
+        {
+          cwd: folder,
+          // Desktop runs Core on Electron's Node: the same binary, in Node mode.
+          env: process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {},
+          stdio: ['ignore', 'pipe', 'pipe'],
+          timeout: 20_000,
+        }
+      );
+      let out = '';
+      let err = '';
+      child.stdout.on('data', (chunk) => (out += chunk));
+      child.stderr.on('data', (chunk) => (err += chunk));
+      child.on('error', reject);
+      child.on('close', (code) =>
+        code === 0 ? resolve(out) : reject(new Error(`Couldn't read the plugin at ${pluginPath}: ${err.trim().split('\n').pop() || `exit ${code}`}`))
+      );
+    });
+    return output.trim() ? (JSON.parse(output) as PluginDefinition | null) : null;
   }
 
   /**
-   * Imports a plugin's entry file as it is on disk now. Node caches a module by its URL for
-   * the life of the process, and an updated plugin keeps its path, so the URL carries a hash
-   * of the file: new code is a new module, while unchanged code (every routine rescan) reuses
-   * the one already loaded. A plain URL here once handed rescans the code Core started with,
-   * which put the old version and actions back after every hub update.
+   * A plugin's exports as `inspect` reads them, cached per version of its files (a hash of
+   * everything in its folder but node_modules), in memory and in PLUGIN_CACHE_DIR, so Core's
+   * start and every run thread don't each start a process per plugin.
    */
-  private static async importEntry(entryFile: string) {
-    const hash = crypto.createHash('sha256').update(fs.readFileSync(entryFile)).digest('hex').slice(0, 16);
-    return await import(`${pathToFileURL(entryFile).href}?v=${hash}`);
+  static async readExports(pluginPath: string): Promise<any | null> {
+    const fingerprint = folderFingerprint(pluginPath);
+    const cached = exportsCache.get(fingerprint);
+    if (cached) return cached;
+    const cacheFile = path.join(PLUGIN_CACHE_DIR, `${fingerprint}.json`);
+    try {
+      const fromDisk = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+      exportsCache.set(fingerprint, fromDisk);
+      return fromDisk;
+    } catch {
+      // Not read yet.
+    }
+    const definition = await this.inspect(pluginPath);
+    if (!definition) return null;
+    exportsCache.set(fingerprint, definition);
+    try {
+      fs.mkdirSync(PLUGIN_CACHE_DIR, { recursive: true });
+      fs.writeFileSync(cacheFile, JSON.stringify(definition));
+    } catch {
+      // Read again next time.
+    }
+    return definition;
   }
 
   /** Loads the plugin in a folder; returns its key (`<namespace>/<group>`), or null. */
-  private static async loadPlugin(pluginPath: string): Promise<string | null> {
+  private static async loadPlugin(pluginPath: string, known: { group?: string } = {}): Promise<string | null> {
     const entryFile = this.resolveEntry(pluginPath);
     if (!entryFile) {
       console.warn(`[PluginLoader] No index.js/index.mjs found in ${pluginPath}, skipping`);
@@ -201,25 +297,22 @@ export class PluginLoader {
     }
 
     try {
-      const mod = await this.importEntry(entryFile);
-      const definition = mod.default ?? mod;
-
-      if (!definition.group || typeof definition.actions !== 'object') {
-        console.warn(`[PluginLoader] Plugin at ${pluginPath} must export { group, actions }, skipping`);
-        return null;
-      }
-      if (String(definition.group).includes('/')) {
-        console.warn(`[PluginLoader] Plugin at ${pluginPath} exports group "${definition.group}"; a group can't contain "/", skipping`);
-        return null;
-      }
-      // Registered under its key: two hubs' plugins with the same group live side by side.
-      // A folder already registered keeps its key, so removing its hub (which drops the hub
-      // link) never changes the name the workflows using it were pinned to.
+      // What the plugin is, without running its code: its manifest (package.json), else what
+      // an earlier load of this folder found. A plugin that's off is listed from that alone;
+      // its code is imported only once it's turned on (apps/docs/internals/plugin-permissions.md).
+      const manifest = readPluginManifest(pluginPath);
       const atPath = await PluginService.getByPath(pluginPath);
-      const key =
-        atPath && plainGroup(atPath.group) === definition.group && atPath.group.includes('/')
+      const namespace =
+        atPath && isPluginKey(atPath.group) ? splitPluginKey(atPath.group).namespace! : await namespaceOfFolder(pluginPath);
+      const knownGroup =
+        manifest?.group ??
+        known.group ??
+        (atPath && isPluginKey(atPath.group) && !isUnreadKey(atPath.group) ? plainGroup(atPath.group) : undefined);
+      let key = knownGroup
+        ? atPath && atPath.group === pluginKey(namespace, knownGroup)
           ? atPath.group
-          : pluginKey(await namespaceOfFolder(pluginPath), definition.group);
+          : pluginKey(namespace, knownGroup)
+        : (atPath?.group ?? pluginKey(namespace, unreadGroup(pluginPath)));
 
       // Look up any prior record before syncing, so we know both (a) whether
       // this is a brand-new discovery (registered disabled by default) vs. a
@@ -232,45 +325,97 @@ export class PluginLoader {
       // state). It keeps the row's hub link only if it's in that hub's own
       // folder; anywhere else it's other code reusing the name, which a hub
       // update must never replace, so it becomes a plugin added by hand.
-      const record = await PluginService.getByGroup(key);
-      if (record && record.path !== pluginPath && !fs.existsSync(record.path)) {
-        const link = await PluginService.getHubLink(record.id);
-        if (link && !isInHubFolder(PLUGINS_DIR, link.hub_id, pluginPath)) {
-          await PluginService.unlinkHub(record.id);
-          console.log(`[PluginLoader] "${key}" at ${pluginPath} replaces a hub plugin, now added by hand`);
-        }
-      } else if (record && record.path !== pluginPath) {
-        console.warn(
-          `[PluginLoader] Plugin group "${key}" at ${pluginPath} conflicts with an already-registered plugin at ${record.path}, skipping`
-        );
-        return null;
-      }
-
-      // Sync metadata to DB — this both lists new plugins in the Plugins
-      // page (disabled by default) and refreshes metadata for known ones,
-      // without touching their existing enabled state.
-      await PluginService.registerOrUpdate({
-        group: key,
-        name: definition.name ?? definition.group,
-        description: definition.description,
-        author: definition.author,
-        version: definition.version,
-        path: pluginPath,
-        image: this.resolveImage(pluginPath, definition.image),
-      });
+      let record = await PluginService.getByGroup(key);
+      if (!(await this.claimKey(key, record, pluginPath))) return null;
 
       if (!record || !record.enabled) {
+        await PluginService.registerOrUpdate({
+          group: key,
+          name: manifest?.name ?? record?.name ?? knownGroup ?? path.basename(pluginPath),
+          description: manifest?.description ?? record?.description,
+          author: manifest?.author ?? record?.author,
+          version: manifest?.version ?? record?.version,
+          path: pluginPath,
+          image: this.resolveImage(pluginPath, manifest?.image) ?? record?.image ?? this.defaultImage(pluginPath),
+        });
         console.log(
           record
-            ? `[PluginLoader] Plugin "${key}" is disabled, skipping`
-            : `[PluginLoader] Discovered new plugin "${key}", registered disabled by default`
+            ? `[PluginLoader] Plugin "${key}" is turned off: listed, its code not loaded`
+            : knownGroup
+              ? `[PluginLoader] Discovered new plugin "${key}", registered disabled by default; its code isn't loaded until it's turned on`
+              : `[PluginLoader] Found a plugin at ${pluginPath} without a manifest; it's read once it's turned on`
         );
         return key;
       }
 
-      // Register actions into the plugin-only registry (kept separate from
-      // ActionRegistry, which stays a static, core-only map)
-      PluginActionRegistry[key] = definition.actions;
+      // Turned on. Its code still never runs in Core: what Core needs to know (actions,
+      // params, docs…) is read in a restricted process (cached per version of its files), and
+      // its actions run in its own plugin host (PluginHosts).
+      if (manifest?.permissionsError) {
+        console.warn(`[PluginLoader] ${pluginPath}: its declared permissions can't be read (${manifest.permissionsError}), skipping`);
+        return null;
+      }
+      const definition: any = await this.readExports(pluginPath);
+      if (!definition) {
+        console.warn(`[PluginLoader] Plugin at ${pluginPath} must export { group, actions }, skipping`);
+        return null;
+      }
+
+      if (!definition.group || typeof definition.actions !== 'object') {
+        console.warn(`[PluginLoader] Plugin at ${pluginPath} must export { group, actions }, skipping`);
+        return null;
+      }
+      if (String(definition.group).includes('/')) {
+        console.warn(`[PluginLoader] Plugin at ${pluginPath} exports group "${definition.group}"; a group can't contain "/", skipping`);
+        return null;
+      }
+      // The code is what counts: a plugin read for the first time, or whose manifest said
+      // another group, takes the key of the group it exports.
+      const exportedKey = pluginKey(namespace, definition.group);
+      if (exportedKey !== key) {
+        if (manifest?.group && manifest.group !== definition.group) {
+          console.warn(`[PluginLoader] ${pluginPath}: package.json says group "${manifest.group}", the code exports "${definition.group}"`);
+        }
+        const owner = await PluginService.getByGroup(exportedKey);
+        if (!(await this.claimKey(exportedKey, owner, pluginPath))) return null;
+        if (owner && owner.id !== record.id) {
+          console.warn(`[PluginLoader] "${exportedKey}" is already listed for ${owner.path}, skipping ${pluginPath}`);
+          return null;
+        }
+        await PluginService.setGroup(record.id, exportedKey);
+        key = exportedKey;
+        record = (await PluginService.getByGroup(key))!;
+      }
+
+      // Sync metadata to DB, keeping its on/off state.
+      await PluginService.registerOrUpdate({
+        group: key,
+        name: definition.name ?? manifest?.name ?? definition.group,
+        description: definition.description ?? manifest?.description,
+        author: definition.author ?? manifest?.author,
+        version: definition.version ?? manifest?.version,
+        path: pluginPath,
+        image: this.resolveImage(pluginPath, definition.image ?? manifest?.image),
+      });
+
+      // Each action is a stand-in that runs it in the plugin's host. A new version stops the
+      // hosts of the old one.
+      PluginHosts.stop(key);
+      const folder = fs.realpathSync(pluginPath);
+      PluginHostRegistry[key] = {
+        key,
+        folder,
+        entry: path.join(folder, path.basename(entryFile)),
+        permissions: manifest?.permissions ?? null,
+        fileParams: fileParamsOf(definition.params),
+      };
+      const hostKey = key;
+      PluginActionRegistry[key] = Object.fromEntries(
+        Object.keys(definition.actions).map((name) => [
+          name,
+          (params: any, task: any) => PluginHosts.call(hostKey, name, params, task),
+        ])
+      );
 
       // Register optional param metadata
       if (definition.params && typeof definition.params === 'object') {
@@ -327,6 +472,30 @@ export class PluginLoader {
       console.error(`[PluginLoader] Failed to load plugin at ${pluginPath}:`, err);
       return null;
     }
+  }
+
+  /**
+   * Whether this folder may use `key`. Another folder that's gone gives it up (this folder
+   * takes the row over; it keeps that row's hub link only if it's in the hub's own folder,
+   * otherwise it becomes a plugin added by hand). Another folder that's still there keeps it.
+   */
+  private static async claimKey(key: string, record: any, pluginPath: string): Promise<boolean> {
+    if (!record || record.path === pluginPath) return true;
+    if (!fs.existsSync(record.path)) {
+      const link = await PluginService.getHubLink(record.id);
+      if (link && !isInHubFolder(PLUGINS_DIR, link.hub_id, pluginPath)) {
+        await PluginService.unlinkHub(record.id);
+        console.log(`[PluginLoader] "${key}" at ${pluginPath} replaces a hub plugin, now added by hand`);
+      }
+      return true;
+    }
+    console.warn(`[PluginLoader] Plugin group "${key}" at ${pluginPath} conflicts with an already-registered plugin at ${record.path}, skipping`);
+    return false;
+  }
+
+  /** `image.png` in the plugin's folder, the catalog convention, when nothing else names an image. */
+  private static defaultImage(pluginPath: string): string | undefined {
+    return fs.existsSync(path.join(pluginPath, 'image.png')) ? this.resolveImage(pluginPath, 'image.png') : undefined;
   }
 
   /**

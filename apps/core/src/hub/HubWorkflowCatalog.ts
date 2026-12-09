@@ -6,7 +6,7 @@ import { HubProviderFactory } from '@/hub/HubProviderFactory';
 import { removeHubDownload } from '@/hub/RemoteHubProvider';
 import { ActionRegistry } from '@action/ActionRegistry';
 import { PluginActionRegistry } from '@/plugin/PluginActionRegistry';
-import { descriptionSummary, isPluginKey, plainGroup, pluginKey, resolvePluginGroup, splitPluginKey } from '@tipeline/utils';
+import { parsePluginPermissions, type PluginPermissions, descriptionSummary, isPluginKey, plainGroup, pluginKey, resolvePluginGroup, splitPluginKey } from '@tipeline/utils';
 import {
   actionGroups,
   hubWorkflowId,
@@ -23,6 +23,17 @@ import { requiresSignature } from '@/hub/HubSignature';
 import { OFFICIAL_HUB } from '@/hub/officialHub';
 import { LOCAL_NAMESPACE, isCoreGroup, namespaceOfHub } from '@/plugin/PluginKeys';
 
+/** The permissions a catalog item lists, when it lists readable ones. */
+function offerPermissions(raw: unknown): { permissions?: PluginPermissions | null } {
+  if (raw === undefined) return {};
+  if (raw === null) return { permissions: null };
+  try {
+    return { permissions: parsePluginPermissions(raw) };
+  } catch {
+    return {};
+  }
+}
+
 /** A hub that offers a plugin someone needs, as the install dialog lists it. */
 export interface HubPluginOffer {
   hubId: string;
@@ -37,6 +48,8 @@ export interface HubPluginOffer {
   signed: boolean;
   /** Offered by the workflow's own hub. */
   sameHub: boolean;
+  /** What the plugin declares it needs, as the hub lists it: null when it declares nothing. */
+  permissions?: PluginPermissions | null;
 }
 
 /** An installed plugin a workflow's steps will use, and where it came from. */
@@ -358,6 +371,7 @@ export class HubWorkflowCatalog {
             ...(item.author ? { author: item.author } : {}),
             signed: requiresSignature(hub),
             sameHub: hub.id === fromHubId,
+            ...offerPermissions(item.permissions),
           };
         } catch {
           return null; // An unreachable hub can't offer the plugin.

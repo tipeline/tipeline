@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import PluginUsesList from '@/components/hub/PluginUsesList.vue';
+import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
+import type { PluginPermissions } from '@tipeline/utils';
 import PluginOfferPicker from '@/components/hub/PluginOfferPicker.vue';
 import { useHubPluginChoices, type MissingPlugin as HubMissingPlugin } from '@/composables/useHubPluginChoices';
 import type { PluginUse } from '@/components/hub/PluginOfferPicker.vue';
@@ -82,6 +84,9 @@ type PluginDetail = {
   homepage?: string;
   dependencies: { name: string; version: string }[];
   files: { path: string; size: number }[];
+  /** From its package.json, none of its code run: null when it declares nothing. */
+  permissions?: PluginPermissions | null;
+  permissionsError?: string;
 };
 type Detail = WorkflowDetail | AppDetail | PluginDetail;
 
@@ -447,6 +452,13 @@ const pluginMessage = (plugin: MissingPlugin) =>
 
             <!-- Plugin -->
             <template v-if="plugin">
+              <section class="space-y-2" data-testid="hub-detail-permissions">
+                <h3 class="font-medium">{{ t('plugins.permissions.title') }}</h3>
+                <p v-if="plugin.permissionsError" class="text-xs text-destructive wrap-anywhere">
+                  {{ plugin.permissionsError }}
+                </p>
+                <PluginPermissionsList v-else :permissions="plugin.permissions ?? null" />
+              </section>
               <div
                 class="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2"
               >

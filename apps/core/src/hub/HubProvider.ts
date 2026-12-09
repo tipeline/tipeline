@@ -39,6 +39,11 @@ export interface HubCatalogItem {
    * A number is the position (1 first); `true` comes after the numbered ones.
    */
   featured?: boolean | number;
+  /**
+   * Plugins: the permissions its package declares, as the hub shows them before install
+   * (null: not declared). Core refuses a package that declares otherwise.
+   */
+  permissions?: unknown;
 }
 
 export interface HubProvider {

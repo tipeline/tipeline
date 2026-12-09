@@ -41,3 +41,4 @@ export * from './projectMap';
 export * from './appScaffold';
 export * from './bindingPaths';
 export * from './pluginKeys';
+export * from './pluginPermissions';

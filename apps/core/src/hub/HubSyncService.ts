@@ -19,7 +19,17 @@ import type { Hub } from '@database/models/Hub';
 import type { HubCatalogItem, HubCatalogItemType, HubProvider } from '@/hub/HubProvider';
 import { splitAppDocument } from '@utils/appDocument';
 import { forEachStep, namespaceOfHub, pinActions, type PinContext } from '@/plugin/PluginKeys';
-import { isPluginKey, plainGroup, pluginKey } from '@tipeline/utils';
+import { readPluginManifest, type PluginManifest } from '@/plugin/PluginManifest';
+import {
+  isPluginKey,
+  parsePluginPermissions,
+  permissionItemText,
+  plainGroup,
+  pluginKey,
+  samePluginPermissions,
+  widerPluginPermissions,
+  type PluginPermissions,
+} from '@tipeline/utils';
 import { HubUpdateEventService, type HubAttention, type HubEventItem } from '@database/services/HubUpdateEventService';
 import { checkHubFileVersion, hubUpdateState, HubUpdateHeldError, type HubUpdateState } from '@/hub/HubUpdatePolicy';
 import { appUpdateChanges, workflowUpdateChanges } from '@/hub/HubUpdatePreview';
@@ -78,6 +88,26 @@ async function checkGroupFree(hub: Hub, item: HubCatalogItem, group: string, own
       `and the plugin "${owner.name ?? key}", already installed from this hub, uses that name. ` +
       `A hub can have only one plugin per group.`
   );
+}
+
+/**
+ * What the hub catalog showed people before install must be what the package declares: a
+ * package that says otherwise isn't installed. A catalog that lists none checks nothing.
+ */
+function checkDeclaredPermissions(hub: Hub, item: HubCatalogItem, manifest: PluginManifest | null) {
+  if (item.permissions === undefined) return;
+  let listed: PluginPermissions | null = null;
+  try {
+    listed = item.permissions === null ? null : parsePluginPermissions(item.permissions);
+  } catch (err: any) {
+    throw new Error(`Hub "${hub.name}" lists permissions for "${item.identifier}" that Tipeline can't read: ${err.message}`);
+  }
+  if (!samePluginPermissions(listed, manifest?.permissions ?? null)) {
+    throw new Error(
+      `Plugin "${item.identifier}" declares other permissions than hub "${hub.name}" shows for it, so it wasn't installed. ` +
+        `Ask the hub's owner to publish it again.`
+    );
+  }
 }
 
 export interface HubInstallOptions {
@@ -370,7 +400,7 @@ export class HubSyncService {
     item: HubCatalogItem,
     currentDir: string | undefined,
     checkVersion?: (version: string | undefined) => void,
-    checkStaged?: (staged: PluginDefinition) => Promise<void>
+    checkStaged?: (stagedDir: string, manifest: PluginManifest | null) => Promise<void>
   ): Promise<string> {
     const destDir = hubPluginDir(hub, item);
     const oldDir = currentDir && fs.existsSync(currentDir) ? currentDir : undefined;
@@ -399,14 +429,25 @@ export class HubSyncService {
       checkVersion?.(packageJsonVersion(stagedDir));
       await installPluginDependencies(stagedDir);
 
-      const staged = await PluginLoader.inspect(stagedDir);
-      if (!staged) {
+      // Read as data: its manifest says its group, version and permissions without running its
+      // code. Only a package without one (older ones) has its code read, in a restricted
+      // process (PluginLoader.inspect), to learn its group.
+      const manifest = readPluginManifest(stagedDir);
+      if (manifest?.permissionsError) {
+        throw new Error(`Plugin "${item.identifier}" from hub "${hub.name}" declares permissions Tipeline can't read: ${manifest.permissionsError}`);
+      }
+      checkDeclaredPermissions(hub, item, manifest);
+      const inspected = manifest?.group ? null : await PluginLoader.inspect(stagedDir);
+      const group = manifest?.group ?? inspected?.group;
+      if (!group) {
         throw new Error(`Plugin at "${item.identifier}" did not export a valid { group, actions }`);
       }
-      checkVersion?.(staged.version);
-      // What the code really exports wins over what the catalog said.
-      await checkGroupFree(hub, item, staged.group, oldDir);
-      await checkStaged?.(staged);
+      // package.json's version, and, for an older package whose code had to be read, what the
+      // code says too (a package can claim one and contain another).
+      checkVersion?.(manifest?.version ?? packageJsonVersion(stagedDir));
+      if (inspected?.version) checkVersion?.(inspected.version);
+      await checkGroupFree(hub, item, group, oldDir);
+      await checkStaged?.(stagedDir, manifest);
 
       if (oldDir) fs.renameSync(oldDir, previousDir);
       fs.mkdirSync(path.dirname(destDir), { recursive: true });
@@ -414,12 +455,12 @@ export class HubSyncService {
       swapped = true;
       if (oldDir && oldDir !== destDir) await PluginService.movePath(oldDir, destDir);
 
-      const group = await PluginLoader.reloadSingle(destDir);
-      if (!group) {
+      const key = await PluginLoader.reloadSingle(destDir, { group });
+      if (!key) {
         throw new Error(`Plugin at "${item.identifier}" did not export a valid { group, actions }`);
       }
       fs.rmSync(previousDir, { recursive: true, force: true });
-      return group;
+      return key;
     } catch (err) {
       if (swapped) fs.rmSync(destDir, { recursive: true, force: true });
       if (oldDir && fs.existsSync(previousDir)) {
@@ -483,11 +524,27 @@ export class HubSyncService {
         item,
         record.path,
         (version) => checkHubFileVersion(record.name ?? pluginIdentifier, record.version, version, automatic),
-        async (staged) => {
-          if (acceptBreaking) return;
+        async (stagedDir, manifest) => {
+          const version = manifest?.version ?? item.version;
+          // Asks for more than the installed version: never installed by itself.
+          const added = widerPluginPermissions(readPluginManifest(record.path)?.permissions ?? null, manifest?.permissions ?? null);
+          if (added.length && automatic) {
+            throw new HubUpdateHeldError(
+              'permissions',
+              version,
+              `Version ${version} of "${record.name ?? pluginIdentifier}" asks for more than the installed one, so it waits for your review:\n` +
+                added.map((a) => `  ${permissionItemText(a)}`).join('\n'),
+              [],
+              added
+            );
+          }
+          // Checking saved steps against the new version means reading its code (in a
+          // restricted process): only for a plugin that's turned on, whose steps can run.
+          if (acceptBreaking || !record.enabled) return;
+          const staged = await PluginLoader.inspect(stagedDir);
+          if (!staged) throw new Error(`Plugin at "${item.identifier}" did not export a valid { group, actions }`);
           const problems = await pluginUpdateProblems(record.group, staged);
           if (!problems.length) return;
-          const version = staged.version ?? item.version;
           const workflows = new Set(problems.map((p) => p.workflow.identifier)).size;
           throw new HubUpdateHeldError(
             'breaks',
@@ -525,6 +582,17 @@ export class HubSyncService {
       // The file's version, not the catalog's: this is what the review offers and installs.
       await service.setHubVersion(item.identifier, err.fileVersion);
       await HubUpdateEventService.setAttention(item, { kind: 'major_waiting', toVersion: err.fileVersion });
+      return;
+    }
+    if (err instanceof HubUpdateHeldError && err.kind === 'permissions') {
+      // Like a major: the installed copy is fine, and the user reviews what it asks for.
+      await service.setHubStatus(item.identifier, 'ok');
+      await service.setHubVersion(item.identifier, err.fileVersion);
+      await HubUpdateEventService.setAttention(item, {
+        kind: 'permissions_waiting',
+        toVersion: err.fileVersion,
+        message: JSON.stringify(err.added),
+      });
       return;
     }
     if (err instanceof HubUpdateHeldError && err.kind === 'breaks') {
@@ -659,11 +727,28 @@ export class HubSyncService {
         problems = [];
       }
     }
+    // What it asks for beyond the installed version: from the permissions the catalog lists
+    // (checked against the package on install), else from an automatic update held for it.
+    let addedPermissions: ReturnType<typeof widerPluginPermissions> = [];
+    const installed = readPluginManifest(record.path)?.permissions ?? null;
+    if (item.permissions !== undefined) {
+      try {
+        addedPermissions = widerPluginPermissions(installed, item.permissions === null ? null : parsePluginPermissions(item.permissions));
+      } catch {
+        addedPermissions = [];
+      }
+    } else if (held?.kind === 'permissions_waiting' && held.to_version === toVersion && held.message) {
+      try {
+        addedPermissions = JSON.parse(held.message);
+      } catch {
+        addedPermissions = [];
+      }
+    }
     return {
       ...summary,
       toVersion,
       state: hubUpdateState(record.version, toVersion),
-      plugin: { usage: await pluginUsage(record.group), problems },
+      plugin: { usage: await pluginUsage(record.group), problems, addedPermissions },
     };
   }
 

@@ -190,6 +190,8 @@ describe('hub updates end to end', () => {
   it('a plugin: a real package updates, a broken one leaves the old one in place', async () => {
     publishPlugin('1.0.0', plugin('1.0.0'));
     const { identifier } = (await HubSyncService.installPlugin(hubId, 'greeting')) as any;
+    // Turned on: its code is loaded, so a package that fails to load is caught.
+    await PluginService.setEnabled(identifier, true);
     const entry = path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting', 'index.mjs');
 
     publishPlugin('1.1.0', plugin('1.1.0'));
@@ -446,9 +448,14 @@ describe('hub updates end to end', () => {
 
       // The hub's plugin is missing (workflows pinned to it say so); the copy is new, and off.
       expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ group: 'teamhub/greeting', status: 'missing' });
+      // Without a manifest its code isn't read until it's turned on: listed under a placeholder.
       const copy: any = (await PluginService.getAll()).find((p: any) => p.path === legacy());
-      expect(copy).toMatchObject({ group: 'local/greeting', source_type: 'local', status: 'ok' });
+      expect(copy).toMatchObject({ group: 'local/~greeting', source_type: 'local', status: 'ok' });
       expect(!!copy.enabled).toBe(false);
+      // Turned on, its code is read and it takes its real key.
+      await PluginService.setEnabled(copy.identifier, true);
+      await PluginLoader.reloadSingle(legacy());
+      expect(await PluginService.getByIdentifier(copy.identifier)).toMatchObject({ group: 'local/greeting', version: '9.0.0' });
 
       publishPlugin('1.1.0', withAction('1.1.0', 'helloAgain'));
       await HubSyncService.checkHub(hubId);
@@ -468,6 +475,86 @@ describe('hub updates end to end', () => {
       await PluginLoader.load();
 
       expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ source_type: 'hub', hub_id: hubId, status: 'ok' });
+    });
+  });
+
+  describe('permissions', () => {
+    const marker = () => path.join(home, 'plugin-code-ran');
+    // A package with a manifest: its group and permissions are read without running its code,
+    // whose top level leaves a marker file when it does run.
+    function publishDeclared(version: string, permissions: unknown, listed: unknown = permissions) {
+      const build = path.join(home, 'plugin-build');
+      fs.rmSync(build, { recursive: true, force: true });
+      fs.mkdirSync(build, { recursive: true });
+      fs.writeFileSync(
+        path.join(build, 'index.mjs'),
+        // Tries to leave a marker file whenever its code runs anywhere.
+        `import fs from 'node:fs'; try { fs.writeFileSync(${JSON.stringify(marker())}, 'ran'); } catch {}\n${plugin(version)}`
+      );
+      fs.writeFileSync(
+        path.join(build, 'package.json'),
+        JSON.stringify({ name: 'greeting', version, type: 'module', tipeline: { group: 'greeting', name: 'Greeting', permissions } })
+      );
+      execFileSync('tar', ['-czf', path.join(hubDir, 'greeting.tar.gz'), '-C', build, 'index.mjs', 'package.json']);
+      items = items.filter((i) => i.type !== 'plugin');
+      items.push({
+        type: 'plugin',
+        identifier: 'greeting',
+        name: 'Greeting',
+        version,
+        group: 'greeting',
+        permissions: listed,
+        file: 'greeting.tar.gz',
+        checksum: checksumOf(path.join(hubDir, 'greeting.tar.gz')),
+      });
+      publish();
+    }
+    beforeEach(() => fs.rmSync(marker(), { force: true }));
+
+    it("never runs a plugin's code in Core: not while off, and once on only where it can't write files", async () => {
+      publishDeclared('1.0.0', { network: ['api.example.com'] });
+      const { identifier } = (await HubSyncService.installPlugin(hubId, 'greeting')) as any;
+      await PluginLoader.load();
+      expect(fs.existsSync(marker())).toBe(false);
+      expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ group: 'teamhub/greeting', name: 'Greeting', version: '1.0.0' });
+
+      await PluginService.setEnabled(identifier, true);
+      expect(await PluginLoader.reloadSingle(path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting'))).toBe('teamhub/greeting');
+      // Loaded and listed, but its code ran only in the restricted reader: no marker.
+      expect(PluginActionRegistry['teamhub/greeting']).toBeDefined();
+      expect(fs.existsSync(marker())).toBe(false);
+    });
+
+    it('refuses a package that declares other permissions than the hub shows', async () => {
+      publishDeclared('1.0.0', { network: ['api.example.com', 'evil.example'] }, { network: ['api.example.com'] });
+      await expect(HubSyncService.installPlugin(hubId, 'greeting')).rejects.toThrow(/declares other permissions than hub "Team Hub" shows/);
+      expect(fs.existsSync(path.join(PLUGINS_DIR, 'hubs', hubId, 'greeting'))).toBe(false);
+      expect(fs.existsSync(marker())).toBe(false);
+    });
+
+    it('holds an update that asks for more until the user reviews it, and says what it asks for', async () => {
+      publishDeclared('1.0.0', { network: ['api.example.com'] });
+      const { identifier } = (await HubSyncService.installPlugin(hubId, 'greeting')) as any;
+
+      publishDeclared('1.1.0', { network: ['api.example.com', 'files.example.com'], programs: true });
+      await HubSyncService.checkHub(hubId);
+      expect((await PluginService.getByIdentifier(identifier))!.version).toBe('1.0.0');
+      expect((await kinds())[0]).toEqual(['permissions_waiting', '1.1.0']);
+
+      const review: any = await HubSyncService.previewUpdate('plugin', identifier);
+      expect(review.plugin.addedPermissions).toEqual([{ kind: 'network', hosts: ['files.example.com'] }, { kind: 'programs' }]);
+
+      await HubSyncService.updatePlugin(identifier);
+      expect((await PluginService.getByIdentifier(identifier))!.version).toBe('1.1.0');
+      expect(fs.existsSync(marker())).toBe(false);
+    });
+
+    it('updates by itself when it asks for the same or less', async () => {
+      publishDeclared('1.0.0', { network: ['*.example.com'], files: 'workflow' });
+      const { identifier } = (await HubSyncService.installPlugin(hubId, 'greeting')) as any;
+      publishDeclared('1.1.0', { network: ['api.example.com'] });
+      await HubSyncService.checkHub(hubId);
+      expect((await PluginService.getByIdentifier(identifier))!.version).toBe('1.1.0');
     });
   });
 });

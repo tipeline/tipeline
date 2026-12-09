@@ -66,6 +66,11 @@ export class PluginService {
     return await PluginModel.query().findOne({ group });
   }
 
+  /** Renames a plugin's key, e.g. once a plugin found without a manifest is read. */
+  static async setGroup(id: number, group: string) {
+    return await PluginModel.query().patchAndFetchById(id, { group });
+  }
+
   static async getByPath(pluginPath: string) {
     return await PluginModel.query().findOne({ path: pluginPath });
   }

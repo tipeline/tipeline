@@ -345,8 +345,8 @@ turn it on. Workflows that use a disabled plugin fail with a message naming it.
 
 | Command | What it does |
 |---------|--------------|
-| `tipeline plugin list` | List installed plugins: key (`tipeline/gmail`), name, where it came from, version and whether it's on |
-| `tipeline plugin enable <plugin>` | Turn a plugin on. No restart needed. `<plugin>` is its key, or its group or name when only one plugin has it |
+| `tipeline plugin list` | List installed plugins: key (`tipeline/gmail`), name, where it came from, version, whether it's on, and what it declares it can do |
+| `tipeline plugin enable <plugin>` | Turn a plugin on. No restart needed. `<plugin>` is its key, or its group or name when only one plugin has it. Prints what it declares it can do |
 | `tipeline plugin disable <plugin>` | Turn a plugin off. Workflows that use it fail until it is on again |
 | `tipeline plugin remove <plugin>` | Uninstall a plugin for good: its folder moves to `~/.tipeline/removed-plugins/` and it stays gone after a restart. Names the workflows that used it |
 

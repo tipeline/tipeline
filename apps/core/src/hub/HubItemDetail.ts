@@ -1,3 +1,4 @@
+import { parsePluginPermissions, type PluginPermissions } from '@tipeline/utils';
 import { readArchive, type ArchiveFile } from '@utils/safeArchive';
 import { Parser } from '@utils/Parser';
 import { HubService } from '@database/services/HubService';
@@ -53,6 +54,13 @@ export interface HubPluginDetail {
   /** npm packages installed with the plugin. */
   dependencies: { name: string; version: string }[];
   files: { path: string; size: number }[];
+  /**
+   * What its package.json declares it needs (read from the package, none of its code runs):
+   * null when it declares nothing (full access). `permissionsError`: a declaration that
+   * can't be read, which Tipeline won't install.
+   */
+  permissions: PluginPermissions | null;
+  permissionsError?: string;
 }
 
 export type HubItemDetail = HubWorkflowDetail | HubAppDetail | HubPluginDetail;
@@ -170,8 +178,20 @@ async function pluginDetail(hub: Hub, itemIdentifier: string): Promise<HubPlugin
       ? pkg.homepage
       : undefined;
 
+  let permissions: PluginPermissions | null = null;
+  let permissionsError: string | undefined;
+  if (pkg.tipeline?.permissions !== undefined) {
+    try {
+      permissions = parsePluginPermissions(pkg.tipeline.permissions);
+    } catch (err: any) {
+      permissionsError = err?.message ?? String(err);
+    }
+  }
+
   return {
     type: 'plugin',
+    permissions,
+    ...(permissionsError ? { permissionsError } : {}),
     ...(item.group ? { group: item.group } : {}),
     ...(typeof pkg.license === 'string' ? { license: pkg.license } : {}),
     ...(homepage ? { homepage } : {}),

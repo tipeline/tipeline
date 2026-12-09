@@ -1,3 +1,4 @@
+import { describePluginPermissions, permissionItemText, type PluginPermissions } from '@tipeline/utils';
 import ipc from 'node-ipc';
 import { execSync } from 'child_process';
 import fs from 'node:fs';
@@ -1526,12 +1527,17 @@ export default class CommandService {
       Object.keys(pluginChoices).length ? { hubId, itemIdentifier, pluginChoices } : { hubId, itemIdentifier }
     );
     CommandService.connectAndHandle(channel, payload, {
-      [responseEvent]: (response: IpcResponse) => {
+      [responseEvent]: async (response: IpcResponse) => {
         if (response?.success) {
           const installedAs = response.data?.identifier ?? itemIdentifier;
           Printer.printMessage(
             `${rawType} "${type === 'plugin' && response.data?.group ? response.data.group : installedAs}" installed from hub "${hubId}".`
           );
+          if (type === 'plugin') {
+            // One connection at a time: this one is done, and the lookup opens its own.
+            CommandService.closeConnection();
+            await CommandService.printPluginPermissions(response.data?.identifier);
+          }
           // Plugins run their own code, so they stay off until someone turns them on.
           if (type === 'plugin' && !response.data?.enabled) {
             Printer.printMessage(`It's disabled for now. Turn it on with: tipeline plugin enable ${response.data?.group ?? installedAs}`);
@@ -1569,6 +1575,15 @@ export default class CommandService {
                     lines.push(`• ${p.workflow?.name}, step ${p.position} (${p.action}): ${p.kind}${p.detail ? ` — ${p.detail}` : ''}`)
                   );
                   lines.push(`Fix those steps, or install anyway: tipeline hub update plugin ${e.item_identifier} --accept-breaking`);
+                } else if (e.kind === 'permissions_waiting') {
+                  let added: any[] = [];
+                  try {
+                    added = JSON.parse(e.message ?? '[]');
+                  } catch {
+                    added = [];
+                  }
+                  added.forEach((item) => lines.push(`• ${permissionItemText(item)}`));
+                  lines.push(`Install it if that's fine: tipeline hub update plugin ${e.item_identifier}`);
                 } else if (e.kind === 'failed' && e.message) {
                   lines.push(e.message);
                 }
@@ -1652,13 +1667,14 @@ export default class CommandService {
       if (plugins.length === 0) Printer.printMessage('No plugins installed.');
       else
         Printer.printTable(
-          ['Key', 'Name', 'Source', 'Version', 'Status', 'Identifier'],
+          ['Key', 'Name', 'Source', 'Version', 'Status', 'Can', 'Identifier'],
           plugins.map((p) => [
             p.group,
             p.name,
             p.hub_name ?? 'added by hand',
             p.version ?? '',
             p.status === 'missing' ? 'missing' : p.enabled ? 'enabled' : 'disabled',
+            pluginPermissionsShort(p),
             p.identifier,
           ])
         );
@@ -1730,6 +1746,17 @@ export default class CommandService {
     }
   }
 
+  /** What an installed plugin declares it can do (from its package.json), one line each. */
+  private static async printPluginPermissions(identifier?: string) {
+    if (!identifier) return;
+    try {
+      const plugin = await CommandService.request<any>('pluginDetail', 'onPluginDetail', { identifier });
+      Printer.printMessage(`What it declares it can do:\n${pluginPermissionLines(plugin).map((line) => `  ${line}`).join('\n')}`);
+    } catch {
+      // The install itself went fine; the plugin's page shows this too.
+    }
+  }
+
   static async pluginSetEnabled(identifierOrGroup: string, enabled: boolean) {
     try {
       const plugin = await CommandService.findPlugin(identifierOrGroup);
@@ -1738,6 +1765,10 @@ export default class CommandService {
         enabled,
       });
       Printer.printMessage(`Plugin "${plugin.name}" ${enabled ? 'enabled' : 'disabled'}.`);
+      // Its code now runs on this computer: say what it declares.
+      if (enabled) {
+        Printer.printMessage(`It declares that it:\n${pluginPermissionLines(plugin).map((line) => `  ${line}`).join('\n')}`);
+      }
       process.exit(0);
     } catch (error: any) {
       Printer.printError(error?.message ?? String(error));
@@ -2262,6 +2293,25 @@ function describeMissingPlugin(plugin: HubTaskPreview['missingPlugins'][number])
       return `Needs ${name}. Install it from ${offers.length > 1 ? 'one of these hubs' : 'this hub'}, then turn it on:\n${lines.join('\n')}`;
     }
   }
+}
+
+/** A plugin's declared permissions, one plain line each (`permissions` null: not declared). */
+function pluginPermissionLines(plugin: { permissions?: PluginPermissions | null; permissionsError?: string }): string[] {
+  if (plugin.permissionsError) return [`Its declaration can't be read: ${plugin.permissionsError}`];
+  if (!plugin.permissions) return [permissionItemText({ kind: 'undeclared' })];
+  return describePluginPermissions(plugin.permissions).map(permissionItemText);
+}
+
+/** The same in a few words, for a table column. */
+function pluginPermissionsShort(plugin: { permissions?: PluginPermissions | null }): string {
+  const p = plugin.permissions;
+  if (!p) return 'not declared';
+  const parts = [
+    p.network === 'any' ? 'any network' : p.network.length ? `network (${p.network.length})` : '',
+    p.files ? `files (${p.files})` : '',
+    p.programs ? 'programs' : '',
+  ].filter(Boolean);
+  return parts.join(', ') || 'nothing';
 }
 
 /** Which installed plugin a step will use, and where it came from. */

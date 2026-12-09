@@ -1159,6 +1159,25 @@
       "usedBy": "{count} workflow(s) use it and will stop working until a plugin with its name is installed again: {names}",
       "removed": "{name} removed",
       "backup": "Its folder was moved to {path}"
+    },
+    "permissions": {
+      "network": "Connects to {hosts}",
+      "networkWorkflow": "Connects to the addresses your workflows give it",
+      "networkAny": "Connects to any address",
+      "files": {
+        "workflow": "Reads and writes files your workflows point it to",
+        "read": "Reads files anywhere on this computer",
+        "write": "Reads and writes files anywhere on this computer"
+      },
+      "programs": "Runs programs on this computer (full access: the programs it starts can do anything you can)",
+      "nothing": "Needs no network, files or programs",
+      "undeclared": "Not declared: full access. It doesn't say what it does, so it can use anything Core can.",
+      "title": "What it can do",
+      "addedTitle": "This version also asks to:",
+      "turnOnTitle": "Turn on {name}?",
+      "turnOnDescription": "Its code runs on this computer once it's on. It declares that it:",
+      "turnOn": "Turn on",
+      "notListed": "This hub doesn't list what the plugin can do. You'll see it on the plugin's page once it's installed, before you turn it on."
     }
   },
   "projects": {
@@ -1767,6 +1786,7 @@
       "offerSigned": "Signed",
       "offerSameHub": "This workflow's hub",
       "offerOtherHub": "Not this workflow's hub: it may not be the plugin it was written for",
+      "offerPermissionsUnlisted": "This hub doesn't list what this version can do: it may have full access",
       "useThis": "Use {name} from {source}",
       "addedByHand": "Added by hand",
       "offerNotSigned": "Not signed",
@@ -1859,7 +1879,8 @@
         "blocked": "The hub's file is version {to}, older than your {from}, so it wasn't installed.",
         "failed": "The update didn't go through. Your copy is unchanged.",
         "not_bumped": "The hub lists a newer version, but its file is still {to}, so it wasn't installed. The publisher needs to fix it.",
-        "breaks_workflows": "Version {to} would break steps in your workflows, so it wasn't installed. You have {from}."
+        "breaks_workflows": "Version {to} would break steps in your workflows, so it wasn't installed. You have {from}.",
+        "permissions_waiting": "Version {to} asks for more than {from}: review what it asks for"
       }
     },
     "review": {

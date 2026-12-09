@@ -6,7 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "dev": "npm run build && node dist/index.js",
-    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json --resolve-full-paths --resolve-full-extension .js && rm -rf dist/database/migrations && mkdir -p dist/database/migrations && cp src/database/migrations/*.js dist/database/migrations/",
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json --resolve-full-paths --resolve-full-extension .js && rm -rf dist/database/migrations && mkdir -p dist/database/migrations && cp src/database/migrations/*.js dist/database/migrations/ && mkdir -p dist/plugin/host && cp src/plugin/host/*.mjs dist/plugin/host/",
     "server": "npm run build && node dist/engine/Server.js",
     "worker": "node dist/engine/worker/WorkerServer.js",
     "lint": "eslint . --ext .ts",
@@ -19,7 +19,7 @@
     "url": "git+https://github.com/tipeline/tipeline.git",
     "directory": "apps/core"
   },
-  "author": "José Daniel Estrada Guzmán",
+  "author": "Jos\u00e9 Daniel Estrada Guzm\u00e1n",
   "license": "Apache-2.0",
   "bugs": {
     "url": "https://github.com/tipeline/tipeline/issues"

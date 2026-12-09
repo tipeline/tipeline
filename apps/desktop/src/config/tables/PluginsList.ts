@@ -24,6 +24,8 @@ export type PluginItem = {
   hub_id?: string | null;
   /** The hub it was installed from (null when local, or when that hub was removed). */
   hub_name?: string | null;
+  /** What it declares it needs (null: nothing declared, full access). */
+  permissions?: import('@tipeline/utils').PluginPermissions | null;
   hub_version?: string | null;
   hub_status?: 'ok' | 'missing' | 'error' | null;
   hub_update_state?: 'current' | 'available' | 'major' | 'older';

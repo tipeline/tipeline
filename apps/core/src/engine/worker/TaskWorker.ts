@@ -5,6 +5,7 @@ import { coreEvents } from '@engine/CoreEvents.js';
 import { DebugController } from '@engine/DebugController.js';
 import { executeJob } from '@engine/worker/JobExecutor.js';
 import { PluginLoader } from '@/plugin/PluginLoader.js';
+import { PluginHosts } from '@/plugin/PluginHosts.js';
 import type { JobPayload } from '@engine/runner/IJobRunner.js';
 
 const job = workerData as JobPayload;
@@ -51,7 +52,11 @@ parentPort?.on('message', (msg: any) => {
 PluginLoader.load()
   .catch((err) => console.error('[TaskWorker] PluginLoader failed:', err))
   .then(() => executeJob(job))
-  .finally(() => knex.destroy())
+  // The plugin hosts this run started go with it.
+  .finally(() => {
+    PluginHosts.stopAll();
+    return knex.destroy();
+  })
   .then(() => parentPort?.postMessage('done'))
   .catch((err: any) =>
     parentPort?.postMessage({ type: 'error', message: err?.message ?? String(err) })
