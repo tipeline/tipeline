@@ -1934,7 +1934,7 @@
     "detail": {
       "open": "Show details of {name}",
       "from": "From {hub}",
-      "updated": "Updated {date}",
+      "updated": "Updated {date} (UTC)",
       "noDescription": "No description.",
       "loading": "Reading the file…",
       "readFailed": "Couldn't read this item's file: {error}",

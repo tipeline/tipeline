@@ -158,12 +158,13 @@ const descriptionHtml = computed(() =>
 const imageSrc = computed(() =>
   brokenImage.value ? null : toAssetUrl(props.item?.image)
 );
+// The day in UTC, labelled so (like the hub site): the same date for everyone.
 const updated = computed(() => {
   if (!props.item?.updatedAt) return '';
   const date = new Date(props.item.updatedAt);
   return Number.isNaN(date.getTime())
     ? ''
-    : date.toLocaleDateString(locale.value);
+    : date.toLocaleDateString(locale.value, { timeZone: 'UTC' });
 });
 
 const workflow = computed(() =>
