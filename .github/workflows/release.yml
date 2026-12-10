@@ -45,8 +45,30 @@ jobs:
       - run: npm run build
       - run: npm test
 
-  mac:
+  # The draft comes first, once: the Mac jobs upload their installers straight into it, so the
+  # installers (hundreds of MB each) never go through Actions artifact storage. A rerun reuses it.
+  draft:
     needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "A release for v$VERSION already exists; its files are replaced."
+          else
+            gh release create "v$VERSION" --draft --generate-notes --verify-tag --title "Tipeline $VERSION"
+          fi
+
+  mac:
+    needs: [check, draft]
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -84,17 +106,22 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Upload the installers to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release upload "v$VERSION" --clobber \
+            apps/desktop/release/*/*.dmg apps/desktop/release/*/*.zip apps/desktop/release/*/*.blockmap
+      # Each architecture writes its own latest-mac.yml (under 1 KB); the next job merges them.
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-${{ matrix.arch }}
+          name: update-file-${{ matrix.arch }}
           if-no-files-found: error
-          path: |
-            apps/desktop/release/*/*.dmg
-            apps/desktop/release/*/*.zip
-            apps/desktop/release/*/*.blockmap
-            apps/desktop/release/*/latest-mac.yml
+          retention-days: 1
+          path: apps/desktop/release/*/latest-mac.yml
 
-  draft-release:
+  update-file:
     needs: [check, mac]
     runs-on: ubuntu-latest
     permissions:
@@ -109,19 +136,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: update-file-*
       - name: Merge the update files of both architectures
-        run: node scripts/merge-mac-update-files.mjs latest-mac.yml artifacts/mac-*/*/latest-mac.yml
-      - name: Create a draft release
+        run: node scripts/merge-mac-update-files.mjs latest-mac.yml artifacts/update-file-*/*/latest-mac.yml
+      - name: Add it to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
-        run: |
-          rm artifacts/mac-*/*/latest-mac.yml
-          gh release create "v$VERSION" --draft --generate-notes --verify-tag \
-            --title "Tipeline $VERSION" latest-mac.yml artifacts/mac-*/*/*
+        run: gh release upload "v$VERSION" --clobber latest-mac.yml
 
   npm:
-    needs: [check, mac, draft-release]
+    needs: [check, mac, update-file]
     if: inputs.publish_npm
     runs-on: ubuntu-latest
     permissions:
