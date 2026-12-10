@@ -6,7 +6,7 @@
 
 ### `runScript`
 
-Runs a short JavaScript snippet inside a vm2 sandbox and returns its result.
+Runs a short JavaScript snippet in a sandbox and returns its result.
 
 Use it to compute a value (reshape a list, build text, work out a date)
 from the values you pass in `context`. The code is the body of an async
@@ -26,8 +26,16 @@ outside itself:
   objects) go through; opened things such as a browser, a connection or an
   image don't.
 
-Built-in JavaScript (`Math`, `JSON`, `Date`, `Intl`, `RegExp`, arrays,
-strings) and `Buffer` are available. A `log(...)` helper writes debug output.
+Built-in JavaScript (`Math`, `JSON`, `Date`, `RegExp`, arrays, strings) is
+available. For formatting, `toLocaleString`, `toLocaleDateString`,
+`toLocaleTimeString`, `Intl.DateTimeFormat` and `Intl.NumberFormat` work as
+in Node; other `Intl` formatters and `Buffer` aren't there (use `btoa` and
+`atob` for base64). A `log(...)` helper writes debug output. A script stops
+after 30 seconds or 256 MB of memory.
+
+It runs in its own JavaScript engine (QuickJS), in a separate process with
+no access to files, programs or settings, so a workflow from a hub can't
+use a script to reach anything else on the computer.
 
 For work outside the script, use the matching actions and pass their
 results in: the file and folder actions to list, read, rename or move
