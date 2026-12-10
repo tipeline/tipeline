@@ -832,6 +832,35 @@ export default class Printer {
   }
 
   /** What a hub update event says happened, in the words Desktop uses. */
+  /** An organization policy's rules as table rows, in plain words. */
+  static policyRows(rules: any): string[][] {
+    const rows: string[][] = [];
+    const list = (items: string[] | undefined) => (items?.length ? items.join(', ') : 'none');
+    const yesNo = (value: boolean | undefined) => (value ? 'allowed' : 'not allowed');
+    if (rules?.hubs?.allow) rows.push(['Hubs allowed', list(rules.hubs.allow)]);
+    if (rules?.hubs?.requireSigned !== undefined) rows.push(['Hubs must be signed', rules.hubs.requireSigned ? 'yes' : 'no']);
+    if (rules?.plugins?.allow) rows.push(['Plugins allowed', list(rules.plugins.allow)]);
+    if (rules?.plugins?.deny?.length) rows.push(['Plugins blocked', list(rules.plugins.deny)]);
+    if (rules?.plugins?.allowUndeclared !== undefined) rows.push(['Plugins without declared permissions', yesNo(rules.plugins.allowUndeclared)]);
+    if (rules?.plugins?.allowPrograms !== undefined) rows.push(['Plugins that run programs', yesNo(rules.plugins.allowPrograms)]);
+    if (rules?.plugins?.maxFiles !== undefined) {
+      const words: Record<string, string> = { false: 'none', workflow: 'files workflows point to', read: 'read anywhere', write: 'read and write anywhere' };
+      rows.push(['Most file access for plugins', words[String(rules.plugins.maxFiles)] ?? String(rules.plugins.maxFiles)]);
+    }
+    if (rules?.plugins?.allowAnyNetwork !== undefined) rows.push(['Plugins that connect to any address', yesNo(rules.plugins.allowAnyNetwork)]);
+    if (rules?.workflows?.deny?.length) {
+      rows.push(['Workflows may not', rules.workflows.deny.map((c: string) => capabilityLabel(c)).join(', ')]);
+    }
+    if (rules?.updates?.automatic !== undefined) rows.push(['Automatic updates', rules.updates.automatic ? 'on' : 'off: every update waits for review']);
+    if (rules?.assistant?.enabled !== undefined) rows.push(['Assistant and AI tools', rules.assistant.enabled ? 'on' : 'off']);
+    return rows;
+  }
+
+  /** A capability in the words Desktop uses (`files.write` → "Changes or deletes files"). */
+  static capabilityLabel(capability: string): string {
+    return capabilityLabel(capability);
+  }
+
   static hubUpdateKind(kind: string, from?: string | null, to?: string | null): string {
     const text = hubUpdateKinds[kind];
     if (!text) return [kind, [from, to].filter(Boolean).join(' -> ')].filter(Boolean).join(' ');

@@ -1178,6 +1178,11 @@
       "turnOnDescription": "Its code runs on this computer once it's on. It declares that it:",
       "turnOn": "Turn on",
       "notListed": "This hub doesn't list what the plugin can do. You'll see it on the plugin's page once it's installed, before you turn it on."
+    },
+    "isolation": {
+      "sandboxed": "Isolated by macOS: it can only reach the files and hosts above, and nothing else on this computer.",
+      "restricted": "Runs in its own restricted process. On this computer, the hosts above are what it declares, not a limit.",
+      "none": "Not isolated: it runs with full access."
     }
   },
   "projects": {
@@ -1614,6 +1619,43 @@
           "expand": "Open or close the expanded editor"
         }
       }
+    },
+    "policy": {
+      "title": "Organization",
+      "description": "Rules your organization sets for Tipeline on this computer. Only an administrator can change them.",
+      "unavailable": "Couldn't read the organization policy from Core.",
+      "noPolicy": "No organization policy: nothing is restricted.",
+      "where": "Administrators set one in {path}.",
+      "setIn": "Set by your organization in {path}.",
+      "strict": "Until it's fixed, the strict policy applies: no hubs, no plugins turned on, automatic updates and the Assistant off.",
+      "noRules": "The policy sets no rules.",
+      "none": "none",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed",
+      "yes": "Yes",
+      "no": "No",
+      "on": "On",
+      "off": "Off",
+      "updatesOff": "Off: every update waits for review",
+      "files": {
+        "false": "None",
+        "workflow": "Files workflows point to",
+        "read": "Read anywhere",
+        "write": "Read and write anywhere"
+      },
+      "rules": {
+        "hubsAllow": "Hubs allowed",
+        "hubsSigned": "Hubs must be signed",
+        "pluginsAllow": "Plugins allowed",
+        "pluginsDeny": "Plugins blocked",
+        "pluginsUndeclared": "Plugins that don't declare permissions",
+        "pluginsPrograms": "Plugins that run programs",
+        "pluginsFiles": "Most file access for plugins",
+        "pluginsAnyNetwork": "Plugins that connect to any address",
+        "workflowsDeny": "Workflows may not use",
+        "updates": "Automatic updates",
+        "assistant": "Assistant and AI tools"
+      }
     }
   },
   "connections": {
@@ -1960,7 +2002,11 @@
       "files": "Files in the package",
       "pluginRunsCode": "A plugin is code that runs on this computer. It stays off after installing until you turn it on."
     },
-    "catalogFailed": "Couldn't read the list of hub \"{hub}\": {error}\nCheck its address in Settings → Hubs."
+    "catalogFailed": "Couldn't read the list of hub \"{hub}\": {error}\nCheck its address in Settings → Hubs.",
+    "policy": {
+      "notAllowed": "not allowed",
+      "blockedTitle": "Your organization doesn't allow \"{hub}\""
+    }
   },
   "search": {
     "placeholder": "Search workflows, apps, projects and tags...",

@@ -20,6 +20,7 @@ import { capabilityReport, type CapabilityReport } from '@engine/WorkflowCapabil
 import type { Hub } from '@database/models/Hub';
 import type { HubCatalogItem } from '@/hub/HubProvider';
 import { requiresSignature } from '@/hub/HubSignature';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
 import { OFFICIAL_HUB } from '@/hub/officialHub';
 import { LOCAL_NAMESPACE, isCoreGroup, namespaceOfHub } from '@/plugin/PluginKeys';
 
@@ -134,6 +135,7 @@ export class HubWorkflowCatalog {
    * preview must match what the Hub page shows, not a list from a few minutes ago.
    */
   private static async catalog(hub: Hub, fresh = false): Promise<HubCatalogItem[]> {
+    OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
     const cached = this.catalogs.get(hub.id);
     if (!fresh && cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.items;
     const items = await HubProviderFactory.getProvider(hub).fetchCatalog(hub);
@@ -143,7 +145,8 @@ export class HubWorkflowCatalog {
 
   /** Hub workflows not installed from that hub yet. Their inputs are filled in by `withInputs`. */
   static async uninstalledWorkflows(): Promise<{ workflows: WorkflowSummary[]; unreachableHubs: string[] }> {
-    const hubs = await HubService.listEnabled();
+    // Hubs the organization doesn't allow aren't searched (nor reported as unreachable).
+    const hubs = (await HubService.listEnabled()).filter((hub) => !OrganizationPolicy.hubProblem(hub, requiresSignature(hub)));
     if (hubs.length === 0) return { workflows: [], unreachableHubs: [] };
 
     const installed = new Set(

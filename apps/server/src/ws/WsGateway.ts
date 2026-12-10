@@ -51,6 +51,8 @@ const VIEWER_ALLOWED = new Set([
   'tagList', 'scheduleList', 'status',
   // Without credentials: see routeHidingSecrets.
   'settingsList',
+  // What the organization allows: shown to everyone, nothing secret in it.
+  'policyStatus',
   'pluginList', 'pluginDetail', 'pluginUsage',
   'projectList', 'projectDetail', 'projectMap',
   'hubList', 'hubCatalog', 'hubUpdateEvents',
@@ -91,6 +93,10 @@ const ADMIN_ONLY_COMMANDS = new Set([
   'agentRunList',
 ]);
 
+// What a workflow needs 'workflows:system_access' to do: run programs on this machine, or
+// connect to servers and databases (capabilities from @tipeline/schemas).
+const SYSTEM_ACCESS_CAPABILITIES = ['programs', 'remote'];
+
 const SECRET_BEARING_ANSWERS = new Set(['onSettingsList', 'onVariableList', 'onTaskDetail', 'onTaskRevisionDetail']);
 
 // Response events forwarded from Core to WS clients (must match CoreIpcClient CORE_EVENTS)
@@ -125,6 +131,7 @@ const ALL_CORE_EVENTS = [
   'onStatus', 'onStop',
   // Settings
   'onSettingsList', 'onSettingsSet', 'onSettingsGetApiToken',
+  'onPolicyStatus',
   // Plugins
   'onPluginList', 'onPluginScan', 'onPluginDetail', 'onPluginSetEnabled', 'onPluginRemove', 'onPluginUsage',
   // Projects
@@ -185,6 +192,7 @@ const ALLOWED_COMMANDS = new Set([
   'status', 'stop',
   // Settings
   'settingsList', 'settingsSet', 'settingsGetApiToken',
+  'policyStatus',
   // Plugins
   'pluginList', 'pluginScan', 'pluginDetail', 'pluginSetEnabled', 'pluginRemove', 'pluginUsage',
   // Projects
@@ -557,6 +565,12 @@ export class WsGateway {
               ...(payload.payload ?? {}),
               startedBy: { trigger: 'manual', user: currentUser.email },
             };
+          }
+
+          // Core refuses to save a workflow that can do what this user's role doesn't allow,
+          // whatever the message (see Core's policy/CallerLimits.ts).
+          if (!hasPermission(currentUser.role, 'workflows:system_access')) {
+            payload.limits = { denyCapabilities: SYSTEM_ACCESS_CAPABILITIES };
           }
 
           this.coreClient.send(event, payload);

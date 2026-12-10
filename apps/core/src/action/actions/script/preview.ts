@@ -71,30 +71,17 @@ export async function runScriptPreview(
   }
 
   try {
-    const run = GroupScript.execute(params.code, context, {
+    // The sandbox stops a script at the timeout, including an await that never settles.
+    const result = await GroupScript.execute(params.code, context, {
       timeout: SCRIPT_PREVIEW_TIMEOUT_MS,
       onLog: (args) => {
         if (logs.length < MAX_LOGS) logs.push(args.map(formatLogArg).join(' '));
       },
     });
-    // vm2's timeout only stops synchronous code; an await that never settles
-    // would otherwise keep the preview waiting forever.
-    const result = await withTimeout(run, SCRIPT_PREVIEW_TIMEOUT_MS);
     return finish({ ok: true, hasResult: result !== undefined, result });
   } catch (error: any) {
     return finish({ error: String(error?.message ?? error) });
   }
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`Preview stopped after ${ms / 1000}  s. The script didn't finish.`)),
-      ms
-    );
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 function formatLogArg(arg: unknown): string {

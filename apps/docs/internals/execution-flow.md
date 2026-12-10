@@ -252,7 +252,7 @@ surfacing as `The "start lh:driver:navigate" performance mark has not been set`.
 motivated moving async sub-workflows to their own job in the first place. Real process isolation
 eliminates the whole bug *category* at the root (any action wrapping a library with the same
 fixed-name-global pattern would have been an equally live risk; `ocr`'s tesseract.js worker pooling
-and `script`'s vm2 sandboxes were flagged as unaudited candidates), rather than requiring a bespoke
+and `script`'s sandboxes, vm2 at the time, were flagged as unaudited candidates), rather than requiring a bespoke
 serialization fix for every affected action as it's discovered one at a time.
 
 `apps/core/src/action/actions/browser/actions.ts` still carries a module-level promise-chain queue

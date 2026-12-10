@@ -7,6 +7,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Loader2Icon } from 'lucide-vue-next';
 import HubUpdateDialog from '@/components/hub/HubUpdateDialog.vue';
+import { capabilityKey } from '@/utils/capabilities';
 import { useHubUpdatesStore, type HubUpdateEvent } from '@/store/hubUpdatesStore';
 import { storeToRefs } from 'pinia';
 
@@ -31,8 +32,9 @@ const canInstall = (event: HubUpdateEvent) =>
   event.kind === 'breaks_workflows' ||
   event.kind === 'permissions_waiting';
 
-// What a held plugin version asks for beyond the installed one, stored with the event as JSON.
-const addedPermissions = (event: HubUpdateEvent): any[] => {
+// What a held version adds beyond the installed one, stored with the event as JSON: a
+// plugin's wider permissions, or a workflow's new capabilities ({ kind: 'capability' }).
+const heldAdditions = (event: HubUpdateEvent): any[] => {
   if (event.kind !== 'permissions_waiting' || !event.message) return [];
   try {
     return JSON.parse(event.message);
@@ -40,6 +42,11 @@ const addedPermissions = (event: HubUpdateEvent): any[] => {
     return [];
   }
 };
+const addedPermissions = (event: HubUpdateEvent) => heldAdditions(event).filter((item) => item?.kind !== 'capability');
+const addedCapabilities = (event: HubUpdateEvent) =>
+  heldAdditions(event)
+    .filter((item) => item?.kind === 'capability')
+    .map((item) => item.capability);
 
 // The steps a held-back plugin version would break, stored with the event as JSON.
 const brokenSteps = (event: HubUpdateEvent): any[] => {
@@ -101,6 +108,11 @@ onMounted(async () => {
               {{ t('hub.review.usedByWorkflows', { names: brokenWorkflows(event).join(', ') }) }}
             </p>
             <PluginPermissionsList v-if="addedPermissions(event).length" :added="addedPermissions(event)" compact />
+            <ul v-if="addedCapabilities(event).length" class="text-xs text-muted-foreground m-0 pl-4 list-disc">
+              <li v-for="capability in addedCapabilities(event)" :key="capability">
+                {{ t(`capabilities.can.${capabilityKey(capability)}`) }}
+              </li>
+            </ul>
           </div>
           <Button v-if="canInstall(event)" variant="outline" size="sm" @click="reviewing = event">
             {{ t('hub.reviewUpdate') }}
