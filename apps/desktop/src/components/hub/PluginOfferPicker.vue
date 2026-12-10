@@ -99,7 +99,8 @@ const { t } = useI18n();
         >
           {{ offer.sameHub ? t('hub.plugins.offerSameHub') : t('hub.plugins.offerOtherHub') }}
         </span>
-        <PluginPermissionsList v-if="!offer.installed && offer.permissions !== undefined" :permissions="offer.permissions" compact />
+        <!-- Installed or not, what it can do decides which one to pick. -->
+        <PluginPermissionsList v-if="offer.permissions !== undefined" :permissions="offer.permissions" compact />
         <!-- The hub lists no permissions (a version from before they existed): say so, don't stay silent. -->
         <span
           v-else-if="!offer.installed"
