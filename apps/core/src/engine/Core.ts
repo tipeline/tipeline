@@ -62,6 +62,8 @@ import { PluginLoader } from '@/plugin/PluginLoader';
 import { AppSettings } from '@engine/AppSettings';
 import { HubService, isBuiltInHub } from '@database/services/HubService';
 import { requiresSignature } from '@/hub/HubSignature';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
+import { pluginIsolation } from '@/plugin/PluginSandbox';
 import { keyIdOf } from '@tipeline/utils/hubSigning';
 import type { Hub } from '@database/models/Hub';
 import { HubUpdateEventService } from '@database/services/HubUpdateEventService';
@@ -1162,6 +1164,14 @@ export default class Core {
     metadata?: Record<string, unknown>,
     installed?: Map<string, string>
   ) {
+    // A workflow that can do what the organization's policy doesn't allow isn't installed.
+    if (OrganizationPolicy.deniedCapabilities().length) {
+      const report = await capabilityReport(validatedTask);
+      OrganizationPolicy.assertCapabilitiesAllowed(
+        `Workflow "${validatedTask.name ?? 'without a name'}"`,
+        report.capabilities.map((c) => c.capability)
+      );
+    }
     const fileFingerprint = workflowFingerprint(validatedTask);
 
     // Before sub-workflows are installed, so a refused workflow leaves nothing behind.
@@ -2217,6 +2227,8 @@ export default class Core {
     return {
       ...plugin,
       permissions: manifest?.permissions ?? null,
+      // How its code is contained here: the macOS sandbox, Node's restrictions only, or nothing.
+      isolation: pluginIsolation(manifest?.permissions ?? null),
       ...(manifest?.permissionsError ? { permissionsError: manifest.permissionsError } : {}),
       actions: plugin.status === 'ok' ? Object.keys(PluginActionRegistry[plugin.group] ?? {}) : [],
       params: plugin.status === 'ok' ? (PluginParamsRegistry[plugin.group] ?? {}) : {},
@@ -2244,6 +2256,10 @@ export default class Core {
   }
 
   static async pluginSetEnabled(identifier: string, enabled: boolean) {
+    if (enabled) {
+      const record = await PluginService.getByIdentifier(identifier);
+      if (record?.group) OrganizationPolicy.assertPluginAllowed(record.group, record.path ? (readPluginManifest(record.path)?.permissions ?? null) : null);
+    }
     const plugin = await PluginService.setEnabled(identifier, enabled);
     if (enabled && plugin?.path) {
       await PluginLoader.reloadSingle(plugin.path);
@@ -2297,11 +2313,21 @@ export default class Core {
     return {
       ...rest,
       auto_update: hub.auto_update !== false,
+      // Why the organization's policy doesn't let Tipeline use it; absent when it does.
+      ...(() => {
+        const problem = OrganizationPolicy.hubProblem(hub, requiresSignature(hub));
+        return problem ? { blockedByPolicy: problem } : {};
+      })(),
       hasToken: !!token,
       builtIn: isBuiltInHub(hub.id),
       signingKeys,
       signed: requiresSignature(hub),
     };
+  }
+
+  /** The organization policy in force: Desktop and the CLI show it as "Set by your organization". */
+  static policyStatus() {
+    return OrganizationPolicy.status();
   }
 
   static async hubList() {
@@ -2317,6 +2343,8 @@ export default class Core {
     autoUpdate?: boolean;
     namespace?: string | null;
   }) {
+    const keys = Array.isArray(data.signingKeys) ? data.signingKeys : data.signingKeys ? [data.signingKeys] : [];
+    OrganizationPolicy.assertHubAllowed(data, keys.some((key) => String(key).trim()));
     // Without a namespace given, take the one the hub declares, if it can be read now.
     let namespace = data.namespace?.trim() || null;
     if (!namespace) {
@@ -2404,6 +2432,7 @@ export default class Core {
   static async hubCatalog(hubId: string) {
     const hub = await HubService.getById(hubId);
     if (!hub) throw new Error(`Hub "${hubId}" not found`);
+    OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
     return await HubProviderFactory.getProvider(hub).fetchCatalog(hub);
   }
 

@@ -4,7 +4,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import knexFactory, { type Knex } from 'knex';
 import { Model } from 'objection';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { home } = vi.hoisted(() => ({ home: `${process.env.TMPDIR ?? '/tmp'}/tipeline-update-flow-${process.pid}` }));
 
@@ -21,6 +21,7 @@ import { HubUpdateEventService } from '@database/services/HubUpdateEventService'
 import { PluginService } from '@database/services/PluginService';
 import { TaskService } from '@database/services/TaskService';
 import { AppService } from '@database/services/AppService';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
 
 // Nothing mocked but the home folder: real migrations, services, a folder hub on disk and
 // real plugin packages, extracted, npm-installed and imported.
@@ -43,6 +44,21 @@ function publishWorkflow(listed: string, served = listed, extraVariables = '[]')
   items.push({ type: 'task', identifier: 'hello', name: 'Hello', version: listed, file: 'hello.yml', checksum: checksumOf(path.join(hubDir, 'hello.yml')) });
   publish();
 }
+
+/** A "hello" workflow whose steps are the given YAML list (indented under `actions:`). */
+function publishWorkflowSteps(version: string, steps: string) {
+  fs.writeFileSync(
+    path.join(hubDir, 'hello.yml'),
+    `name: Hello\nversion: ${version}\ndescription: d\npipeline:\n  variables: []\n  actions:\n${steps}`
+  );
+  items = items.filter((i) => i.type !== 'task');
+  items.push({ type: 'task', identifier: 'hello', name: 'Hello', version, file: 'hello.yml', checksum: checksumOf(path.join(hubDir, 'hello.yml')) });
+  publish();
+}
+
+const MESSAGE_STEP = '    - group: system\n      name: message\n      params: { text: hi }\n';
+const PROGRAM_STEP = '    - group: system\n      name: runApplication\n      params: { command: echo hi }\n';
+const READ_STEP = '    - group: file\n      name: read\n      params: { src: notes.txt }\n';
 
 function publishApp(listed: string, pages: string[] = ['main']) {
   const list = pages.map((id) => `  - id: ${id}\n    name: ${id}\n`).join('');
@@ -475,6 +491,74 @@ describe('hub updates end to end', () => {
       await PluginLoader.load();
 
       expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ source_type: 'hub', hub_id: hubId, status: 'ok' });
+    });
+  });
+
+  describe('a workflow that can do more', () => {
+    it('waits for review when a version adds a capability, and says which', async () => {
+      publishWorkflowSteps('1.0.0', MESSAGE_STEP + READ_STEP);
+      const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+
+      publishWorkflowSteps('1.1.0', MESSAGE_STEP + READ_STEP + PROGRAM_STEP);
+      await HubSyncService.checkHub(hubId);
+      let task: any = await TaskService.getByIdentifier(identifier);
+      expect(task.version).toBe('1.0.0');
+      expect(task.hub_status).toBe('ok');
+      const [event] = await HubUpdateEventService.list();
+      expect([event.kind, event.to_version]).toEqual(['permissions_waiting', '1.1.0']);
+      expect(JSON.parse(event.message!)).toEqual([{ kind: 'capability', capability: 'programs' }]);
+
+      const preview: any = await HubSyncService.previewUpdate('task', identifier);
+      expect(preview.workflow.newAccess).toEqual(['programs']);
+
+      // The user's review installs it.
+      await HubSyncService.updateTask(identifier);
+      task = await TaskService.getByIdentifier(identifier);
+      expect(task.version).toBe('1.1.0');
+    });
+
+    it('updates by itself when a version can do the same or less', async () => {
+      publishWorkflowSteps('1.0.0', MESSAGE_STEP + READ_STEP + PROGRAM_STEP);
+      const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+
+      publishWorkflowSteps('1.1.0', PROGRAM_STEP + PROGRAM_STEP);
+      await HubSyncService.checkHub(hubId);
+      const task: any = await TaskService.getByIdentifier(identifier);
+      expect(task.version).toBe('1.1.0');
+      expect(await kinds()).toEqual([['updated', '1.1.0']]);
+    });
+  });
+
+  describe('organization policy', () => {
+    const usePolicy = (rules: unknown) => {
+      const file = path.join(home, 'policy.json');
+      fs.writeFileSync(file, JSON.stringify(rules));
+      OrganizationPolicy.useFile(file);
+    };
+    afterEach(() => OrganizationPolicy.reset());
+
+    it('with automatic updates off, a minor version waits for review', async () => {
+      publishWorkflow('1.0.0');
+      const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+      usePolicy({ updates: { automatic: false } });
+      publishWorkflow('1.1.0');
+      await HubSyncService.checkHub(hubId);
+      expect(((await TaskService.getByIdentifier(identifier)) as any).version).toBe('1.0.0');
+      expect((await kinds())[0]).toEqual(['update_available', '1.1.0']);
+    });
+
+    it('refuses to install a workflow that can do what the policy denies', async () => {
+      usePolicy({ workflows: { deny: ['programs'] } });
+      publishWorkflowSteps('1.0.0', PROGRAM_STEP);
+      await expect(HubSyncService.installTask(hubId, 'hello')).rejects.toThrow(/run programs on this computer.*your organization/s);
+      expect(await TaskService.getByHubRef(hubId, 'hello')).toBeFalsy();
+    });
+
+    it('refuses a hub that is not on the list, for installs and checks', async () => {
+      publishWorkflow('1.0.0');
+      usePolicy({ hubs: { allow: ['https://hub.tipeline.com'] } });
+      await expect(HubSyncService.installTask(hubId, 'hello')).rejects.toThrow(/isn't on your organization's list of allowed hubs/);
+      expect(await HubSyncService.checkHub(hubId)).toMatchObject({ ok: false, error: expect.stringMatching(/allowed hubs/) });
     });
   });
 

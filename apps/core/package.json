@@ -6,7 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "dev": "npm run build && node dist/index.js",
-    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json --resolve-full-paths --resolve-full-extension .js && rm -rf dist/database/migrations && mkdir -p dist/database/migrations && cp src/database/migrations/*.js dist/database/migrations/ && mkdir -p dist/plugin/host && cp src/plugin/host/*.mjs dist/plugin/host/",
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json --resolve-full-paths --resolve-full-extension .js && rm -rf dist/database/migrations && mkdir -p dist/database/migrations && cp src/database/migrations/*.js dist/database/migrations/ && mkdir -p dist/plugin/host && cp src/plugin/host/*.mjs dist/plugin/host/ && mkdir -p dist/action/actions/script/host && cp src/action/actions/script/host/*.mjs dist/action/actions/script/host/",
     "server": "npm run build && node dist/engine/Server.js",
     "worker": "node dist/engine/worker/WorkerServer.js",
     "lint": "eslint . --ext .ts",
@@ -57,6 +57,7 @@
   "dependencies": {
     "@apidevtools/swagger-parser": "^10.1.1",
     "@date-fns/tz": "^1.5.0",
+    "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@tipeline/schemas": "0.3.0",
     "@tipeline/utils": "0.3.0",
@@ -99,6 +100,7 @@
     "puppeteer-extra-plugin-stealth": "^2.11.2",
     "qrcode": "^1.5.4",
     "qs": "^6.14.0",
+    "quickjs-emscripten-core": "^0.32.0",
     "rotating-file-stream": "^3.2.10",
     "sanitize-html": "^2.17.7",
     "semver": "^7.6.3",
@@ -106,7 +108,6 @@
     "tar": "^8.0.5",
     "tesseract.js": "^6.0.1",
     "unpdf": "^1.0.6",
-    "vm2": "^3.10.5",
     "wait-port": "^1.1.0",
     "ws": "^8.20.0",
     "xlsx-republish": "^0.20.3",

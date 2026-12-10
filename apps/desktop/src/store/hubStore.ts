@@ -18,6 +18,8 @@ export interface Hub {
   auto_update: boolean;
   /** Public keys the hub's items must be signed with (empty: the hub doesn't sign). */
   signingKeys: { id: string; publicKey: string }[];
+  /** Why the organization's policy doesn't let Tipeline use this hub; absent when it does. */
+  blockedByPolicy?: string;
   /** Whether Tipeline requires a signature on every item (always for Tipeline Hub). */
   signed: boolean;
   /** Names its plugins: `<namespace>/<group>` (Tipeline Hub's is `tipeline`). */

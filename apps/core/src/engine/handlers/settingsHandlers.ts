@@ -3,6 +3,16 @@ import Core from '@engine/Core';
 import type { ITransport } from '@engine/ITransport';
 
 export const registerSettingsHandlers = (transport: ITransport) => {
+  // The organization policy in force (none, active, or invalid with the strict rules).
+  transport.on('policyStatus', async (message: any, client: any) => {
+    if (!client) return;
+    try {
+      transport.emit(client, 'onPolicyStatus', IPCMessage.success(Core.policyStatus(), message.correlationId));
+    } catch (error: any) {
+      transport.emit(client, 'onPolicyStatus', IPCMessage.failure(error.message, message.correlationId));
+    }
+  });
+
   transport.on('settingsList', async (message: any, client: any) => {
     if (!client) return;
     try {

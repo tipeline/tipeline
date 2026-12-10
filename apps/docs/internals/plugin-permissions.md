@@ -197,7 +197,9 @@ catalog (hosts in the code must be declared), but a plugin could still connect e
 Real enforcement needs either Node's network permission once the Node that Core and Electron
 use has one, or routing the host's traffic through a proxy in Core that only lets declared
 hosts through. Decide when stage 2 is done; until then the UI says "Connects to …" (what it
-declared), never "can only connect to …".
+declared), never "can only connect to …". *Built on macOS* (2026-12-09): the macOS sandbox lets a host connect only to its proxy in Core,
+which lets through the declared hosts. See [trust for organizations, decision
+4](/internals/organization-trust#_4-operating-system-sandbox-and-network-enforcement).
 
 ### 6. Updates that ask for more are held
 

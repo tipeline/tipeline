@@ -9,6 +9,7 @@ import {
 import Dialog from '@/components/Dialog.vue';
 import NewVariableForm from '@/components/forms/NewVariableForm.vue';
 import EditVariableForm from '@/components/forms/EditVariableForm.vue';
+import GlobalVariableDialog from '@/components/variable/GlobalVariableDialog.vue';
 import { Button } from '@/components/ui/button';
 import { useIcon } from '@/composables/useIcon';
 const { getIconComponent } = useIcon();
@@ -29,6 +30,7 @@ import {
   Circle, // null/undefined
   ChevronRight,
   Globe, // for global variables
+  Plus,
   Code2, // for task variables
   Calendar, // date
   Monitor, // browser
@@ -43,7 +45,7 @@ import {
   ArrowRightFromLine, // output
   TriangleAlert, // private output
 } from 'lucide-vue-next';
-import { isExternallySourced } from '@tipeline/schemas';
+import { isExternallySourced, coreValidations } from '@tipeline/schemas';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from '@/components/ui/sonner';
 import {
@@ -57,6 +59,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { buildVariableUsageIndex } from '@/utils/variableUsage';
+import { moveVariableToGlobal } from '@/utils/variableToGlobal';
 
 type NewVariableFormInstance = InstanceType<typeof NewVariableForm>;
 type EditVariableFormInstance = InstanceType<typeof EditVariableForm>;
@@ -179,7 +182,10 @@ function usageCount(variable: any): number {
 
 const resolvedLabel = computed(() => props.label ?? t('tasks.builder.variablesPanel.taskLabel'));
 
-const emit = defineEmits(['update:modelValue', 'update:showNew', 'save']);
+// `globalsChanged`: a global variable was created or edited here; the parent
+// owns the list and refetches it.
+// `update:actions`: "Move to global" rewrites the steps that used the variable.
+const emit = defineEmits(['update:modelValue', 'update:actions', 'update:showNew', 'save', 'globalsChanged']);
 
 const isNewVariableFormDialogOpen = computed({
   get: () => props.showNew,
@@ -194,12 +200,103 @@ function openEditVariableFormDialog(variable: any) {
   isEditVariableFormDialogOpen.value = true;
 }
 
-// Global variables aren't part of `modelValue`, so `onDelete` (which only
-// filters the task's own variable array) can't touch them — hide the button
-// rather than show a delete action that silently does nothing.
-const isSelectedVariableGlobal = computed(() =>
-  props.globalVariables.some((v: any) => v.name === selectedVariable.value?.name)
-);
+// Global variables live in the database, not in this workflow's source, so they
+// use the same form as the Variables page and save straight to the core.
+// Deleting stays on the Variables page, which checks every workflow that uses one.
+const isGlobalFormOpen = ref(false);
+const globalFormMode = ref<'create' | 'edit'>('create');
+const globalFormData = ref<any>();
+// Set while "Copy to global" / "Move to global" is open: the workflow variable it starts from.
+const toGlobal = ref<{ variable: any; mode: 'copy' | 'move' } | null>(null);
+const globalVariableNames = computed(() => props.globalVariables.map((v: any) => v.name));
+
+function openNewGlobalVariable() {
+  globalFormMode.value = 'create';
+  globalFormData.value = undefined;
+  toGlobal.value = null;
+  isGlobalFormOpen.value = true;
+}
+
+function openEditGlobalVariable(variable: any) {
+  globalFormMode.value = 'edit';
+  globalFormData.value = variable;
+  toGlobal.value = null;
+  isGlobalFormOpen.value = true;
+}
+
+// A global can hold what survives between runs: not a live browser, connection or
+// image handle. A variable already reading from the environment or a global is
+// already shared.
+const GLOBAL_TYPES = new Set<string>(coreValidations.varObject.globalTypeOptions);
+function canGoGlobal(variable: any): boolean {
+  return GLOBAL_TYPES.has(variable.type) && !isExternallySourced(variable);
+}
+
+// Both start a new global from the workflow variable (same name, type, value). "Copy"
+// leaves the workflow as it is; "Move" points every step at `_global.<name>` and
+// removes the workflow variable.
+function openToGlobal(variable: any, mode: 'copy' | 'move') {
+  if (mode === 'move') {
+    const { blockedBy } = moveVariableToGlobal(props.actions, variable.name, variable.name);
+    if (blockedBy.length) {
+      toast.error(t('tasks.builder.variablesPanel.moveBlocked', { name: variable.name }), {
+        description: blockedBy.join(', '),
+      });
+      return;
+    }
+  }
+  globalFormMode.value = 'create';
+  toGlobal.value = { variable, mode };
+  globalFormData.value = {
+    name: variable.name,
+    type: variable.type,
+    value: variable.value,
+    description: variable.description,
+    secret: !!variable.secret,
+  };
+  isGlobalFormOpen.value = true;
+}
+
+// What moving takes away besides the variable itself, said before it happens.
+const moveDescription = computed(() => {
+  const variable = toGlobal.value?.variable;
+  if (!variable) return undefined;
+  const lines = [t('tasks.builder.variablesPanel.moveToGlobalDescription')];
+  if (variable.required || variableVisibility(variable) !== 'private')
+    lines.push(t('tasks.builder.variablesPanel.moveInputWarning'));
+  if (variable.output) lines.push(t('tasks.builder.variablesPanel.moveOutputWarning'));
+  return lines.join(' ');
+});
+
+function moveToGlobal(variable: any, globalName: string) {
+  const { actions } = moveVariableToGlobal(props.actions, variable.name, globalName);
+  emit('update:actions', actions);
+  emit(
+    'update:modelValue',
+    props.modelValue.filter((v: any) => v.name !== variable.name)
+  );
+  emit('save');
+}
+
+function onGlobalVariableSaved(record: any) {
+  const name = record?.name ?? globalFormData.value?.name ?? '';
+  const pending = toGlobal.value;
+  toGlobal.value = null;
+  if (pending?.mode === 'move') {
+    moveToGlobal(pending.variable, name);
+    globalOpen.value = true;
+    toast.success(t('tasks.builder.variablesPanel.movedToGlobal', { name }));
+  } else if (pending?.mode === 'copy') {
+    globalOpen.value = true;
+    toast.success(t('tasks.builder.variablesPanel.copiedToGlobal', { name }));
+  } else if (globalFormMode.value === 'create') {
+    globalOpen.value = true;
+    toast.success(t('tasks.builder.variablesPanel.globalVariableCreated', { name }));
+  } else {
+    toast.success(t('tasks.builder.variablesPanel.globalVariableSaved', { name }));
+  }
+  emit('globalsChanged');
+}
 
 const handleSubmit = (payload: any) => {
   // Search if the variable does not exists
@@ -364,7 +461,6 @@ function onClose() {
     <template #footer>
       <div class="flex w-full items-center gap-2">
         <Button
-          v-if="!isSelectedVariableGlobal"
           variant="outline"
           class="text-destructive hover:text-destructive"
           @click="onDeleteFromEdit"
@@ -376,6 +472,31 @@ function onClose() {
       </div>
     </template>
   </Dialog>
+
+  <GlobalVariableDialog
+    v-model:open="isGlobalFormOpen"
+    :mode="globalFormMode"
+    :initialData="globalFormData"
+    :existingNames="globalVariableNames"
+    :title="
+      toGlobal
+        ? t(
+            toGlobal.mode === 'move'
+              ? 'tasks.builder.variablesPanel.moveToGlobalTitle'
+              : 'tasks.builder.variablesPanel.copyToGlobalTitle',
+            { name: toGlobal.variable.name }
+          )
+        : undefined
+    "
+    :description="
+      toGlobal
+        ? toGlobal.mode === 'move'
+          ? moveDescription
+          : t('tasks.builder.variablesPanel.copyToGlobalDescription')
+        : undefined
+    "
+    @saved="onGlobalVariableSaved"
+  />
 
   <AlertDialog v-model:open="isUsageWarningOpen">
     <AlertDialogContent>
@@ -528,6 +649,16 @@ function onClose() {
                   <component :is="getIconComponent(`SquarePen`)" class="size-5" />
                   {{ t('tasks.builder.variablesPanel.edit') }}
                 </DropdownMenuItem>
+                <template v-if="canGoGlobal(variable)">
+                  <DropdownMenuItem @click="openToGlobal(variable, 'copy')" class="cursor-pointer">
+                    <component :is="getIconComponent('Copy')" class="size-5" />
+                    {{ t('tasks.builder.variablesPanel.copyToGlobal') }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @click="openToGlobal(variable, 'move')" class="cursor-pointer">
+                    <Globe class="size-5" />
+                    {{ t('tasks.builder.variablesPanel.moveToGlobal') }}
+                  </DropdownMenuItem>
+                </template>
                 <DropdownMenuItem
                   @click="requestDelete(variable)"
                   class="cursor-pointer text-red-500 focus:text-red-500"
@@ -551,31 +682,47 @@ function onClose() {
 
     <!-- Global Variables Section -->
     <Collapsible v-model:open="globalOpen" class="w-full">
-      <CollapsibleTrigger
-        class="flex items-center justify-between w-full px-2 py-1.5 rounded-md hover:bg-sidebar-accent/50 transition-colors group"
-      >
-        <div class="flex items-center gap-2">
-          <Globe class="h-3.5 w-3.5 text-muted-foreground" />
-          <span class="text-sm font-medium">{{ t('tasks.builder.variablesPanel.globalVariables') }}</span>
-          <span
-            v-if="globalVariables.length"
-            class="text-xs text-muted-foreground"
-          >
-            ({{ globalVariables.length }})
-          </span>
-        </div>
-        <ChevronRight
-          class="h-4 w-4 text-muted-foreground transition-transform duration-200"
-          :class="{ 'rotate-90': globalOpen }"
-        />
-      </CollapsibleTrigger>
+      <div class="flex items-center gap-1">
+        <CollapsibleTrigger
+          class="flex flex-1 min-w-0 items-center justify-between px-2 py-1.5 rounded-md hover:bg-sidebar-accent/50 transition-colors group"
+        >
+          <div class="flex items-center gap-2">
+            <Globe class="h-3.5 w-3.5 text-muted-foreground" />
+            <span class="text-sm font-medium">{{ t('tasks.builder.variablesPanel.globalVariables') }}</span>
+            <span
+              v-if="globalVariables.length"
+              class="text-xs text-muted-foreground"
+            >
+              ({{ globalVariables.length }})
+            </span>
+          </div>
+          <ChevronRight
+            class="h-4 w-4 text-muted-foreground transition-transform duration-200"
+            :class="{ 'rotate-90': globalOpen }"
+          />
+        </CollapsibleTrigger>
+        <Tooltip v-if="!isDebug" :delay-duration="400">
+          <TooltipTrigger as-child>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="size-7 shrink-0 text-muted-foreground"
+              :aria-label="t('tasks.builder.variablesPanel.newGlobalVariable')"
+              @click="openNewGlobalVariable"
+            >
+              <Plus class="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="left">{{ t('tasks.builder.variablesPanel.newGlobalVariable') }}</TooltipContent>
+        </Tooltip>
+      </div>
 
       <CollapsibleContent>
         <div class="mt-1 space-y-0.5 pl-5">
           <button
             v-for="variable in globalVariables"
             :key="variable.name"
-            @click="openEditVariableFormDialog(variable)"
+            @click="openEditGlobalVariable(variable)"
             class="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-sidebar-accent text-sm group/item transition-colors"
           >
             <span
@@ -614,6 +761,16 @@ function onClose() {
           >
             {{ t('tasks.builder.variablesPanel.noGlobalVariables') }}
           </div>
+          <button
+            v-if="!isDebug"
+            class="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-sidebar-accent text-sm text-muted-foreground transition-colors"
+            @click="openNewGlobalVariable"
+          >
+            <span class="size-5 grid place-items-center shrink-0">
+              <Plus class="size-3.5" />
+            </span>
+            {{ t('tasks.builder.variablesPanel.newGlobalVariable') }}
+          </button>
         </div>
       </CollapsibleContent>
     </Collapsible>

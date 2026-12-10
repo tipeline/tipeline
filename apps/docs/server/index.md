@@ -24,8 +24,14 @@ tokens, webhooks, and an audit log. Source lives in `apps/server/`.
 | Role | Can |
 |------|-----|
 | **Viewer** | See workflows, apps and runs; open apps; decide approvals they're named on; dismiss alerts they can see |
-| **Editor** | Everything a viewer can, plus create, edit and run |
+| **Editor** | Everything a viewer can, plus create, edit and run, except workflows that run programs or connect to servers and databases |
 | **Admin** | Everything, plus manage users, webhooks and the cache, and see credentials |
+
+Only admins can save a workflow with steps that run programs on the server (Run Application) or
+connect to other servers and databases (SSH, Database): those run as the Server's own account.
+Core refuses the save from anyone else, however it's attempted (new, edited, installed from a
+file or a hub, restored), and tells them to ask an admin. An editor can still run such a workflow
+once an admin has saved it.
 
 ### Who can see credentials
 
@@ -39,7 +45,8 @@ tokens, webhooks, and an audit log. Source lives in `apps/server/`.
 
 ::: warning Give the Editor role only to people you trust
 An editor can write and run workflows, and a workflow can read secret variables and any file Core
-can read, including Core's token. The roles above stop credentials being handed out, but they don't
+can read, including Core's token (file steps aren't limited to admins, only programs, servers and
+databases are). The roles above stop credentials being handed out, but they don't
 stop an editor who sets out to get them. Viewers can't run or edit anything, so they can't do this.
 :::
 

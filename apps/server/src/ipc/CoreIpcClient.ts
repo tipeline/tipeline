@@ -45,6 +45,7 @@ const CORE_EVENTS = [
   'onStatus', 'onStop',
   // Settings
   'onSettingsList', 'onSettingsSet', 'onSettingsGetApiToken',
+  'onPolicyStatus',
   // Plugins
   'onPluginList', 'onPluginScan', 'onPluginDetail', 'onPluginSetEnabled', 'onPluginRemove', 'onPluginUsage',
   // Projects

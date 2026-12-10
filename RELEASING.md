@@ -52,6 +52,25 @@ The build log should say `notarization successful`, and `spctl -a -t exec -vv <p
 
 **Every build you hand to someone needs a new version number,** even a test build. Desktop only replaces a running Core that reports an older version, and it compares just the three numbers, so `0.1.2-test.1` and `0.1.2-test.2` count as the same.
 
+## Before the first Windows or Linux build
+
+Plugins are only **isolated by the operating system on macOS** (`sandbox-exec`, see
+[organization-trust.md](apps/docs/internals/organization-trust.md), decision 4). On Windows and
+Linux they run in a process restricted by Node only: files and programs are enforced, but a
+plugin can connect to hosts it didn't declare, and code written to get around Node's checks can.
+Before shipping either, decide and do one of:
+
+- **Linux:** run plugin hosts under `bubblewrap` (`bwrap`), listed as a dependency of the Linux
+  package, with the same profile rules and the same proxy (`PluginSandbox.ts`,
+  `PluginEgressProxy.ts`).
+- **Windows:** run them in an AppContainer. Also check there that only Administrators can write
+  the organization policy file (`%ProgramData%\Tipeline\policy.json`): Core doesn't read
+  Windows ACLs yet (`ownershipProblem` in `OrganizationPolicy.ts` trusts the file there).
+- Or ship without it, and say so in the release notes: the Plugins page already says
+  "Runs in its own restricted process" there.
+
+`tests/plugin/PluginSandbox.test.ts` is skipped off macOS; add the platform's own tests next to it.
+
 ## Database migrations
 
 CLI and Desktop share one Core and one database, and either may be older than the other. A Core refuses a database that has migrations newer than its own, and users then have to update whichever install is behind.

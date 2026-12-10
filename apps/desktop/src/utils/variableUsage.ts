@@ -95,3 +95,30 @@ export function buildVariableUsageIndex(actions: unknown): Map<string, VariableU
   walk(actions as any[]);
   return index;
 }
+
+/**
+ * The global variables this workflow's own steps write: a `destination: _global.x`, or a
+ * Set variable step named `_global.x`. A global like that may not exist until the first
+ * run, so a step reading it isn't pointing at nothing.
+ */
+export function globalVariableWrites(actions: unknown): Set<string> {
+  const names = new Set<string>();
+  const globalName = (value: unknown) =>
+    typeof value === 'string' && value.startsWith('_global.') ? value.slice('_global.'.length) : null;
+
+  function walk(list: unknown) {
+    if (!Array.isArray(list)) return;
+    for (const action of list as any[]) {
+      const fromDestination = globalName(action?.destination);
+      if (fromDestination) names.add(fromDestination);
+      if (action?.group === 'variable') {
+        const fromName = globalName(action?.params?.name);
+        if (fromName) names.add(fromName);
+      }
+      walk(action?.params?.actions);
+    }
+  }
+
+  walk(actions);
+  return names;
+}

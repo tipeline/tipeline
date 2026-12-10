@@ -125,6 +125,7 @@ export const SEND = {
   SETTINGS_LIST: 'settingsList',
   SETTINGS_SET: 'settingsSet',
   SETTINGS_GET_API_TOKEN: 'settingsGetApiToken',
+  POLICY_STATUS: 'policyStatus',
   // Result cache
   CACHE_LIST: 'cacheList',
   CACHE_CLEAR: 'cacheClear',

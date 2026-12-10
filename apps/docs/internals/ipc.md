@@ -83,6 +83,7 @@ Every operation has a **send channel** and a matching **receive channel** prefix
 | `status` | `onStatus` | Core engine status |
 | `stop` | `onStop` | Shut down engine |
 | `settingsList` | `onSettingsList` | List all settings |
+| `policyStatus` | `onPolicyStatus` | The organization policy in force: `{ state: 'none' \| 'active' \| 'invalid', path, problem?, rules }` |
 | `settingsSet` | `onSettingsSet` | Set a setting |
 
 

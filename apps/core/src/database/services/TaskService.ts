@@ -1,4 +1,5 @@
 import { hubUpdateState } from '@/hub/HubUpdatePolicy';
+import { assertCallerMaySave } from '@/policy/CallerLimits';
 import { Task as TaskModel } from '@/database/models/Task';
 import { TaskHubLink } from '@/database/models/TaskHubLink';
 import { TagService } from '@/database/services/TagService';
@@ -60,6 +61,7 @@ async function pinPlugins(source: string, hubId?: string | null): Promise<string
 
 export class TaskService {
   static async install(data: LocalInstallData) {
+    await assertCallerMaySave(data.source);
     if (data.source) {
       const pinned = await pinPlugins(data.source);
       if (pinned !== data.source && data.metadata?.installedSourceHash) {
@@ -152,6 +154,7 @@ export class TaskService {
   }
 
   static async installFromHub(data: HubInstallData) {
+    await assertCallerMaySave(data.source);
     const record = await TaskModel.transaction(async (trx) => {
       const task = await TaskModel.query(trx).insert({
         identifier: generateIdentifier(),
@@ -381,6 +384,7 @@ export class TaskService {
    * on the link row.
    */
   static async markSynced(identifier: string, hubVersion: string, source: string) {
+    await assertCallerMaySave(source);
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
 
@@ -490,6 +494,7 @@ export class TaskService {
     origin: RevisionOrigin = 'edit',
     options: { restoredFrom?: number } = {}
   ) {
+    await assertCallerMaySave(source);
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
     const link = await TaskHubLink.query().findOne({ task_id: record.id });
@@ -537,6 +542,7 @@ export class TaskService {
       fileFingerprint?: string;
     }
   ) {
+    await assertCallerMaySave(data.source);
     const before = await TaskModel.query().findOne({ identifier });
     if (!before) return null;
     const link = await TaskHubLink.query().findOne({ task_id: before.id });

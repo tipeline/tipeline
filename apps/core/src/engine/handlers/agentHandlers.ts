@@ -2,6 +2,7 @@ import IPCMessage from '@engine/IPCMessage';
 import Core from '@engine/Core';
 import type { ITransport } from '@engine/ITransport';
 import type { TipelineMcpServer } from '@engine/McpServer';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
 
 export const registerAgentHandlers = (transport: ITransport, tools: TipelineMcpServer) => {
   // The assistant's tools for the Tipeline Server, which runs the assistant for its users: the
@@ -34,6 +35,7 @@ export const registerAgentHandlers = (transport: ITransport, tools: TipelineMcpS
   transport.on('agentRunCreate', async (message: any, client: any) => {
     if (!client) return;
     try {
+      OrganizationPolicy.assertAssistantAllowed();
       const result = await Core.agentRunCreate(message.payload.correlationId, message.payload.prompt);
       transport.emit(client, 'onAgentRunCreate', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {

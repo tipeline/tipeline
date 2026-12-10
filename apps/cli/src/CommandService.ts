@@ -1294,6 +1294,31 @@ export default class CommandService {
   // Hub commands
   // --------------------------------------------------
 
+  /** The organization policy in force, rule by rule. */
+  static async policy() {
+    const correlationId = generateIdentifier();
+    const payload = await IpcMessageService.generatePayload(correlationId, null);
+    CommandService.connectAndHandle('policyStatus', payload, {
+      onPolicyStatus: (response: IpcResponse) => {
+        if (!response?.success) {
+          Printer.printError(response?.error ?? 'Unknown error');
+          process.exit(1);
+        }
+        const status = response.data;
+        if (status.state === 'none') {
+          Printer.printMessage(`No organization policy: nothing is restricted. Administrators set one in ${status.path}.`);
+          process.exit(0);
+        }
+        if (status.state === 'invalid') Printer.printWarning(`${status.problem} The strict policy applies until it's fixed.`);
+        else Printer.printMessage(`Organization policy from ${status.path}:`);
+        const rows = Printer.policyRows(status.rules);
+        Printer.printTable(['Rule', 'Set to'], rows.length ? rows : [['(none)', 'Nothing is restricted']]);
+        // An invalid policy is worth a failing exit code for scripts that check it.
+        process.exit(status.state === 'invalid' ? 1 : 0);
+      },
+    });
+  }
+
   static async hubList() {
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(correlationId, null);
@@ -1317,6 +1342,7 @@ export default class CommandService {
                   h.hasToken ? 'token' : '',
                   h.signed ? 'signed' : '',
                   h.auto_update === false ? 'updates held' : '',
+                  h.blockedByPolicy ? 'not allowed by your organization' : '',
                 ]
                   .filter(Boolean)
                   .join(', '),
@@ -1582,8 +1608,11 @@ export default class CommandService {
                   } catch {
                     added = [];
                   }
-                  added.forEach((item) => lines.push(`• ${permissionItemText(item)}`));
-                  lines.push(`Install it if that's fine: tipeline hub update plugin ${e.item_identifier}`);
+                  // A plugin's wider permissions, or a workflow's new capabilities.
+                  added.forEach((item) =>
+                    lines.push(`• ${item?.kind === 'capability' ? Printer.capabilityLabel(item.capability) : permissionItemText(item)}`)
+                  );
+                  lines.push(`Install it if that's fine: tipeline hub update ${type} ${e.item_identifier}`);
                 } else if (e.kind === 'failed' && e.message) {
                   lines.push(e.message);
                 }
@@ -2296,10 +2325,19 @@ function describeMissingPlugin(plugin: HubTaskPreview['missingPlugins'][number])
 }
 
 /** A plugin's declared permissions, one plain line each (`permissions` null: not declared). */
-function pluginPermissionLines(plugin: { permissions?: PluginPermissions | null; permissionsError?: string }): string[] {
+function pluginPermissionLines(plugin: {
+  permissions?: PluginPermissions | null;
+  permissionsError?: string;
+  isolation?: 'sandboxed' | 'restricted' | 'none';
+}): string[] {
   if (plugin.permissionsError) return [`Its declaration can't be read: ${plugin.permissionsError}`];
   if (!plugin.permissions) return [permissionItemText({ kind: 'undeclared' })];
-  return describePluginPermissions(plugin.permissions).map(permissionItemText);
+  const lines = describePluginPermissions(plugin.permissions).map(permissionItemText);
+  // How Core contains it on this computer (the words Desktop uses).
+  if (plugin.isolation === 'sandboxed') lines.push('Isolated by macOS: it can only reach the files and hosts above');
+  if (plugin.isolation === 'restricted') lines.push('Runs in its own restricted process; the hosts above are declared, not enforced here');
+  if (plugin.isolation === 'none') lines.push('Not isolated: it runs with full access');
+  return lines;
 }
 
 /** The same in a few words, for a table column. */

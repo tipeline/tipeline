@@ -133,6 +133,7 @@ export const SEND = {
   SETTINGS_LIST: 'settingsList',
   SETTINGS_SET: 'settingsSet',
   SETTINGS_GET_API_TOKEN: 'settingsGetApiToken',
+  POLICY_STATUS: 'policyStatus',
   // Result cache
   CACHE_LIST: 'cacheList',
   CACHE_CLEAR: 'cacheClear',
@@ -334,6 +335,7 @@ export const CORE = {
   SETTINGS_LIST: 'settingsList',
   SETTINGS_SET: 'settingsSet',
   SETTINGS_GET_API_TOKEN: 'settingsGetApiToken',
+  POLICY_STATUS: 'policyStatus',
   // Result cache
   CACHE_LIST: 'cacheList',
   CACHE_CLEAR: 'cacheClear',
@@ -512,6 +514,7 @@ export const CORE_RESP = {
   SETTINGS_LIST: 'onSettingsList',
   SETTINGS_SET: 'onSettingsSet',
   SETTINGS_GET_API_TOKEN: 'onSettingsGetApiToken',
+  POLICY_STATUS: 'onPolicyStatus',
   // Result cache
   CACHE_LIST: 'onCacheList',
   CACHE_CLEAR: 'onCacheClear',
