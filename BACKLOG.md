@@ -4,6 +4,14 @@ Features and improvements deferred for future releases.
 
 ---
 
+## Plugin isolation on Windows and Linux
+
+Only macOS isolates plugin hosts with the system's sandbox (organization-trust.md, decision 4).
+Linux: `bubblewrap`. Windows: AppContainer, plus reading the policy file's ACLs. Needed before
+the first Windows or Linux build; see RELEASING.md, "Before the first Windows or Linux build".
+
+---
+
 ## Action error handling
 
 ### Retry on error

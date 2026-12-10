@@ -201,10 +201,18 @@ data, so it can list a plugin and show what it can do without running any of its
   there, and the plugin's own folder. Mark every param that names a local file, or the plugin
   can't open it.
 - `programs: true` is full access in practice: Node's limits don't reach a program a plugin
-  starts, so Tipeline says so.
-- **The network isn't enforced.** Node 24 has no permission for it, so a plugin can connect to
-  hosts it didn't declare. Tipeline shows and reviews what it declares, and Tipeline Hub's
-  catalog checks it against the code (see [the design](/internals/plugin-permissions)).
+  starts, so Tipeline says so, and such a plugin gets no sandbox.
+- **On macOS, the plugin's process also runs in the system's sandbox**, so even code written to
+  get around Node's limits can't read your files or reach the network outside what it declared.
+  Its only way out is a proxy in Core that lets through the hosts in `network`: `fetch`,
+  `http` and `https` use it without any change to the plugin. A plugin that opens its own
+  socket, or connects to a host it didn't declare, fails, and the step's error says which host
+  was refused. The plugin's page says **Isolated by macOS**.
+- **Elsewhere, the network isn't enforced** (Windows and Linux for now, or a Mac where the
+  sandbox check fails). Node 24 has no permission for it, so a plugin can connect to hosts it
+  didn't declare. Tipeline shows and reviews what it declares, Tipeline Hub's catalog checks it
+  against the code, and the plugin's page says **Runs in its own restricted process** (see
+  [the design](/internals/organization-trust)).
 - A plugin that declares nothing runs in its own process with full access.
 
 ### Packages

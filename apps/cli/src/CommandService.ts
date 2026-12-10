@@ -2325,10 +2325,19 @@ function describeMissingPlugin(plugin: HubTaskPreview['missingPlugins'][number])
 }
 
 /** A plugin's declared permissions, one plain line each (`permissions` null: not declared). */
-function pluginPermissionLines(plugin: { permissions?: PluginPermissions | null; permissionsError?: string }): string[] {
+function pluginPermissionLines(plugin: {
+  permissions?: PluginPermissions | null;
+  permissionsError?: string;
+  isolation?: 'sandboxed' | 'restricted' | 'none';
+}): string[] {
   if (plugin.permissionsError) return [`Its declaration can't be read: ${plugin.permissionsError}`];
   if (!plugin.permissions) return [permissionItemText({ kind: 'undeclared' })];
-  return describePluginPermissions(plugin.permissions).map(permissionItemText);
+  const lines = describePluginPermissions(plugin.permissions).map(permissionItemText);
+  // How Core contains it on this computer (the words Desktop uses).
+  if (plugin.isolation === 'sandboxed') lines.push('Isolated by macOS: it can only reach the files and hosts above');
+  if (plugin.isolation === 'restricted') lines.push('Runs in its own restricted process; the hosts above are declared, not enforced here');
+  if (plugin.isolation === 'none') lines.push('Not isolated: it runs with full access');
+  return lines;
 }
 
 /** The same in a few words, for a table column. */

@@ -63,6 +63,7 @@ import { AppSettings } from '@engine/AppSettings';
 import { HubService, isBuiltInHub } from '@database/services/HubService';
 import { requiresSignature } from '@/hub/HubSignature';
 import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
+import { pluginIsolation } from '@/plugin/PluginSandbox';
 import { keyIdOf } from '@tipeline/utils/hubSigning';
 import type { Hub } from '@database/models/Hub';
 import { HubUpdateEventService } from '@database/services/HubUpdateEventService';
@@ -2226,6 +2227,8 @@ export default class Core {
     return {
       ...plugin,
       permissions: manifest?.permissions ?? null,
+      // How its code is contained here: the macOS sandbox, Node's restrictions only, or nothing.
+      isolation: pluginIsolation(manifest?.permissions ?? null),
       ...(manifest?.permissionsError ? { permissionsError: manifest.permissionsError } : {}),
       actions: plugin.status === 'ok' ? Object.keys(PluginActionRegistry[plugin.group] ?? {}) : [],
       params: plugin.status === 'ok' ? (PluginParamsRegistry[plugin.group] ?? {}) : {},

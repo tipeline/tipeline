@@ -1178,6 +1178,11 @@
       "turnOnDescription": "Su código se ejecuta en este equipo una vez activado. Declara que:",
       "turnOn": "Activar",
       "notListed": "Este hub no indica qué puede hacer el plugin. Lo verás en la página del plugin una vez instalado, antes de activarlo."
+    },
+    "isolation": {
+      "sandboxed": "Aislado por macOS: solo puede llegar a los archivos y hosts de arriba, y a nada más en este equipo.",
+      "restricted": "Se ejecuta en su propio proceso restringido. En este equipo, los hosts de arriba son lo que declara, no un límite.",
+      "none": "Sin aislar: se ejecuta con acceso completo."
     }
   },
   "projects": {

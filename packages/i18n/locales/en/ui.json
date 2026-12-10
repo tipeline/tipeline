@@ -1178,6 +1178,11 @@
       "turnOnDescription": "Its code runs on this computer once it's on. It declares that it:",
       "turnOn": "Turn on",
       "notListed": "This hub doesn't list what the plugin can do. You'll see it on the plugin's page once it's installed, before you turn it on."
+    },
+    "isolation": {
+      "sandboxed": "Isolated by macOS: it can only reach the files and hosts above, and nothing else on this computer.",
+      "restricted": "Runs in its own restricted process. On this computer, the hosts above are what it declares, not a limit.",
+      "none": "Not isolated: it runs with full access."
     }
   },
   "projects": {
