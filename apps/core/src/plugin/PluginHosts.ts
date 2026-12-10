@@ -1,9 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { fork, type ChildProcess } from 'child_process';
+import { fork, spawn, type ChildProcess } from 'child_process';
 import { fileURLToPath } from 'url';
 import type { PluginPermissions } from '@tipeline/utils';
+import { pluginIsolation, sandboxCommand, sandboxProfile } from '@/plugin/PluginSandbox';
+import { PluginEgressProxy } from '@/plugin/PluginEgressProxy';
 
 /**
  * Plugin hosts (apps/docs/internals/plugin-permissions.md, stage 2): each turned-on plugin's
@@ -16,7 +18,10 @@ import type { PluginPermissions } from '@tipeline/utils';
  * - `files: "workflow"`: the files a call names in params marked `file: "read" | "write"` are
  *   granted when the host starts (Node fixes permissions then), so a call naming other files
  *   gets a host started for those.
- * - Network can't be restricted on Node 24: a host can connect anywhere.
+ * - On macOS, a host also runs in the operating system's sandbox (PluginSandbox): no reads
+ *   outside its grants, and network only through its proxy (PluginEgressProxy), which lets
+ *   through the hosts the plugin declared. Elsewhere, or when the sandbox isn't working,
+ *   Node's flags are all there is, and network can't be restricted.
  * - Live objects in params (an SSH connection) stay in Core; the host gets a stand-in whose
  *   method calls Core runs on the real object, only for objects that call carried.
  */
@@ -141,7 +146,7 @@ export function hostFlags(spec: PluginHostSpec, grants: FileGrants, tempDir: str
 }
 
 /** The host's environment: almost nothing, so a plugin can't read secrets from it. */
-function hostEnv(spec: PluginHostSpec, tempDir: string): NodeJS.ProcessEnv {
+function hostEnv(spec: PluginHostSpec, tempDir: string, proxyPort: number | null = null): NodeJS.ProcessEnv {
   if (!spec.permissions) return { ...process.env, TMPDIR: tempDir };
   const pick = (names: string[]) =>
     Object.fromEntries(names.filter((n) => process.env[n] !== undefined).map((n) => [n, process.env[n]]));
@@ -152,6 +157,14 @@ function hostEnv(spec: PluginHostSpec, tempDir: string): NodeJS.ProcessEnv {
     TMPDIR: tempDir,
     // Desktop runs Core on Electron's Node: the same binary, in Node mode.
     ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+    // In the sandbox, its proxy is the only way out: fetch, http and https all use it.
+    ...(proxyPort !== null
+      ? {
+          HTTP_PROXY: `http://127.0.0.1:${proxyPort}`,
+          HTTPS_PROXY: `http://127.0.0.1:${proxyPort}`,
+          NODE_USE_ENV_PROXY: '1',
+        }
+      : {}),
   };
 }
 
@@ -206,15 +219,38 @@ class PluginHost {
     readonly id: string,
     grants: FileGrants,
     private readonly tempDir: string,
-    private readonly onGone: (host: PluginHost) => void
+    private readonly onGone: (host: PluginHost) => void,
+    /** Its proxy's port when it runs in the macOS sandbox, else null. */
+    proxyPort: number | null = null
   ) {
-    this.child = fork(HOST_SCRIPT, [spec.entry], {
-      cwd: spec.folder,
-      execArgv: hostFlags(spec, grants, tempDir),
-      env: hostEnv(spec, tempDir),
-      serialization: 'advanced',
-      stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
-    });
+    const execArgv = hostFlags(spec, grants, tempDir);
+    if (proxyPort !== null && spec.permissions) {
+      const profile = sandboxProfile({
+        execPath: process.execPath,
+        hostScript: HOST_SCRIPT,
+        pluginFolder: spec.folder,
+        tempDir,
+        files: spec.permissions.files,
+        grants,
+        proxyPort,
+        electron: !!process.versions.electron,
+      });
+      const { command, args } = sandboxCommand(profile, process.execPath, [...execArgv, HOST_SCRIPT, spec.entry]);
+      this.child = spawn(command, args, {
+        cwd: spec.folder,
+        env: hostEnv(spec, tempDir, proxyPort),
+        serialization: 'advanced',
+        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+      });
+    } else {
+      this.child = fork(HOST_SCRIPT, [spec.entry], {
+        cwd: spec.folder,
+        execArgv,
+        env: hostEnv(spec, tempDir),
+        serialization: 'advanced',
+        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+      });
+    }
     this.ready = new Promise((resolve, reject) => {
       const onMessage = (msg: any) => {
         if (msg?.type === 'ready') {
@@ -307,6 +343,8 @@ class PluginHost {
 
 export class PluginHosts {
   private static hosts = new Map<string, PluginHost>();
+  /** One proxy per sandboxed plugin, shared by its hosts. */
+  private static proxies = new Map<string, PluginEgressProxy>();
 
   /** Runs one action of a loaded plugin in its host, starting the host if needed. */
   static async call(key: string, action: string, params: any, task?: { getFilePath?: () => string | undefined }) {
@@ -314,19 +352,46 @@ export class PluginHosts {
     if (!spec) throw new Error(`Plugin "${key}" isn't loaded`);
     const workflowFile = task?.getFilePath?.() ?? undefined;
     const grants = fileGrantsFor(spec, action, params, workflowFile);
-    return await this.hostFor(spec, grants).call(action, params, workflowFile);
+    const proxyPort = await this.proxyPortFor(spec);
+    const started = Date.now();
+    try {
+      return await this.hostFor(spec, grants, proxyPort).call(action, params, workflowFile);
+    } catch (err: any) {
+      // A plugin only sees "fetch failed" when its proxy refuses a host: say why.
+      const refused = this.proxies.get(key)?.refusedSince(started) ?? [];
+      if (refused.length && err instanceof Error) err.message = `${err.message} (${refused.join('; ')})`;
+      throw err;
+    }
   }
 
-  private static hostFor(spec: PluginHostSpec, grants: FileGrants): PluginHost {
+  /** The port of the plugin's proxy when its hosts run in the macOS sandbox, else null. */
+  private static async proxyPortFor(spec: PluginHostSpec): Promise<number | null> {
+    if (pluginIsolation(spec.permissions) !== 'sandboxed' || !spec.permissions) return null;
+    let proxy = this.proxies.get(spec.key);
+    if (!proxy) {
+      proxy = new PluginEgressProxy(spec.key, spec.permissions.network);
+      this.proxies.set(spec.key, proxy);
+    }
+    return await proxy.ready;
+  }
+
+  private static hostFor(spec: PluginHostSpec, grants: FileGrants, proxyPort: number | null = null): PluginHost {
     const id = `${spec.key}|${JSON.stringify(grants)}`;
     const existing = this.hosts.get(id);
     if (existing) return existing;
     const mine = [...this.hosts.values()].filter((h) => h.spec.key === spec.key && !h.busy).sort((a, b) => a.lastUsed - b.lastUsed);
     while (mine.length && mine.length + 1 > HOSTS_PER_PLUGIN) mine.shift()!.stop();
     const tempDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tipeline-plugin-')));
-    const host = new PluginHost(spec, id, grants, tempDir, (gone) => {
-      if (this.hosts.get(gone.id) === gone) this.hosts.delete(gone.id);
-    });
+    const host = new PluginHost(
+      spec,
+      id,
+      grants,
+      tempDir,
+      (gone) => {
+        if (this.hosts.get(gone.id) === gone) this.hosts.delete(gone.id);
+      },
+      proxyPort
+    );
     this.hosts.set(id, host);
     return host;
   }
@@ -334,10 +399,15 @@ export class PluginHosts {
   /** Stops a plugin's hosts (turned off, updated, removed). */
   static stop(key: string) {
     for (const host of this.hosts.values()) if (host.spec.key === key) host.stop();
+    // Its declaration may change with an update: the next call starts a proxy for the new one.
+    this.proxies.get(key)?.close();
+    this.proxies.delete(key);
   }
 
   static stopAll() {
     for (const host of this.hosts.values()) host.stop();
+    for (const proxy of this.proxies.values()) proxy.close();
+    this.proxies.clear();
   }
 
   /** How many hosts are running, by plugin key (for tests and diagnostics). */

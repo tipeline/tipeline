@@ -9,7 +9,9 @@ import {
   RunStoppedSignal,
 } from '@utils/errors';
 import { safeClone } from '@utils/safeClone';
-import type { StepCacheConfig } from '@tipeline/schemas';
+import { stepCapabilities, type StepCacheConfig } from '@tipeline/schemas';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
+import { PluginHostRegistry } from '@/plugin/PluginHosts';
 import { expandHomeInParams, expandsHomePaths } from '@utils/expandHome';
 
 type OnError = 'throw' | 'continue';
@@ -93,6 +95,9 @@ export class Action {
 
     const action = group[this.name];
     if (!action) throw new Error(`Unknown action ${this.group}.${this.name}`);
+    // The organization's policy applies to every step as it runs, so a workflow saved before a
+    // rule changed, or one installed some other way, can't get around it.
+    Action.assertAllowedByPolicy(this.group, this.name, this.source);
 
     try {
       // The 4th argument (this) lets loop handlers re-resolve rawParams on
@@ -113,6 +118,17 @@ export class Action {
       }
       if (this.onError === 'continue') return undefined;
       throw ActionError.fromCaught(this.group, this.name, error);
+    }
+  }
+
+  private static assertAllowedByPolicy(group: string, name: string, source?: string) {
+    const denied = OrganizationPolicy.deniedCapabilities();
+    if (denied.length) {
+      OrganizationPolicy.assertCapabilitiesAllowed(`The step ${group}.${name}`, stepCapabilities(group, name, source));
+    }
+    const isPlugin = source === 'plugin' || !ActionRegistry[group as keyof typeof ActionRegistry];
+    if (isPlugin && OrganizationPolicy.status().rules.plugins) {
+      OrganizationPolicy.assertPluginAllowed(group, PluginHostRegistry[group]?.permissions ?? null);
     }
   }
 

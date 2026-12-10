@@ -40,6 +40,11 @@ program
   .description('Show Tipeline service status')
   .action(() => CommandService.status());
 
+program
+  .command('policy')
+  .description("Show your organization's policy: what it allows, and where it's set")
+  .action(() => CommandService.policy());
+
 const service = program
   .command('service')
   .description('Start Tipeline at login and after a crash');

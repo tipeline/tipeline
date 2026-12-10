@@ -33,6 +33,9 @@ import {
 import { HubUpdateEventService, type HubAttention, type HubEventItem } from '@database/services/HubUpdateEventService';
 import { checkHubFileVersion, hubUpdateState, HubUpdateHeldError, type HubUpdateState } from '@/hub/HubUpdatePolicy';
 import { appUpdateChanges, workflowUpdateChanges } from '@/hub/HubUpdatePreview';
+import { capabilityReport } from '@engine/WorkflowCapabilities';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
+import { requiresSignature } from '@/hub/HubSignature';
 import {
   describeProblems,
   pluginUpdateProblems,
@@ -44,6 +47,7 @@ import {
 async function getHubAndItem(hubId: string, itemIdentifier: string, type: HubCatalogItemType) {
   const hub = await HubService.getById(hubId);
   if (!hub) throw new Error(`Hub "${hubId}" not found`);
+  OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
 
   const provider = HubProviderFactory.getProvider(hub);
   const catalog = await provider.fetchCatalog(hub);
@@ -159,6 +163,27 @@ interface HubUpdateOptions {
 
 export type HubCheckResult = { id: string; name: string; ok: boolean; items?: number; error?: string };
 
+/**
+ * A workflow version that can do more than the installed one (runs programs, writes files,
+ * connects to servers… that it didn't before) never installs by itself: like a plugin that
+ * asks for more, it waits for the user's review. What its steps already did can change within
+ * a capability without a review; a new capability can't.
+ */
+async function holdIfItCanDoMore(record: { name: string; source: unknown }, next: unknown, version: string) {
+  const [before, after] = await Promise.all([capabilityReport(record.source), capabilityReport(next)]);
+  const had = new Set(before.capabilities.map((c) => c.capability));
+  const added = after.capabilities.filter((c) => !had.has(c.capability));
+  if (!added.length) return;
+  throw new HubUpdateHeldError(
+    'permissions',
+    version,
+    `Version ${version} of "${record.name}" can do more than the installed one, so it waits for your review:\n` +
+      added.map((c) => `  ${c.capability}: ${c.steps.map((step) => step.label).join(', ')}`).join('\n'),
+    [],
+    added.map((c) => ({ kind: 'capability' as const, capability: c.capability }))
+  );
+}
+
 export class HubSyncService {
   /**
    * Copies a catalog item's image into the installed entity's own asset
@@ -231,6 +256,15 @@ export class HubSyncService {
       throw new Error(`Cannot install task "${item.identifier}" from hub "${hub.name}": ${actionTypeErrors.join('; ')}`);
     }
 
+    // A workflow that can do what the organization's policy doesn't allow isn't installed or updated.
+    if (OrganizationPolicy.deniedCapabilities().length) {
+      const report = await capabilityReport(validatedTask);
+      OrganizationPolicy.assertCapabilitiesAllowed(
+        `Workflow "${validatedTask.name ?? item.identifier}"`,
+        report.capabilities.map((c) => c.capability)
+      );
+    }
+
     return validatedTask;
   }
 
@@ -270,6 +304,7 @@ export class HubSyncService {
       // Keeps the plugins it was pinned to; a plugin it starts using is resolved as on install.
       const validatedTask = await this.fetchAndValidateTask(hub, item, { choices: pinnedChoices(record.source) });
       checkHubFileVersion(record.name, record.version, validatedTask.version, automatic);
+      if (automatic) await holdIfItCanDoMore(record, validatedTask, validatedTask.version ?? item.version);
       const updated = await TaskService.markSynced(taskIdentifier, item.version, JSON.stringify(validatedTask));
       await HubUpdateEventService.recordUpdated(eventItem('task', record), updated?.version, !automatic);
       return updated;
@@ -447,6 +482,7 @@ export class HubSyncService {
       checkVersion?.(manifest?.version ?? packageJsonVersion(stagedDir));
       if (inspected?.version) checkVersion?.(inspected.version);
       await checkGroupFree(hub, item, group, oldDir);
+      OrganizationPolicy.assertPluginAllowed(`${namespaceOfHub(hub)}/${group}`, manifest?.permissions ?? null);
       await checkStaged?.(stagedDir, manifest);
 
       if (oldDir) fs.renameSync(oldDir, previousDir);
@@ -657,7 +693,8 @@ export class HubSyncService {
 
         const state = hubUpdateState(record.version, item.version);
         // The hub's own switch wins: an organization can hold every update from a hub for review.
-        if (state === 'available' && record.auto_update && hub.auto_update !== false) {
+        // So does the organization's policy, for every hub.
+        if (state === 'available' && record.auto_update && hub.auto_update !== false && OrganizationPolicy.automaticUpdatesAllowed()) {
           await applyUpdate(record.identifier);
         } else {
           await HubUpdateEventService.setAttention(eventTarget, attentionFor(state, item.version));
@@ -771,6 +808,11 @@ export class HubSyncService {
   private static async runHubCheck(hubId: string): Promise<HubCheckResult> {
     const hub = await HubService.getById(hubId);
     if (!hub) throw new Error(`Hub "${hubId}" not found`);
+    try {
+      OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
+    } catch (err: any) {
+      return { id: hub.id, name: hub.name, ok: false, error: err.message };
+    }
 
     let catalog: HubCatalogItem[];
     try {

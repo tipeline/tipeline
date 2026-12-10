@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // No machine policy in tests (see the file).
+    setupFiles: ['tests/setupPolicy.ts'],
     // Tests seal values too, and must not create the real key in ~/.tipeline.
     env: { TIPELINE_SECRET_KEY_FILE: path.join(os.tmpdir(), `tipeline-test-secret-${process.pid}.key`) },
   },

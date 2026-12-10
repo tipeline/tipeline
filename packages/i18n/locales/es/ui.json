@@ -458,6 +458,21 @@
         "noTaskVariables": "No hay variables del flujo de trabajo definidas",
         "globalVariables": "Variables Globales",
         "noGlobalVariables": "No hay variables globales disponibles",
+        "newGlobalVariable": "Nueva variable global",
+        "copyToGlobal": "Copiar a global",
+        "copyToGlobalTitle": "Copiar \"{name}\" a una variable global",
+        "copyToGlobalDescription": "Crea una variable global con el nombre, tipo y valor de esta. La variable del flujo queda igual.",
+        "copiedToGlobal": "Variable global \"{name}\" creada a partir de la variable del flujo",
+        "moveToGlobal": "Mover a global",
+        "moveToGlobalTitle": "Mover \"{name}\" a una variable global",
+        "moveToGlobalDescription": "Crea una variable global, hace que todos los pasos que usan esta la usen a ella y elimina la variable del flujo.",
+        "moveInputWarning": "Dejará de ser una entrada de este flujo.",
+        "moveOutputWarning": "Dejará de ser una salida de este flujo.",
+        "movedToGlobal": "Movida a la variable global \"{name}\"",
+        "moveBlocked": "\"{name}\" no se puede mover: un paso de bucle la rellena. Las variables de bucle deben quedarse en el flujo.",
+        "globalVariableCreated": "Variable global \"{name}\" creada. Úsala como _global.{name}",
+        "globalVariableSaved": "Variable global \"{name}\" guardada",
+        "globalEditHint": "Las variables globales se comparten entre todos los flujos de trabajo. Los cambios aquí aplican en todas partes.",
         "variableDeleted": "Variable eliminada",
         "undo": "Deshacer",
         "duplicateVariableName": "Ya existe una variable llamada \"{name}\"",
@@ -1178,6 +1193,11 @@
       "turnOnDescription": "Su código se ejecuta en este equipo una vez activado. Declara que:",
       "turnOn": "Activar",
       "notListed": "Este hub no indica qué puede hacer el plugin. Lo verás en la página del plugin una vez instalado, antes de activarlo."
+    },
+    "isolation": {
+      "sandboxed": "Aislado por macOS: solo puede llegar a los archivos y hosts de arriba, y a nada más en este equipo.",
+      "restricted": "Se ejecuta en su propio proceso restringido. En este equipo, los hosts de arriba son lo que declara, no un límite.",
+      "none": "Sin aislar: se ejecuta con acceso completo."
     }
   },
   "projects": {
@@ -1288,6 +1308,7 @@
     "title": "Variables Globales",
     "new": "Nueva Variable",
     "saveChanges": "Guardar Cambios",
+    "saveFailed": "No se pudo guardar la variable",
     "searchPlaceholder": "Buscar variables...",
     "exportAll": "Exportar Todo",
     "exportAllSuccess": "{count} variables exportadas correctamente",
@@ -1614,6 +1635,43 @@
           "expand": "Abrir o cerrar el editor ampliado"
         }
       }
+    },
+    "policy": {
+      "title": "Organización",
+      "description": "Reglas que tu organización fija para Tipeline en este equipo. Solo un administrador puede cambiarlas.",
+      "unavailable": "No se pudo leer la política de la organización desde Core.",
+      "noPolicy": "Sin política de la organización: nada está restringido.",
+      "where": "Los administradores la ponen en {path}.",
+      "setIn": "Fijada por tu organización en {path}.",
+      "strict": "Hasta que se corrija, se aplica la política estricta: sin hubs, sin plugins activados, sin actualizaciones automáticas ni Asistente.",
+      "noRules": "La política no fija reglas.",
+      "none": "ninguno",
+      "allowed": "Permitido",
+      "notAllowed": "No permitido",
+      "yes": "Sí",
+      "no": "No",
+      "on": "Activado",
+      "off": "Desactivado",
+      "updatesOff": "Desactivadas: cada actualización espera revisión",
+      "files": {
+        "false": "Ninguno",
+        "workflow": "Archivos que indican los flujos",
+        "read": "Leer en cualquier parte",
+        "write": "Leer y escribir en cualquier parte"
+      },
+      "rules": {
+        "hubsAllow": "Hubs permitidos",
+        "hubsSigned": "Los hubs deben estar firmados",
+        "pluginsAllow": "Plugins permitidos",
+        "pluginsDeny": "Plugins bloqueados",
+        "pluginsUndeclared": "Plugins que no declaran permisos",
+        "pluginsPrograms": "Plugins que ejecutan programas",
+        "pluginsFiles": "Acceso máximo a archivos para plugins",
+        "pluginsAnyNetwork": "Plugins que se conectan a cualquier dirección",
+        "workflowsDeny": "Los flujos no pueden",
+        "updates": "Actualizaciones automáticas",
+        "assistant": "Asistente y herramientas de IA"
+      }
     }
   },
   "connections": {
@@ -1934,7 +1992,7 @@
     "detail": {
       "open": "Ver detalles de {name}",
       "from": "De {hub}",
-      "updated": "Actualizado el {date}",
+      "updated": "Actualizado el {date} (UTC)",
       "noDescription": "Sin descripción.",
       "loading": "Leyendo el archivo…",
       "readFailed": "No se pudo leer el archivo de este elemento: {error}",
@@ -1960,7 +2018,11 @@
       "files": "Archivos del paquete",
       "pluginRunsCode": "Un plugin es código que se ejecuta en este equipo. Tras instalarlo queda desactivado hasta que lo actives."
     },
-    "catalogFailed": "No se pudo leer la lista del hub \"{hub}\": {error}\nRevisa su dirección en Ajustes → Hubs."
+    "catalogFailed": "No se pudo leer la lista del hub \"{hub}\": {error}\nRevisa su dirección en Ajustes → Hubs.",
+    "policy": {
+      "notAllowed": "no permitido",
+      "blockedTitle": "Tu organización no permite \"{hub}\""
+    }
   },
   "search": {
     "placeholder": "Buscar flujos, aplicaciones, proyectos y etiquetas...",
@@ -2217,6 +2279,10 @@
     "wrongType": "{type} · se necesita {wanted}",
     "valueAsTextHint": "Se pasa como texto, no como el {type} en sí.",
     "valueAsTextFix": "Usar {raw}",
+    "unknownGlobal": "No hay ninguna variable global llamada \"{name}\"",
+    "createGlobal": "Crearla",
+    "createVariable": "Crearla",
+    "newVariableHint": "Se añade al flujo cuando guardes este paso.",
     "syntax": {
       "unclosed": "Sin cerrar: añade {closer}",
       "rawNotAlone": "Una referencia directa {raw} debe ser el valor completo; dentro de un texto, usa {template}",

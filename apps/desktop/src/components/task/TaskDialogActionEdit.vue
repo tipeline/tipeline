@@ -142,11 +142,20 @@ const props = defineProps({
 
 const emit = defineEmits(['update:open', 'handleSave', 'cancel']);
 
+// Variables to add when the dialog saves, keyed by the field that asked for them (see
+// registerPendingVariable below). `variable`: the full definition from a "Create it" form;
+// without it the variable gets the defaults used in handleSubmit.
+const pendingVariableCreations = ref(new Map<string, { name: string; type: string; variable?: any }>());
+
 // Global variables are addressed as `_global.<name>` — the same prefix the engine
 // reads (`{= _global.x =}`) and writes (`destination: _global.x`) — so pipeline
 // authors pick "_global.googleGmailToken" here without needing to know the syntax.
 const variableOptions = computed(() => [
   ...(props.variables as any[]).map((v: any) => ({ name: v.name, type: v.type })),
+  // Ones a field created in this dialog ("Create it"), added on Save: already usable here.
+  ...Array.from(pendingVariableCreations.value.values())
+    .filter((p) => p.variable)
+    .map((p) => ({ name: p.name, type: p.type })),
   ...(props.globalVariables as any[]).map((v: any) => ({ name: `_global.${v.name}`, type: v.type })),
 ]);
 
@@ -249,7 +258,7 @@ function onToggleCreateNewVariable(checked: boolean | 'indeterminate') {
 // never leaves an orphaned variable behind in props.variables (the live task
 // state, not a draft copy). Keyed by fieldName since a form can have more than
 // one variable-select field (e.g. forEachLoop's currentItem + indexVariable).
-const pendingVariableCreations = ref(new Map<string, { name: string; type: string }>());
+// (declared above, next to variableOptions, which lists them)
 
 function suggestTaskVariableName(type: string, base?: string): string {
   const existing = [
@@ -259,8 +268,8 @@ function suggestTaskVariableName(type: string, base?: string): string {
   return suggestVariableName(base ?? type, existing);
 }
 
-function registerPendingVariable(fieldName: string, name: string, type: string) {
-  pendingVariableCreations.value.set(fieldName, { name, type });
+function registerPendingVariable(fieldName: string, name: string, type: string, variable?: any) {
+  pendingVariableCreations.value.set(fieldName, { name, type, variable });
 }
 
 function unregisterPendingVariable(fieldName: string) {
@@ -526,13 +535,17 @@ const handleSubmit = (data: any) => {
       toast.error(t('actionEdit.newVariableDuplicateName'));
       return;
     }
-    (props.variables as any[]).push({
-      name: trimmedName,
-      type: pending.type,
-      secret: false,
-      readonly: false,
-      visibility: 'private',
-    });
+    (props.variables as any[]).push(
+      pending.variable
+        ? { ...pending.variable, name: trimmedName }
+        : {
+            name: trimmedName,
+            type: pending.type,
+            secret: false,
+            readonly: false,
+            visibility: 'private',
+          }
+    );
   }
 
   emit('update:open', false);

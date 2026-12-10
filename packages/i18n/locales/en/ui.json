@@ -458,6 +458,21 @@
         "noTaskVariables": "No workflow variables defined",
         "globalVariables": "Global Variables",
         "noGlobalVariables": "No global variables available",
+        "newGlobalVariable": "New global variable",
+        "copyToGlobal": "Copy to global",
+        "copyToGlobalTitle": "Copy \"{name}\" to a global variable",
+        "copyToGlobalDescription": "Creates a global variable with this one's name, type and value. The workflow variable stays as it is.",
+        "copiedToGlobal": "Global variable \"{name}\" created from the workflow variable",
+        "moveToGlobal": "Move to global",
+        "moveToGlobalTitle": "Move \"{name}\" to a global variable",
+        "moveToGlobalDescription": "Creates a global variable, points every step that uses this one at it, and removes the workflow variable.",
+        "moveInputWarning": "It will no longer be an input of this workflow.",
+        "moveOutputWarning": "It will no longer be an output of this workflow.",
+        "movedToGlobal": "Moved to global variable \"{name}\"",
+        "moveBlocked": "\"{name}\" can't move: a loop step fills it in. Loop variables have to stay in the workflow.",
+        "globalVariableCreated": "Global variable \"{name}\" created. Use it as _global.{name}",
+        "globalVariableSaved": "Global variable \"{name}\" saved",
+        "globalEditHint": "Global variables are shared by every workflow. Changes here apply everywhere.",
         "variableDeleted": "Variable deleted",
         "undo": "Undo",
         "duplicateVariableName": "A variable named \"{name}\" already exists",
@@ -1178,6 +1193,11 @@
       "turnOnDescription": "Its code runs on this computer once it's on. It declares that it:",
       "turnOn": "Turn on",
       "notListed": "This hub doesn't list what the plugin can do. You'll see it on the plugin's page once it's installed, before you turn it on."
+    },
+    "isolation": {
+      "sandboxed": "Isolated by macOS: it can only reach the files and hosts above, and nothing else on this computer.",
+      "restricted": "Runs in its own restricted process. On this computer, the hosts above are what it declares, not a limit.",
+      "none": "Not isolated: it runs with full access."
     }
   },
   "projects": {
@@ -1288,6 +1308,7 @@
     "title": "Global Variables",
     "new": "New Variable",
     "saveChanges": "Save Changes",
+    "saveFailed": "Could not save the variable",
     "searchPlaceholder": "Search variables...",
     "exportAll": "Export All",
     "exportAllSuccess": "{count} variables exported successfully",
@@ -1614,6 +1635,43 @@
           "expand": "Open or close the expanded editor"
         }
       }
+    },
+    "policy": {
+      "title": "Organization",
+      "description": "Rules your organization sets for Tipeline on this computer. Only an administrator can change them.",
+      "unavailable": "Couldn't read the organization policy from Core.",
+      "noPolicy": "No organization policy: nothing is restricted.",
+      "where": "Administrators set one in {path}.",
+      "setIn": "Set by your organization in {path}.",
+      "strict": "Until it's fixed, the strict policy applies: no hubs, no plugins turned on, automatic updates and the Assistant off.",
+      "noRules": "The policy sets no rules.",
+      "none": "none",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed",
+      "yes": "Yes",
+      "no": "No",
+      "on": "On",
+      "off": "Off",
+      "updatesOff": "Off: every update waits for review",
+      "files": {
+        "false": "None",
+        "workflow": "Files workflows point to",
+        "read": "Read anywhere",
+        "write": "Read and write anywhere"
+      },
+      "rules": {
+        "hubsAllow": "Hubs allowed",
+        "hubsSigned": "Hubs must be signed",
+        "pluginsAllow": "Plugins allowed",
+        "pluginsDeny": "Plugins blocked",
+        "pluginsUndeclared": "Plugins that don't declare permissions",
+        "pluginsPrograms": "Plugins that run programs",
+        "pluginsFiles": "Most file access for plugins",
+        "pluginsAnyNetwork": "Plugins that connect to any address",
+        "workflowsDeny": "Workflows may not use",
+        "updates": "Automatic updates",
+        "assistant": "Assistant and AI tools"
+      }
     }
   },
   "connections": {
@@ -1934,7 +1992,7 @@
     "detail": {
       "open": "Show details of {name}",
       "from": "From {hub}",
-      "updated": "Updated {date}",
+      "updated": "Updated {date} (UTC)",
       "noDescription": "No description.",
       "loading": "Reading the file…",
       "readFailed": "Couldn't read this item's file: {error}",
@@ -1960,7 +2018,11 @@
       "files": "Files in the package",
       "pluginRunsCode": "A plugin is code that runs on this computer. It stays off after installing until you turn it on."
     },
-    "catalogFailed": "Couldn't read the list of hub \"{hub}\": {error}\nCheck its address in Settings → Hubs."
+    "catalogFailed": "Couldn't read the list of hub \"{hub}\": {error}\nCheck its address in Settings → Hubs.",
+    "policy": {
+      "notAllowed": "not allowed",
+      "blockedTitle": "Your organization doesn't allow \"{hub}\""
+    }
   },
   "search": {
     "placeholder": "Search workflows, apps, projects and tags...",
@@ -2217,6 +2279,10 @@
     "wrongType": "{type} · needs {wanted}",
     "valueAsTextHint": "Passed as text, not as the {type} itself.",
     "valueAsTextFix": "Use {raw}",
+    "unknownGlobal": "No global variable named \"{name}\"",
+    "createGlobal": "Create it",
+    "createVariable": "Create it",
+    "newVariableHint": "Added to the workflow when you save this step.",
     "syntax": {
       "unclosed": "Not closed. Add {closer}",
       "rawNotAlone": "A raw reference {raw} must be the whole value. Inside text, use {template}",

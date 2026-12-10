@@ -102,6 +102,7 @@ const QUERY_OPS: Array<{ send: string; core: string; coreResp: string; timeoutMs
   { send: SEND.STATUS, core: CORE.STATUS, coreResp: CORE_RESP.STATUS },
   { send: SEND.STOP, core: CORE.STOP, coreResp: CORE_RESP.STOP },
   { send: SEND.SETTINGS_LIST, core: CORE.SETTINGS_LIST, coreResp: CORE_RESP.SETTINGS_LIST },
+  { send: SEND.POLICY_STATUS, core: CORE.POLICY_STATUS, coreResp: CORE_RESP.POLICY_STATUS },
   { send: SEND.SETTINGS_SET, core: CORE.SETTINGS_SET, coreResp: CORE_RESP.SETTINGS_SET },
   { send: SEND.SETTINGS_GET_API_TOKEN, core: CORE.SETTINGS_GET_API_TOKEN, coreResp: CORE_RESP.SETTINGS_GET_API_TOKEN },
   { send: SEND.CACHE_LIST, core: CORE.CACHE_LIST, coreResp: CORE_RESP.CACHE_LIST },

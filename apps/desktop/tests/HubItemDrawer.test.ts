@@ -73,6 +73,15 @@ describe('HubItemDrawer', () => {
     );
   });
 
+  it('shows the update day in UTC, labelled, so it matches the hub site everywhere', async () => {
+    vi.mocked(invokeCore).mockResolvedValue(workflowDetail);
+    // 05:45 UTC on Nov 25 is still Nov 24 west of UTC.
+    mountDrawer({ ...workflowItem, updatedAt: '2026-11-25T05:45:10Z' });
+    await flushPromises();
+    const expected = new Date('2026-11-25T12:00:00Z').toLocaleDateString(i18n.global.locale.value, { timeZone: 'UTC' });
+    expect(drawer()!.textContent).toContain(`Updated ${expected} (UTC)`);
+  });
+
   it("lists a missing plugin's options: the hub's own to install, and the one already installed", async () => {
     const own = { hubId: 'h1', hubName: 'Team Hub', identifier: 'crm', name: 'CRM', key: 'team/crm', signed: false, sameHub: true };
     const mine = { group: 'crm', key: 'tipeline/crm', pluginName: 'CRM', pluginIdentifier: 'c1', sourceHubName: 'Tipeline Hub', sameHub: false };

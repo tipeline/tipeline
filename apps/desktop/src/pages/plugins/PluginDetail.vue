@@ -257,6 +257,9 @@ async function removePlugin() {
                 <span class="text-xs text-muted-foreground uppercase tracking-wide">{{ t('plugins.permissions.title') }}</span>
                 <span v-if="plugin.permissionsError" class="text-xs text-destructive">{{ plugin.permissionsError }}</span>
                 <PluginPermissionsList v-else :permissions="plugin.permissions ?? null" />
+                <span v-if="plugin.isolation" class="text-xs text-muted-foreground" data-testid="plugin-detail-isolation">
+                  {{ t(`plugins.isolation.${plugin.isolation}`) }}
+                </span>
               </div>
             </div>
           </template>

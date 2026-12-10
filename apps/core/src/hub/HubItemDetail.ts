@@ -1,4 +1,6 @@
 import { parsePluginPermissions, type PluginPermissions } from '@tipeline/utils';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
+import { requiresSignature } from '@/hub/HubSignature';
 import { readArchive, type ArchiveFile } from '@utils/safeArchive';
 import { Parser } from '@utils/Parser';
 import { HubService } from '@database/services/HubService';
@@ -83,6 +85,7 @@ async function findItem(
   type: HubCatalogItemType,
   itemIdentifier: string
 ): Promise<HubCatalogItem> {
+  OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
   const catalog = await HubProviderFactory.getProvider(hub).fetchCatalog(hub);
   const item = catalog.find((i) => i.type === type && i.identifier === itemIdentifier);
   if (!item) throw new Error(`${type} "${itemIdentifier}" not found on hub "${hub.name}"`);

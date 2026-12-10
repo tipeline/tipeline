@@ -18,6 +18,7 @@ import { checkWorkflowYaml, describeActions, listActionGroups } from '@engine/Wo
 import { capabilitySummary } from '@engine/WorkflowCapabilities';
 import { Parser } from '@utils/Parser';
 import { AUTHORING_GUIDE } from '@engine/AuthoringGuide';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
 import { HubWorkflowCatalog } from '@/hub/HubWorkflowCatalog';
 
 // How much of a workflow's description goes back with its run, for writing the answer.
@@ -81,6 +82,14 @@ export class TipelineMcpServer {
       return;
     }
 
+    // AI assistants reach Tipeline through these tools; the organization can turn that off.
+    if (!OrganizationPolicy.assistantAllowed()) {
+      res.writeHead(403, { 'Content-Type': 'application/json' }).end(
+        JSON.stringify({ error: 'The Assistant and AI tools are turned off by your organization.' })
+      );
+      return;
+    }
+
     const server = this.createServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
@@ -130,6 +139,7 @@ export class TipelineMcpServer {
   }
 
   private async inProcess<T>(context: ToolContext, use: (client: Client) => Promise<T>): Promise<T> {
+    OrganizationPolicy.assertAssistantAllowed();
     const server = this.createServer(context);
     const client = new Client({ name: 'tipeline-in-process', version: '1.0.0' });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

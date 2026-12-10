@@ -277,6 +277,9 @@ async function confirmRemove() {
             </span>
           </div>
           <div class="text-xs text-muted-foreground truncate">{{ hub.target }}</div>
+          <div v-if="hub.blockedByPolicy" class="text-xs text-destructive wrap-anywhere" data-testid="hub-blocked-by-policy">
+            {{ hub.blockedByPolicy }}
+          </div>
           <div class="text-xs text-muted-foreground">
             {{ t('hub.manage.lastChecked') }}:
             {{ hub.last_checked_at ?? t('hub.manage.never') }}

@@ -24,8 +24,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { coreValidations } from '@tipeline/schemas';
 import VariableComponent from './VariableComponent.vue';
 import ScrollFade from '@/components/ui/ScrollFade.vue';
+import { toast } from '@/components/ui/sonner';
+import { useErrorT } from '@/composables/useErrorT';
 
 const { t } = useI18n();
+const { translateError } = useErrorT();
 const { globalTypeOptions, createGlobalSchema } = coreValidations.varObject;
 type TypeOption = (typeof globalTypeOptions)[number];
 
@@ -49,9 +52,12 @@ const props = defineProps<{
     secret?: boolean;
     readonly?: boolean;
   };
+  // Names already taken, so a clash shows on the name field instead of as a
+  // database error. Callers that don't pass it get the error toast below.
+  existingNames?: string[];
 }>();
 
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; saved: [record: any] }>();
 
 const submitButtonRef = ref<HTMLButtonElement | null>(null);
 const selectedType = ref<TypeOption>(
@@ -65,7 +71,17 @@ const booleanValue = ref<boolean>(
 );
 
 
-const formSchema = computed(() => toTypedSchema(createGlobalSchema(selectedType.value)));
+const formSchema = computed(() =>
+  toTypedSchema(
+    // Cast back: the refinement checks only the name, so the form keeps the
+    // fields (including `value`) of the type's own schema.
+    createGlobalSchema(selectedType.value).superRefine((values: any, ctx: any) => {
+      if (props.mode !== 'edit' && props.existingNames?.includes(values.name)) {
+        ctx.addIssue({ code: 'custom', path: ['name'], message: t('variable.form.nameDuplicate') });
+      }
+    }) as unknown as ReturnType<typeof createGlobalSchema>
+  )
+);
 
 const getInitialValue = () => {
   const raw = props.initialData?.value;
@@ -148,7 +164,14 @@ const onSubmit = handleSubmit(async (values) => {
     messageData.identifier = props.initialData?.identifier;
   }
 
-  await invokeCore(ipcChannel, messageData);
+  let record: any;
+  try {
+    record = await invokeCore(ipcChannel, messageData);
+  } catch (e: any) {
+    toast.error(t('variable.saveFailed'), { description: translateError(e?.message ?? String(e)) });
+    return;
+  }
+  emit('saved', record ?? messageData);
   emit('close');
 });
 

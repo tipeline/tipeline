@@ -23,6 +23,35 @@ Click **New Variable** to open the creation dialog:
 4. **Sensitive**: masks the value in UI and logs
 5. **Readonly**: prevents workflows from overwriting it
 
+### From the workflow builder
+
+You don't have to leave a workflow to add one. In the builder's **Variables** sidebar, the
+**Global Variables** section has a **+** button (and a **New global variable** row at the
+bottom of its list) that opens the same dialog. The new variable shows up in the list straight
+away, ready to use as `_global.name` in any step.
+
+Click a global variable in that list to edit it there. The change applies to every workflow
+that uses it. To delete one, use the Variables page, which first shows which workflows use it.
+
+**Copy or move a workflow variable.** A workflow variable's menu (⋮) has two options. Both open
+the dialog filled in with the variable's name, type and value, and you can change them first.
+
+- **Copy to global** creates the global variable and leaves the workflow as it is.
+- **Move to global** creates the global variable, changes every step that used the workflow
+  variable to `_global.name` (in text, `{= =}` values, Liquid tags, destinations and Set variable
+  steps), and removes the workflow variable. If the variable was an input or an output of the
+  workflow, it no longer is, and the dialog says so. A variable that a loop step fills in can't
+  move. Code inside a script that reads the variable by name isn't changed.
+
+**Create it.** When a step field uses a variable that doesn't exist, the field shows a warning
+with a **Create it** button:
+
+- For `{{ name }}`, it opens the New Variable form with the name filled in. The workflow
+  variable is added when you save the step, so cancelling the step leaves nothing behind.
+- For `_global.name`, it opens the global variable dialog and creates the global right away. A
+  global that one of the workflow's own steps writes (a `_global.` destination, or a Set variable
+  step) isn't flagged, because the first run creates it.
+
 > Live handle types (`browser`, `sshConnection`, `dbConnection`, `image`)
 > aren't offered here. They hold an in-memory connection/process handle
 > that can't survive as durable global state. They're only usable as

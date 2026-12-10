@@ -18,7 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { AppWindow, Workflow, Boxes, Loader2, Puzzle, Search, X } from 'lucide-vue-next';
+import { AppWindow, Workflow, Boxes, Loader2, Puzzle, Search, ShieldAlert, X } from 'lucide-vue-next';
 import { storeToRefs } from 'pinia';
 import { useHubStore } from '@/store/hubStore';
 import { invokeCore } from '@/utils/invoke';
@@ -112,6 +112,8 @@ const pluginUses = ref<PluginUse[]>([]);
 const pluginBusy = ref<string | null>(null);
 const pluginError = ref('');
 const selectedHubName = computed(() => hubStore.enabledHubs.find((h) => h.id === selectedHubId.value)?.name ?? '—');
+// Why the organization's policy doesn't allow the selected hub: shown instead of its items.
+const selectedHubBlocked = computed(() => hubStore.enabledHubs.find((h) => h.id === selectedHubId.value)?.blockedByPolicy ?? '');
 
 onMounted(async () => {
   await hubStore.load();
@@ -138,7 +140,7 @@ async function loadCatalog() {
   const request = ++catalogRequest;
   catalogItems.value = [];
   catalogError.value = '';
-  if (!selectedHubId.value) return;
+  if (!selectedHubId.value || selectedHubBlocked.value) return;
   catalogLoading.value = true;
   try {
     const all = await invokeCore<HubCatalogItem[]>(SEND.HUB_CATALOG, { hubId: selectedHubId.value });
@@ -349,6 +351,7 @@ const visibleItems = computed(() => {
             <SelectContent>
               <SelectItem v-for="hub in hubStore.enabledHubs" :key="hub.id" :value="hub.id">
                 {{ hub.name }}
+                <span v-if="hub.blockedByPolicy" class="text-xs text-destructive">· {{ t('hub.policy.notAllowed') }}</span>
               </SelectItem>
             </SelectContent>
           </Select>
@@ -374,7 +377,18 @@ const visibleItems = computed(() => {
           </div>
         </div>
 
-        <div v-if="catalogLoading" class="flex items-center justify-center py-20 text-muted-foreground text-sm">
+        <div
+          v-if="selectedHubBlocked"
+          class="mx-auto max-w-xl my-16 rounded-lg border border-destructive/50 bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-start gap-2 select-text"
+          data-testid="hub-blocked-by-policy"
+        >
+          <ShieldAlert class="size-4 mt-0.5 shrink-0" />
+          <div class="min-w-0 wrap-anywhere">
+            <div class="font-medium">{{ t('hub.policy.blockedTitle', { hub: selectedHubName }) }}</div>
+            <div class="mt-1">{{ selectedHubBlocked }}</div>
+          </div>
+        </div>
+        <div v-else-if="catalogLoading" class="flex items-center justify-center py-20 text-muted-foreground text-sm">
           {{ t('common.loading') }}
         </div>
         <div
@@ -581,7 +595,7 @@ const visibleItems = computed(() => {
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>{{ t('hub.installFailedTitle', { name: installError?.name }) }}</AlertDialogTitle>
-        <AlertDialogDescription class="whitespace-pre-wrap wrap-anywhere select-text">
+        <AlertDialogDescription class="whitespace-pre-wrap wrap-anywhere select-text text-destructive">
           {{ installError?.message }}
         </AlertDialogDescription>
       </AlertDialogHeader>

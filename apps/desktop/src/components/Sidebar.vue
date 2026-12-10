@@ -107,7 +107,13 @@ const groups = computed<NavGroup[]>(() => [
         icon: Boxes,
         badge: pluginStore.attentionCount || undefined,
       },
-      { title: t('nav.hub'), url: '/hub', icon: Compass, badge: hubUpdates.unread || undefined },
+      // The badge counts updates that need a look, so while there are some it opens them.
+      {
+        title: t('nav.hub'),
+        url: hubUpdates.unread ? '/hub/updates' : '/hub',
+        icon: Compass,
+        badge: hubUpdates.unread || undefined,
+      },
       { title: t('nav.trash'), url: '/trash', icon: Trash2 },
     ],
   },
