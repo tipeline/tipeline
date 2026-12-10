@@ -28,7 +28,12 @@ import { parseArrayVariableText, parseLenientJsonObject } from '@/utils/lenientJ
 const { typeOptions, createSchema } = coreValidations.varObject;
 type TypeOption = (typeof typeOptions)[number];
 
-const props = defineProps<{ variables?: any }>();
+const props = defineProps<{
+  variables?: any;
+  /** Fills the form in, e.g. from a step's reference to a variable that doesn't exist yet. */
+  initialName?: string;
+  initialType?: string;
+}>();
 
 const emit = defineEmits<{
   onSubmit: [value: any];
@@ -37,7 +42,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const submitButtonRef = ref<HTMLButtonElement | null>(null);
-const selectedType = ref<TypeOption>('string');
+const selectedType = ref<TypeOption>(
+  (typeOptions as readonly string[]).includes(props.initialType ?? '') ? (props.initialType as TypeOption) : 'string'
+);
 const booleanValue = ref(false);
 const isSecret = ref(false);
 const isReadonly = ref(false);
@@ -64,8 +71,8 @@ const formSchema = computed(() => {
 const { handleSubmit, setFieldValue, setFieldError } = useForm({
   validationSchema: formSchema,
   initialValues: {
-    type: 'string',
-    name: '',
+    type: selectedType.value,
+    name: props.initialName ?? '',
     label: '',
     description: '',
     value: '',

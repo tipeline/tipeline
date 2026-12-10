@@ -74,6 +74,8 @@ import {
 import { useIcon } from '@/composables/useIcon';
 import { useActionT } from '@/composables/useActionT';
 import { hasFlowOrderingErrors, hasFlowFieldErrors } from '@/utils/flowValidation';
+import { globalVariableWrites } from '@/utils/variableUsage';
+import { GLOBAL_VARIABLE_CATALOG } from '@/utils/globalVariableCatalog';
 import AssistantButton from '@/components/agent/AssistantButton.vue';
 
 const { getIconComponent } = useIcon();
@@ -126,6 +128,22 @@ const {
   sendStepUpdate,
   setDebugVariable,
 } = useTaskSource(identifier, task);
+
+// What step fields check a `_global.x` reference against (and add to, with "Create it"):
+// the globals that exist, plus the ones this workflow's own steps write. Null until the
+// list has loaded, so nothing is flagged as missing while it's on its way.
+const knownGlobalNames = computed<Set<string> | null>(() => {
+  if (!globalVariables.value) return null;
+  const names = new Set(globalVariables.value.map((v: any) => v.name as string));
+  for (const name of globalVariableWrites(parsedSource.value?.pipeline?.actions)) names.add(name);
+  return names;
+});
+const existingGlobalNames = computed(() => (globalVariables.value ?? []).map((v: any) => v.name as string));
+provide(GLOBAL_VARIABLE_CATALOG, {
+  knownNames: knownGlobalNames,
+  existingNames: existingGlobalNames,
+  refresh: () => refetchGlobalVariables(),
+});
 
 // Trail of tasks above this one, populated when we arrived here via
 // "Open subtask builder" from an ancestor's action modal.
@@ -1107,6 +1125,8 @@ function onAddAction(item: any) {
           :actions="parsedSource.pipeline.actions ?? []"
           :show-new="showNewVariable"
           @update:show-new="showNewVariable = $event"
+          @globals-changed="refetchGlobalVariables"
+          @update:actions="parsedSource.pipeline.actions = $event"
         />
       </SidebarContent>
     </Sidebar>
