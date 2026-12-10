@@ -1992,7 +1992,7 @@
     "detail": {
       "open": "Ver detalles de {name}",
       "from": "De {hub}",
-      "updated": "Actualizado el {date}",
+      "updated": "Actualizado el {date} (UTC)",
       "noDescription": "Sin descripción.",
       "loading": "Leyendo el archivo…",
       "readFailed": "No se pudo leer el archivo de este elemento: {error}",
