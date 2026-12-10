@@ -1614,6 +1614,43 @@
           "expand": "Abrir o cerrar el editor ampliado"
         }
       }
+    },
+    "policy": {
+      "title": "Organización",
+      "description": "Reglas que tu organización fija para Tipeline en este equipo. Solo un administrador puede cambiarlas.",
+      "unavailable": "No se pudo leer la política de la organización desde Core.",
+      "noPolicy": "Sin política de la organización: nada está restringido.",
+      "where": "Los administradores la ponen en {path}.",
+      "setIn": "Fijada por tu organización en {path}.",
+      "strict": "Hasta que se corrija, se aplica la política estricta: sin hubs, sin plugins activados, sin actualizaciones automáticas ni Asistente.",
+      "noRules": "La política no fija reglas.",
+      "none": "ninguno",
+      "allowed": "Permitido",
+      "notAllowed": "No permitido",
+      "yes": "Sí",
+      "no": "No",
+      "on": "Activado",
+      "off": "Desactivado",
+      "updatesOff": "Desactivadas: cada actualización espera revisión",
+      "files": {
+        "false": "Ninguno",
+        "workflow": "Archivos que indican los flujos",
+        "read": "Leer en cualquier parte",
+        "write": "Leer y escribir en cualquier parte"
+      },
+      "rules": {
+        "hubsAllow": "Hubs permitidos",
+        "hubsSigned": "Los hubs deben estar firmados",
+        "pluginsAllow": "Plugins permitidos",
+        "pluginsDeny": "Plugins bloqueados",
+        "pluginsUndeclared": "Plugins que no declaran permisos",
+        "pluginsPrograms": "Plugins que ejecutan programas",
+        "pluginsFiles": "Acceso máximo a archivos para plugins",
+        "pluginsAnyNetwork": "Plugins que se conectan a cualquier dirección",
+        "workflowsDeny": "Los flujos no pueden",
+        "updates": "Actualizaciones automáticas",
+        "assistant": "Asistente y herramientas de IA"
+      }
     }
   },
   "connections": {
@@ -1960,7 +1997,11 @@
       "files": "Archivos del paquete",
       "pluginRunsCode": "Un plugin es código que se ejecuta en este equipo. Tras instalarlo queda desactivado hasta que lo actives."
     },
-    "catalogFailed": "No se pudo leer la lista del hub \"{hub}\": {error}\nRevisa su dirección en Ajustes → Hubs."
+    "catalogFailed": "No se pudo leer la lista del hub \"{hub}\": {error}\nRevisa su dirección en Ajustes → Hubs.",
+    "policy": {
+      "notAllowed": "no permitido",
+      "blockedTitle": "Tu organización no permite \"{hub}\""
+    }
   },
   "search": {
     "placeholder": "Buscar flujos, aplicaciones, proyectos y etiquetas...",

@@ -4,7 +4,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import knexFactory, { type Knex } from 'knex';
 import { Model } from 'objection';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { home } = vi.hoisted(() => ({ home: `${process.env.TMPDIR ?? '/tmp'}/tipeline-update-flow-${process.pid}` }));
 
@@ -21,6 +21,7 @@ import { HubUpdateEventService } from '@database/services/HubUpdateEventService'
 import { PluginService } from '@database/services/PluginService';
 import { TaskService } from '@database/services/TaskService';
 import { AppService } from '@database/services/AppService';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
 
 // Nothing mocked but the home folder: real migrations, services, a folder hub on disk and
 // real plugin packages, extracted, npm-installed and imported.
@@ -525,6 +526,39 @@ describe('hub updates end to end', () => {
       const task: any = await TaskService.getByIdentifier(identifier);
       expect(task.version).toBe('1.1.0');
       expect(await kinds()).toEqual([['updated', '1.1.0']]);
+    });
+  });
+
+  describe('organization policy', () => {
+    const usePolicy = (rules: unknown) => {
+      const file = path.join(home, 'policy.json');
+      fs.writeFileSync(file, JSON.stringify(rules));
+      OrganizationPolicy.useFile(file);
+    };
+    afterEach(() => OrganizationPolicy.reset());
+
+    it('with automatic updates off, a minor version waits for review', async () => {
+      publishWorkflow('1.0.0');
+      const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+      usePolicy({ updates: { automatic: false } });
+      publishWorkflow('1.1.0');
+      await HubSyncService.checkHub(hubId);
+      expect(((await TaskService.getByIdentifier(identifier)) as any).version).toBe('1.0.0');
+      expect((await kinds())[0]).toEqual(['update_available', '1.1.0']);
+    });
+
+    it('refuses to install a workflow that can do what the policy denies', async () => {
+      usePolicy({ workflows: { deny: ['programs'] } });
+      publishWorkflowSteps('1.0.0', PROGRAM_STEP);
+      await expect(HubSyncService.installTask(hubId, 'hello')).rejects.toThrow(/run programs on this computer.*your organization/s);
+      expect(await TaskService.getByHubRef(hubId, 'hello')).toBeFalsy();
+    });
+
+    it('refuses a hub that is not on the list, for installs and checks', async () => {
+      publishWorkflow('1.0.0');
+      usePolicy({ hubs: { allow: ['https://hub.tipeline.com'] } });
+      await expect(HubSyncService.installTask(hubId, 'hello')).rejects.toThrow(/isn't on your organization's list of allowed hubs/);
+      expect(await HubSyncService.checkHub(hubId)).toMatchObject({ ok: false, error: expect.stringMatching(/allowed hubs/) });
     });
   });
 

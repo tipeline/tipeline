@@ -21,6 +21,7 @@ import SettingsDefaultsPage from '@/pages/settings/SettingsDefaultsPage.vue';
 import SettingsEnvironmentPage from '@/pages/settings/SettingsEnvironmentPage.vue';
 import SettingsBackupPage from '@/pages/settings/SettingsBackupPage.vue';
 import SettingsAboutPage from '@/pages/settings/SettingsAboutPage.vue';
+import SettingsPolicyPage from '@/pages/settings/SettingsPolicyPage.vue';
 import SettingsShortcutsPage from '@/pages/settings/SettingsShortcutsPage.vue';
 import ConnectionsPage from '@/pages/settings/ConnectionsPage.vue';
 import WorkspaceDetailPage from '@/pages/settings/WorkspaceDetailPage.vue';
@@ -376,6 +377,11 @@ const routes = [
         path: 'shortcuts',
         name: 'SettingsShortcuts',
         component: SettingsShortcutsPage,
+      },
+      {
+        path: 'organization',
+        name: 'SettingsPolicy',
+        component: SettingsPolicyPage,
       },
       {
         path: 'about',

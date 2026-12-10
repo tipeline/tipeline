@@ -104,6 +104,7 @@ export default defineConfig({
             { text: 'Installation', link: '/guide/installation' },
             { text: 'Quick Start', link: '/guide/quick-start' },
             { text: 'Connect Other Tools', link: '/guide/connect-other-tools' },
+            { text: 'Organization Policy', link: '/guide/organization-policy' },
           ],
         },
       ],

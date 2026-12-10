@@ -1,3 +1,5 @@
+import { runWithCallerLimits } from '@/policy/CallerLimits';
+
 export interface ITransport {
   on(event: string, handler: (message: any, client: any) => void): void;
   emit(client: any, event: string, data: any): void;
@@ -17,7 +19,8 @@ export function runHandler(
 ): void {
   const report = (error: any) => console.error(`[Core] Event "${event}" failed:`, error?.message ?? error);
   try {
-    Promise.resolve(handler(message, client)).catch(report);
+    // Limits a relaying client (the Tipeline Server) set for this message's user.
+    Promise.resolve(runWithCallerLimits(message, () => handler(message, client))).catch(report);
   } catch (error) {
     report(error);
   }

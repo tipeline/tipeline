@@ -34,6 +34,8 @@ import { HubUpdateEventService, type HubAttention, type HubEventItem } from '@da
 import { checkHubFileVersion, hubUpdateState, HubUpdateHeldError, type HubUpdateState } from '@/hub/HubUpdatePolicy';
 import { appUpdateChanges, workflowUpdateChanges } from '@/hub/HubUpdatePreview';
 import { capabilityReport } from '@engine/WorkflowCapabilities';
+import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
+import { requiresSignature } from '@/hub/HubSignature';
 import {
   describeProblems,
   pluginUpdateProblems,
@@ -45,6 +47,7 @@ import {
 async function getHubAndItem(hubId: string, itemIdentifier: string, type: HubCatalogItemType) {
   const hub = await HubService.getById(hubId);
   if (!hub) throw new Error(`Hub "${hubId}" not found`);
+  OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
 
   const provider = HubProviderFactory.getProvider(hub);
   const catalog = await provider.fetchCatalog(hub);
@@ -251,6 +254,15 @@ export class HubSyncService {
     });
     if (actionTypeErrors.length > 0) {
       throw new Error(`Cannot install task "${item.identifier}" from hub "${hub.name}": ${actionTypeErrors.join('; ')}`);
+    }
+
+    // A workflow that can do what the organization's policy doesn't allow isn't installed or updated.
+    if (OrganizationPolicy.deniedCapabilities().length) {
+      const report = await capabilityReport(validatedTask);
+      OrganizationPolicy.assertCapabilitiesAllowed(
+        `Workflow "${validatedTask.name ?? item.identifier}"`,
+        report.capabilities.map((c) => c.capability)
+      );
     }
 
     return validatedTask;
@@ -470,6 +482,7 @@ export class HubSyncService {
       checkVersion?.(manifest?.version ?? packageJsonVersion(stagedDir));
       if (inspected?.version) checkVersion?.(inspected.version);
       await checkGroupFree(hub, item, group, oldDir);
+      OrganizationPolicy.assertPluginAllowed(`${namespaceOfHub(hub)}/${group}`, manifest?.permissions ?? null);
       await checkStaged?.(stagedDir, manifest);
 
       if (oldDir) fs.renameSync(oldDir, previousDir);
@@ -680,7 +693,8 @@ export class HubSyncService {
 
         const state = hubUpdateState(record.version, item.version);
         // The hub's own switch wins: an organization can hold every update from a hub for review.
-        if (state === 'available' && record.auto_update && hub.auto_update !== false) {
+        // So does the organization's policy, for every hub.
+        if (state === 'available' && record.auto_update && hub.auto_update !== false && OrganizationPolicy.automaticUpdatesAllowed()) {
           await applyUpdate(record.identifier);
         } else {
           await HubUpdateEventService.setAttention(eventTarget, attentionFor(state, item.version));
@@ -794,6 +808,11 @@ export class HubSyncService {
   private static async runHubCheck(hubId: string): Promise<HubCheckResult> {
     const hub = await HubService.getById(hubId);
     if (!hub) throw new Error(`Hub "${hubId}" not found`);
+    try {
+      OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
+    } catch (err: any) {
+      return { id: hub.id, name: hub.name, ok: false, error: err.message };
+    }
 
     let catalog: HubCatalogItem[];
     try {

@@ -159,6 +159,8 @@ describe('WsGateway approvals', () => {
           comment: 'no',
           decidedBy: 'ed@acme.com',
         },
+        // An editor can't save workflows that run programs or reach servers (Core checks it).
+        limits: { denyCapabilities: ['programs', 'remote'] },
       },
     });
     await vi.waitFor(() => expect(auditLog).toHaveBeenCalled());

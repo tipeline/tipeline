@@ -1294,6 +1294,31 @@ export default class CommandService {
   // Hub commands
   // --------------------------------------------------
 
+  /** The organization policy in force, rule by rule. */
+  static async policy() {
+    const correlationId = generateIdentifier();
+    const payload = await IpcMessageService.generatePayload(correlationId, null);
+    CommandService.connectAndHandle('policyStatus', payload, {
+      onPolicyStatus: (response: IpcResponse) => {
+        if (!response?.success) {
+          Printer.printError(response?.error ?? 'Unknown error');
+          process.exit(1);
+        }
+        const status = response.data;
+        if (status.state === 'none') {
+          Printer.printMessage(`No organization policy: nothing is restricted. Administrators set one in ${status.path}.`);
+          process.exit(0);
+        }
+        if (status.state === 'invalid') Printer.printWarning(`${status.problem} The strict policy applies until it's fixed.`);
+        else Printer.printMessage(`Organization policy from ${status.path}:`);
+        const rows = Printer.policyRows(status.rules);
+        Printer.printTable(['Rule', 'Set to'], rows.length ? rows : [['(none)', 'Nothing is restricted']]);
+        // An invalid policy is worth a failing exit code for scripts that check it.
+        process.exit(status.state === 'invalid' ? 1 : 0);
+      },
+    });
+  }
+
   static async hubList() {
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(correlationId, null);
@@ -1317,6 +1342,7 @@ export default class CommandService {
                   h.hasToken ? 'token' : '',
                   h.signed ? 'signed' : '',
                   h.auto_update === false ? 'updates held' : '',
+                  h.blockedByPolicy ? 'not allowed by your organization' : '',
                 ]
                   .filter(Boolean)
                   .join(', '),

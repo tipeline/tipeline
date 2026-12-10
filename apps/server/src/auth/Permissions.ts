@@ -14,7 +14,10 @@ export type Permission =
   | 'tokens:manage_all'
   | 'webhooks:manage'
   | 'audit:view'
-  | 'security:manage';
+  | 'security:manage'
+  // Save workflows that run programs on the server or connect to other servers and databases
+  // (system.runApplication, ssh, database): what they run, runs as the Server's own account.
+  | 'workflows:system_access';
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   admin: [
@@ -28,6 +31,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'webhooks:manage',
     'audit:view',
     'security:manage',
+    'workflows:system_access',
   ],
   editor: ['tasks:view', 'tasks:run', 'tasks:edit', 'tokens:manage_own'],
   viewer: ['tasks:view', 'tokens:manage_own'],
