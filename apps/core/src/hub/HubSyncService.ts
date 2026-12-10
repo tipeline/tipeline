@@ -33,6 +33,7 @@ import {
 import { HubUpdateEventService, type HubAttention, type HubEventItem } from '@database/services/HubUpdateEventService';
 import { checkHubFileVersion, hubUpdateState, HubUpdateHeldError, type HubUpdateState } from '@/hub/HubUpdatePolicy';
 import { appUpdateChanges, workflowUpdateChanges } from '@/hub/HubUpdatePreview';
+import { capabilityReport } from '@engine/WorkflowCapabilities';
 import {
   describeProblems,
   pluginUpdateProblems,
@@ -159,6 +160,27 @@ interface HubUpdateOptions {
 
 export type HubCheckResult = { id: string; name: string; ok: boolean; items?: number; error?: string };
 
+/**
+ * A workflow version that can do more than the installed one (runs programs, writes files,
+ * connects to servers… that it didn't before) never installs by itself: like a plugin that
+ * asks for more, it waits for the user's review. What its steps already did can change within
+ * a capability without a review; a new capability can't.
+ */
+async function holdIfItCanDoMore(record: { name: string; source: unknown }, next: unknown, version: string) {
+  const [before, after] = await Promise.all([capabilityReport(record.source), capabilityReport(next)]);
+  const had = new Set(before.capabilities.map((c) => c.capability));
+  const added = after.capabilities.filter((c) => !had.has(c.capability));
+  if (!added.length) return;
+  throw new HubUpdateHeldError(
+    'permissions',
+    version,
+    `Version ${version} of "${record.name}" can do more than the installed one, so it waits for your review:\n` +
+      added.map((c) => `  ${c.capability}: ${c.steps.map((step) => step.label).join(', ')}`).join('\n'),
+    [],
+    added.map((c) => ({ kind: 'capability' as const, capability: c.capability }))
+  );
+}
+
 export class HubSyncService {
   /**
    * Copies a catalog item's image into the installed entity's own asset
@@ -270,6 +292,7 @@ export class HubSyncService {
       // Keeps the plugins it was pinned to; a plugin it starts using is resolved as on install.
       const validatedTask = await this.fetchAndValidateTask(hub, item, { choices: pinnedChoices(record.source) });
       checkHubFileVersion(record.name, record.version, validatedTask.version, automatic);
+      if (automatic) await holdIfItCanDoMore(record, validatedTask, validatedTask.version ?? item.version);
       const updated = await TaskService.markSynced(taskIdentifier, item.version, JSON.stringify(validatedTask));
       await HubUpdateEventService.recordUpdated(eventItem('task', record), updated?.version, !automatic);
       return updated;

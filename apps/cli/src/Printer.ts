@@ -832,6 +832,11 @@ export default class Printer {
   }
 
   /** What a hub update event says happened, in the words Desktop uses. */
+  /** A capability in the words Desktop uses (`files.write` → "Changes or deletes files"). */
+  static capabilityLabel(capability: string): string {
+    return capabilityLabel(capability);
+  }
+
   static hubUpdateKind(kind: string, from?: string | null, to?: string | null): string {
     const text = hubUpdateKinds[kind];
     if (!text) return [kind, [from, to].filter(Boolean).join(' -> ')].filter(Boolean).join(' ');

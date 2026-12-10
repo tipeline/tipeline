@@ -44,6 +44,21 @@ function publishWorkflow(listed: string, served = listed, extraVariables = '[]')
   publish();
 }
 
+/** A "hello" workflow whose steps are the given YAML list (indented under `actions:`). */
+function publishWorkflowSteps(version: string, steps: string) {
+  fs.writeFileSync(
+    path.join(hubDir, 'hello.yml'),
+    `name: Hello\nversion: ${version}\ndescription: d\npipeline:\n  variables: []\n  actions:\n${steps}`
+  );
+  items = items.filter((i) => i.type !== 'task');
+  items.push({ type: 'task', identifier: 'hello', name: 'Hello', version, file: 'hello.yml', checksum: checksumOf(path.join(hubDir, 'hello.yml')) });
+  publish();
+}
+
+const MESSAGE_STEP = '    - group: system\n      name: message\n      params: { text: hi }\n';
+const PROGRAM_STEP = '    - group: system\n      name: runApplication\n      params: { command: echo hi }\n';
+const READ_STEP = '    - group: file\n      name: read\n      params: { src: notes.txt }\n';
+
 function publishApp(listed: string, pages: string[] = ['main']) {
   const list = pages.map((id) => `  - id: ${id}\n    name: ${id}\n`).join('');
   fs.writeFileSync(path.join(hubDir, 'app.yml'), `schemaVersion: 2\nname: Hub App\nversion: ${listed}\npages:\n${list}`);
@@ -475,6 +490,41 @@ describe('hub updates end to end', () => {
       await PluginLoader.load();
 
       expect(await PluginService.getByIdentifier(identifier)).toMatchObject({ source_type: 'hub', hub_id: hubId, status: 'ok' });
+    });
+  });
+
+  describe('a workflow that can do more', () => {
+    it('waits for review when a version adds a capability, and says which', async () => {
+      publishWorkflowSteps('1.0.0', MESSAGE_STEP + READ_STEP);
+      const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+
+      publishWorkflowSteps('1.1.0', MESSAGE_STEP + READ_STEP + PROGRAM_STEP);
+      await HubSyncService.checkHub(hubId);
+      let task: any = await TaskService.getByIdentifier(identifier);
+      expect(task.version).toBe('1.0.0');
+      expect(task.hub_status).toBe('ok');
+      const [event] = await HubUpdateEventService.list();
+      expect([event.kind, event.to_version]).toEqual(['permissions_waiting', '1.1.0']);
+      expect(JSON.parse(event.message!)).toEqual([{ kind: 'capability', capability: 'programs' }]);
+
+      const preview: any = await HubSyncService.previewUpdate('task', identifier);
+      expect(preview.workflow.newAccess).toEqual(['programs']);
+
+      // The user's review installs it.
+      await HubSyncService.updateTask(identifier);
+      task = await TaskService.getByIdentifier(identifier);
+      expect(task.version).toBe('1.1.0');
+    });
+
+    it('updates by itself when a version can do the same or less', async () => {
+      publishWorkflowSteps('1.0.0', MESSAGE_STEP + READ_STEP + PROGRAM_STEP);
+      const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+
+      publishWorkflowSteps('1.1.0', PROGRAM_STEP + PROGRAM_STEP);
+      await HubSyncService.checkHub(hubId);
+      const task: any = await TaskService.getByIdentifier(identifier);
+      expect(task.version).toBe('1.1.0');
+      expect(await kinds()).toEqual([['updated', '1.1.0']]);
     });
   });
 

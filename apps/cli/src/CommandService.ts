@@ -1582,8 +1582,11 @@ export default class CommandService {
                   } catch {
                     added = [];
                   }
-                  added.forEach((item) => lines.push(`• ${permissionItemText(item)}`));
-                  lines.push(`Install it if that's fine: tipeline hub update plugin ${e.item_identifier}`);
+                  // A plugin's wider permissions, or a workflow's new capabilities.
+                  added.forEach((item) =>
+                    lines.push(`• ${item?.kind === 'capability' ? Printer.capabilityLabel(item.capability) : permissionItemText(item)}`)
+                  );
+                  lines.push(`Install it if that's fine: tipeline hub update ${type} ${e.item_identifier}`);
                 } else if (e.kind === 'failed' && e.message) {
                   lines.push(e.message);
                 }

@@ -1,6 +1,13 @@
 import semver from 'semver';
 import type { PluginStepProblem } from '@/hub/PluginUpdateCheck';
 import type { PluginPermissionItem } from '@tipeline/utils';
+import type { Capability } from '@tipeline/schemas';
+
+/**
+ * What an update adds that the installed version didn't have: a plugin's wider permissions,
+ * or a workflow's new capabilities (what its steps can do outside the run).
+ */
+export type HeldAddition = PluginPermissionItem | { kind: 'undeclared' } | { kind: 'capability'; capability: Capability };
 
 /**
  * How an installed item's version relates to what its hub lists:
@@ -23,8 +30,8 @@ export function hubUpdateState(installed: string | null | undefined, listed: str
 /**
  * Why a downloaded file wasn't installed. `breaks`: a plugin version that saved workflow
  * steps would stop passing (`problems` says which); only the user can install it anyway.
- * `permissions`: a plugin version that asks for more than the installed one (`added`), held
- * from automatic updates until the user reviews it.
+ * `permissions`: a plugin version that asks for more than the installed one, or a workflow
+ * version that can do more (`added`), held from automatic updates until the user reviews it.
  */
 export class HubUpdateHeldError extends Error {
   constructor(
@@ -33,7 +40,7 @@ export class HubUpdateHeldError extends Error {
     message: string,
     public problems: PluginStepProblem[] = [],
     /** `permissions`: what the new version asks for that the installed one didn't. */
-    public added: Array<PluginPermissionItem | { kind: 'undeclared' }> = []
+    public added: HeldAddition[] = []
   ) {
     super(message);
     this.name = 'HubUpdateHeldError';
