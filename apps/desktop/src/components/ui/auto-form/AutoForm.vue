@@ -27,12 +27,7 @@ const emits = defineEmits<{
 const { dependencies } = toRefs(props);
 provideDependencies(dependencies as any);
 
-const shapes = computed(
-  () =>
-    fieldShapes(getObjectFormSchema(props.schema)) as {
-      [key in keyof T]: Shape;
-    }
-);
+const shapes = computed(() => fieldShapes(getObjectFormSchema(props.schema)) as Record<string, Shape>);
 
 const fields = computed(() => {
   // @ts-expect-error ignore {} not assignable to object

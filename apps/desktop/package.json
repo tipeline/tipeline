@@ -58,7 +58,7 @@
     "vite-plugin-vue-devtools": "^8.2.1",
     "vitest": "^4.1.10",
     "vue": "^3.4.21",
-    "vue-tsc": "^2.0.6"
+    "vue-tsc": "^3.4.1"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.2",
