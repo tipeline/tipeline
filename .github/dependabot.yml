@@ -1,5 +1,5 @@
-# Dependabot version updates, for GitHub Actions only: the workflows pin every action to a
-# commit SHA, and this keeps those pins current. One grouped pull request a month, against dev.
+# Dependabot version updates for GitHub Actions and Docker base images: the workflows pin every action to a
+# commit SHA and the Dockerfiles pin images by digest; this keeps those pins current. One grouped pull request a month each, against dev.
 # (Security updates for npm packages are turned on in the repository settings and need no entry here.)
 version: 2
 updates:
@@ -10,4 +10,18 @@ updates:
       interval: monthly
     groups:
       github-actions:
+        patterns: ['*']
+  # The Dockerfiles pin their base images by digest; this keeps the digests current.
+  - package-ecosystem: docker
+    directories:
+      - /apps/core
+      - /apps/server/resources
+      - /docker/distributed
+      - /docker/websockets
+      - /docker/npm-install
+    target-branch: dev
+    schedule:
+      interval: monthly
+    groups:
+      docker:
         patterns: ['*']
