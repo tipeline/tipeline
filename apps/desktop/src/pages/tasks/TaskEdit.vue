@@ -392,6 +392,19 @@ const selectedSourceStep = computed(() =>
   selectedIsOwn.value ? sourceStep(debugSelection.value?.identifier) : null
 );
 
+// Where the picked step saves its output ("→ orders"), and that variable as it is now,
+// from the variables of the run it's in (the workflow's, or a sub-workflow's).
+const selectedDestination = computed<string | null>(
+  () => debugSelectedStep.value?.destination || selectedSourceStep.value?.destination || null
+);
+const selectedDestinationVariable = computed(() => {
+  const name = selectedDestination.value;
+  const track = debugSelection.value?.track;
+  if (!name || !track) return null;
+  const list = track === MAIN_TRACK ? activeVariables.value : debugTimeline.subVariables(track)?.variables;
+  return (list ?? []).find((v: any) => v.name === name) ?? null;
+});
+
 // Edit step only where the change can still matter: the step the run waits at, one it
 // hasn't run yet, one in a loop that's still going (later passes run it again), or the
 // failed step of a run that's over (fix it, then run again). A finished step can't be
@@ -1097,6 +1110,8 @@ function onAddAction(item: any) {
               :can-open-run="!!debugSelectedTrack?.pipelineId"
               :can-edit="canEditSelected"
               :raw-params="selectedSourceStep?.params ?? null"
+              :destination="selectedDestination"
+              :destination-variable="selectedDestinationVariable"
               @open-run="openDebugRun(debugSelectedTrack)"
               @run="onNext"
               @skip="onSkip"

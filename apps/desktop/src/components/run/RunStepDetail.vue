@@ -26,6 +26,8 @@ const props = defineProps<{
   // The output grows with the panel around it (the debugger's resizable bottom panel)
   // instead of stopping at a fixed height. The panel must be a size container.
   fill?: boolean;
+  // Leave out "→ saved to orders" by the output: the debugger shows it in its own header.
+  hideDestination?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -192,7 +194,7 @@ const runDotClass = (status: string) =>
     <div v-else-if="hasResult" class="flex flex-col gap-1.5 min-w-0">
       <p class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {{ t('runDetail.output') }}
-        <span v-if="action.destination" class="ml-1 normal-case tracking-normal font-medium text-emerald-700 dark:text-emerald-400">
+        <span v-if="action.destination && !hideDestination" class="ml-1 normal-case tracking-normal font-medium text-emerald-700 dark:text-emerald-400">
           {{ t('runDetail.savedTo', { name: action.destination }) }}
         </span>
       </p>

@@ -22,6 +22,11 @@ const props = defineProps<{
   canEdit?: boolean;
   /** The step's settings as saved, to say which input came out empty. */
   rawParams?: Record<string, unknown> | null;
+  /** The variable the step saves its output to, from the step as saved, so it shows
+   *  before the step runs too. */
+  destination?: string | null;
+  /** That variable as it is now (the debugger's variables column), if it's one of them. */
+  destinationVariable?: { value: unknown; type?: string } | null;
 }>();
 
 const emit = defineEmits<{ openRun: []; run: []; skip: []; retry: []; edit: [] }>();
@@ -75,6 +80,20 @@ const emptyInputs = computed(() => {
     .map(([key]) => ({ key, template: String(props.rawParams?.[key]) }));
 });
 
+// "→ orders": where the output goes. Core's name once the step ran, else the saved one.
+const destination = computed(() => props.action?.destination || props.destination || null);
+
+// Before the step runs: what the variable holds now, which its output will replace.
+const destinationNow = computed(() => {
+  if (!waitingNext.value || !destination.value || !props.destinationVariable) return null;
+  const { value, type } = props.destinationVariable;
+  if (type === 'secret') return '••••••';
+  if (value === null || value === undefined || value === '') return t('debugInspector.destinationEmpty');
+  if (Array.isArray(value)) return `[ ${t('apps.json.items', { count: value.length }, value.length)} ]`;
+  const text = typeof value === 'string' ? JSON.stringify(value) : safeStringify(value);
+  return text.length > 60 ? `${text.slice(0, 59)}…` : text;
+});
+
 const copied = ref(false);
 async function copyStep() {
   const { actions, ...input } = shown.value?.params ?? {};
@@ -119,6 +138,19 @@ async function copyStep() {
         </span>
         <span class="truncate text-sm font-semibold">{{ title }}</span>
         <span class="font-mono text-xs text-muted-foreground">{{ stepLabel(action) }}<template v-if="took"> · {{ took }}</template></span>
+        <span
+          v-if="destination"
+          class="min-w-0 truncate text-xs text-muted-foreground"
+          :title="t('debugInspector.savesToHint', { name: destination })"
+          data-testid="debug-step-destination"
+        >
+          →
+          <span class="font-mono font-medium text-emerald-700 dark:text-emerald-400">{{ destination }}</span>
+          <template v-if="destinationNow">
+            · {{ t('debugInspector.destinationNow') }}
+            <span class="font-mono" data-testid="debug-step-destination-now">{{ destinationNow }}</span>
+          </template>
+        </span>
         <div class="ml-auto flex flex-wrap items-center gap-1">
           <template v-if="waitingNext">
             <Button size="sm" class="h-7" data-testid="debug-run-step" @click="emit('run')">
@@ -177,7 +209,7 @@ async function copyStep() {
           </div>
         </template>
         <p v-else-if="waitingFailed" class="mb-3 text-xs text-muted-foreground">{{ t('debugInspector.failedNote') }}</p>
-        <RunStepDetail :action="shown" :ended="ended" tree fill />
+        <RunStepDetail :action="shown" :ended="ended" tree fill hide-destination />
       </div>
     </template>
   </div>
