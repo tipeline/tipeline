@@ -25,7 +25,6 @@ const SOCKET_PATH =
     : `${process.env.TIPELINE_IPC_SOCKET_ROOT || '/tmp/'}app.tipeline_core`;
 const READY_POLL_MS = 250;
 const READY_TIMEOUT_MS = 25_000;
-const SQLITE_SETUP_TIMEOUT_MS = 120_000;
 
 function probeSocket(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -59,26 +58,18 @@ export default class Core {
   }
 
   /**
-   * npm 12 skips install scripts by default, which leaves better-sqlite3 without its binary, and
-   * a new major Node version needs a different one. Upgrades don't run `tipeline install`, so
-   * `start` checks too.
+   * better-sqlite3 ships a prebuilt Node-API binary for each platform inside its package, so it
+   * needs no install script and keeps working across Node versions. Checked before Core starts
+   * anyway: a platform without a binary would otherwise fail deep inside Core's log.
    */
   private static ensureSqlite(): void {
     const coreRequire = createRequire(Core.corePath('package.json'));
     const sqliteDir = path.dirname(coreRequire.resolve('better-sqlite3/package.json'));
     if (Core.sqliteLoads(sqliteDir)) return;
 
-    const sqliteRequire = createRequire(path.join(sqliteDir, 'package.json'));
-    spawnSync(process.execPath, [sqliteRequire.resolve('prebuild-install/bin.js')], {
-      cwd: sqliteDir,
-      stdio: 'ignore',
-      timeout: SQLITE_SETUP_TIMEOUT_MS,
-    });
-    if (Core.sqliteLoads(sqliteDir)) return;
-
     throw new Error(
-      'Could not set up the SQLite module Tipeline needs. Check your internet connection, then ' +
-        'reinstall with: npm i -g @tipeline/cli --allow-scripts=better-sqlite3'
+      `The SQLite module Tipeline needs doesn't load on this computer (${process.platform}-${process.arch}, ` +
+        `Node ${process.versions.node}). Reinstall with: npm i -g @tipeline/cli`
     );
   }
 

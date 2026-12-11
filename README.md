@@ -39,8 +39,8 @@ schedule, an app or the Assistant.
 ## Get Tipeline
 
 - **Desktop app**: download the installer from the
-  [latest release](https://github.com/tipeline/tipeline/releases/latest) (macOS, Apple silicon).
-- **CLI**: `npm i -g @tipeline/cli --allow-scripts=better-sqlite3` (Node 24), then
+  [latest release](https://github.com/tipeline/tipeline/releases/latest) (macOS 13 or later, Apple silicon).
+- **CLI**: `npm i -g @tipeline/cli` (Node 24), then
   `tipeline start`.
 
 See the [installation guide](https://tipeline.com/guide/installation) and the

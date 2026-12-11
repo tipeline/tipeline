@@ -1,4 +1,4 @@
-FROM node:24
+FROM node:24@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
 
 WORKDIR /app
 
@@ -6,7 +6,7 @@ COPY package*.json ./
 COPY packages/ ./packages/
 COPY apps/server/ ./apps/server/
 
-RUN npm install --ignore-scripts
+RUN npm ci --ignore-scripts
 RUN npm rebuild better-sqlite3
 # The Server runs the assistant itself (@tipeline/agent).
 RUN npm -w packages/agent run build

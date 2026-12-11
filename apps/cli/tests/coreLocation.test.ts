@@ -56,8 +56,6 @@ function fakeSocket(event: 'connect' | 'error') {
   };
 }
 
-const isPrebuild = (call: unknown[]) => String((call[1] as string[])[0]).includes('prebuild-install');
-
 describe('Core location', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -115,29 +113,18 @@ describe('Core location', () => {
     });
   });
 
-  it('fetches the SQLite binary when it does not load, then carries on', () => {
-    spawnSync
-      .mockReturnValueOnce({ status: 1 })
-      .mockReturnValueOnce({ status: 0 })
-      .mockReturnValueOnce({ status: 0 });
-
+  it('checks the SQLite module loads, then carries on', () => {
     new Core().install();
 
-    expect(spawnSync.mock.calls.filter(isPrebuild)).toHaveLength(1);
+    expect(spawnSync.mock.calls[0]?.[1]?.[1]).toContain(':memory:');
     expect(spawnSync.mock.calls.at(-1)?.[1]).toEqual([path.join(coreRoot, 'dist/engine/Install.js')]);
   });
 
-  it('does not fetch the SQLite binary when it already loads', () => {
-    new Core().install();
-
-    expect(spawnSync.mock.calls.filter(isPrebuild)).toHaveLength(0);
-  });
-
-  it('explains how to recover when the SQLite binary cannot be fetched', () => {
+  it('says how to recover when the SQLite module does not load, before running Core', () => {
     spawnSync.mockReturnValue({ status: 1 });
 
-    expect(() => new Core().install()).toThrow('--allow-scripts=better-sqlite3');
-    expect(spawnSync.mock.calls.at(-1)?.[1]?.[0]).not.toContain('Install.js');
+    expect(() => new Core().install()).toThrow('Reinstall with: npm i -g @tipeline/cli');
+    expect(spawnSync).toHaveBeenCalledTimes(1);
   });
 
   it('reports the logged reason when Core exits during start', async () => {
