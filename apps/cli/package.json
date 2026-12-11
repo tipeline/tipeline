@@ -26,7 +26,7 @@
     "cli-table3": "^0.6.5",
     "commander": "^13.1.0",
     "fs-extra": "^11.3.0",
-    "node-ipc": "^12.0.0",
+    "node-ipc": "14.0.0",
     "ws": "^8.20.0"
   },
   "devDependencies": {

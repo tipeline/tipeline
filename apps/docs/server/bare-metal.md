@@ -61,7 +61,7 @@ sudo chown tipeline:tipeline /var/lib/tipeline /tmp/tipeline
 ```
 
 - `/var/lib/tipeline`: Core's persistent SQLite database (Core itself still uses SQLite locally; only the *server*'s data lives in Postgres)
-- `/tmp/tipeline`: IPC socket, ephemeral, recreated on boot
+- `/tmp/tipeline`: IPC socket, ephemeral, recreated on boot. It must belong to the user Core runs as (`tipeline`); Core sets it to `0700`, so the Server has to run as that user too
 
 ## 7. Create the environment file
 

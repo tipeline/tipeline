@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { constants as osConstants, homedir } from 'os';
 import fs from 'fs-extra';
 import { corePidFile, runningCorePid } from '@tipeline/utils/coreProcess';
+import { connectableCoreSocketPath } from '@tipeline/utils/coreSocket';
 import {
   coreServiceIsDesktop,
   coreServiceSupport,
@@ -19,16 +20,12 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
-const SOCKET_PATH =
-  process.platform === 'win32'
-    ? '\\\\.\\pipe\\app.tipeline_core'
-    : `${process.env.TIPELINE_IPC_SOCKET_ROOT || '/tmp/'}app.tipeline_core`;
 const READY_POLL_MS = 250;
 const READY_TIMEOUT_MS = 25_000;
 
 function probeSocket(): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = net.connect(SOCKET_PATH);
+    const socket = net.connect(connectableCoreSocketPath());
     socket.once('connect', () => {
       socket.destroy();
       resolve(true);

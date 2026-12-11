@@ -39,18 +39,15 @@ lockfile is regenerated (about 270 unrelated package changes).
 | `glob` 13, `minimatch` 10 (dev) | `@vue/test-utils` 2.6.0 → `js-beautify` 2.0.3 | a `js-beautify` release on `editorconfig` 4 / `glob` 14 |
 | `glob`, `minimatch` (dev) | electron-builder 26 (`@electron/asar`, `@electron/universal`, `temp`) | electron-builder 27, with tar above |
 | `vite` 5, `esbuild` 0.21 (dev, docs site) | `vitepress` 1.6.4 | `vitepress` 2 stable (now `2.0.0-alpha.21`) |
-| `glob` 7 via `copyfiles` (production) | `node-ipc` 12 | our move to `node-ipc` 14, which changes the socket location (see below) |
 
-### node-ipc 14
+### After 0.5: remove the old socket location
 
-14.0.0 drops `copyfiles`, and the code looked clean (same maintainer, MIT, no network or
-process calls). It changes where local sockets live: a per-user directory
-(`$TMPDIR/node-ipc-<uid>/` or `$XDG_RUNTIME_DIR/node-ipc/`) instead of `/tmp/`, checked for
-owner and mode when the server starts. Core, the CLI, Desktop and Server must move together,
-`apps/cli/src/Core.ts` and Desktop's `CoreLauncher.ts` (which look for `/tmp/app.tipeline_core`
-to see whether Core runs) must follow, and an older CLI or Desktop won't find a newer Core.
-Other changes: `null` and empty-string payloads are no longer turned into `{}`, and servers no
-longer read `data.id` unless `identifyPeer` is set.
+0.5 moved Core's socket from `/tmp/app.tipeline_core` to `~/.tipeline/ipc/` (node-ipc 14; see
+`apps/docs/internals/node-ipc-14.md`). For one release, clients still find a Core from before
+0.5 at the old path, and Core links the old path to the new socket for older CLIs. In the
+release after, remove `connectableCoreSocketRoot`/`connectableCoreSocketPath` (use
+`coreSocketRoot`/`coreSocketPath`), `linkLegacyCoreSocket`/`unlinkLegacyCoreSocket` and
+`LEGACY_CORE_SOCKET_PATH` from `packages/utils/src/coreSocket.ts`, and their tests.
 
 ---
 
