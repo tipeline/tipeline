@@ -1,4 +1,4 @@
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS builder
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS builder
 
 # Build tools needed for native modules (better-sqlite3, sharp, etc.)
 RUN apt-get update \
@@ -25,7 +25,7 @@ COPY apps/core/ apps/core/
 RUN npm -w apps/core run build
 
 # ──────────────────────────────────────────────────────────────────────────────
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS runtime
 
 # Needed at runtime for native addons (better-sqlite3, sharp).
 RUN apt-get update \
