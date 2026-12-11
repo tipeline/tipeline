@@ -31,12 +31,12 @@ const jsonObjectSchema = z
     try {
       const parsed = JSON.parse(val);
       if (typeof parsed !== 'object' || Array.isArray(parsed) || parsed === null) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Must be a JSON object, not an array' });
+        ctx.addIssue({ code: 'custom', message: 'Must be a JSON object, not an array' });
         return z.NEVER;
       }
       return parsed;
     } catch {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Must be valid JSON' });
+      ctx.addIssue({ code: 'custom', message: 'Must be valid JSON' });
       return z.NEVER;
     }
   });

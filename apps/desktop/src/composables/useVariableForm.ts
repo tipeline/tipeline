@@ -1,4 +1,4 @@
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import { useForm } from 'vee-validate';
 import { watch, computed } from 'vue';
 import * as z from 'zod';
@@ -13,7 +13,7 @@ interface UseVariableFormOptions {
     (e: 'update:name', value: string): void;
     (e: 'onSubmit', value: any): void;
   };
-  valueSchema: z.ZodTypeAny;
+  valueSchema: z.ZodType;
 }
 
 export function useVariableForm({

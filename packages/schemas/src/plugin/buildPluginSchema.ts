@@ -9,11 +9,12 @@
 // since a ZodType isn't serializable. Only the plain PluginParamDef[]/
 // PluginFieldRule[] JSON crosses that boundary; each side derives its own
 // (identical) schema from it.
-import { z, ZodTypeAny } from 'zod';
+import { z } from 'zod';
+import { zod3Refinement } from '../zodMessages';
 import type { PluginParamDef, PluginFieldRule } from '@tipeline/types';
 import { orTemplateString } from '../templateValidation';
 
-function concreteFieldSchema(def: PluginParamDef): ZodTypeAny {
+function concreteFieldSchema(def: PluginParamDef): z.ZodType {
   switch (def.type) {
     case 'number': {
       let num = z.coerce.number();
@@ -51,14 +52,19 @@ function concreteFieldSchema(def: PluginParamDef): ZodTypeAny {
   }
 }
 
-function fieldToZod(def: PluginParamDef): ZodTypeAny {
+function fieldToZod(def: PluginParamDef): z.ZodType {
   // 'variable' fields are already either a live value or a raw {= x =}
   // string handled by concreteFieldSchema's z.any() — no need to also wrap
   // them in the {{ }} template-string union below.
   const base =
     def.type === 'variable' ? concreteFieldSchema(def) : orTemplateString(concreteFieldSchema(def));
-  const withDefault = def.default !== undefined ? base.default(def.default) : base;
-  return def.required ? withDefault : withDefault.optional();
+  // An optional param's default is for forms and the plugin itself: the check never filled it in.
+  if (!def.required) return base.optional();
+  // A required one's default is checked like a value ("5" for a number becomes 5).
+  const withDefault = def.default !== undefined ? base.prefault(def.default) : base;
+  // A required 'variable' param could always be left out of the check (it fails when the
+  // plugin runs); zod 4 would reject a missing z.any(), so keep that rule.
+  return def.type === 'variable' ? withDefault.optional() : withDefault;
 }
 
 /**
@@ -71,8 +77,8 @@ function fieldToZod(def: PluginParamDef): ZodTypeAny {
 export function buildPluginSchema(
   defs: PluginParamDef[] = [],
   rules: PluginFieldRule[] = []
-): ZodTypeAny {
-  const shape: Record<string, ZodTypeAny> = {};
+): z.ZodType {
+  const shape: Record<string, z.ZodType> = {};
   for (const def of defs) {
     shape[def.name] = fieldToZod(def);
   }
@@ -87,12 +93,12 @@ export function buildPluginSchema(
         const val = (data as Record<string, any>)?.[field];
         if (val === undefined || val === null || val === '') {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: `"${field}" is required when "${rule.when.field}" is ${JSON.stringify(rule.when.equals)}`,
             path: [field],
           });
         }
       }
     }
-  });
+  }, zod3Refinement);
 }

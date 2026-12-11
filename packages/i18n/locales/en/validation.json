@@ -75,5 +75,14 @@
   "action.variable.name.pattern": "Name can only contain letters, numbers, and underscores, cannot start with an underscore, optionally prefixed with \"_global.\"",
   "system.pid.invalid": "Must be numeric string",
   "project.instructions.invalid": "Instructions must be text",
-  "project.instructions.tooLong": "Keep instructions under 4000 characters"
+  "project.instructions.tooLong": "Keep instructions under 4000 characters",
+  "project.name.required": "Name is required",
+  "project.name.invalid": "Name must be text",
+  "project.description.invalid": "Description must be text",
+  "project.color.invalid": "Color must be text",
+  "tag.label.required": "Label is required",
+  "tag.label.invalid": "Label must be text",
+  "tag.label.tooLong": "Keep the label under 50 characters",
+  "cache.ttl.invalid": "Use seconds or a number with s, m, h or d (for example 15m)",
+  "cache.ttl.tooLong": "Keep results for 30 days at most"
 }

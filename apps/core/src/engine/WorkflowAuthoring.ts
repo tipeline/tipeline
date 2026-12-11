@@ -1,10 +1,20 @@
 import { splitPluginKey } from '@tipeline/utils';
-import type { ZodTypeAny } from 'zod';
+import type { z } from 'zod';
 import {
+  arrayElement,
+  defaultValueOf,
+  enumValues,
   getAvailableGroups,
   getGroupActionsMap,
   getGroupMeta,
   getValidation,
+  innerSchema,
+  isRefinedString,
+  literalValue,
+  objectShape,
+  pipeKind,
+  schemaKind,
+  unionOptions,
 } from '@tipeline/schemas';
 import { Parser } from '@utils/Parser';
 import { TaskValidator } from '@validation/TaskValidation';
@@ -113,36 +123,16 @@ export function listActionGroups(): ActionGroupSummary[] {
 }
 
 /** Peels off wrappers that don't change what a field accepts. */
-function unwrap(schema: ZodTypeAny): ZodTypeAny {
-  let current: any = schema;
-  for (let i = 0; i < 10 && current?._def; i++) {
-    const { typeName } = current._def;
-    if (typeName === 'ZodOptional' || typeName === 'ZodNullable' || typeName === 'ZodDefault' || typeName === 'ZodCatch') {
-      current = current._def.innerType;
-    } else if (typeName === 'ZodEffects') {
-      current = current._def.schema;
-    } else if (typeName === 'ZodBranded') {
-      current = current._def.type;
-    } else if (typeName === 'ZodLazy') {
-      current = current._def.getter();
-    } else if (typeName === 'ZodPipeline') {
-      current = current._def.in;
-    } else {
-      break;
-    }
+const WRAPPERS = ['ZodOptional', 'ZodNullable', 'ZodDefault', 'ZodCatch', 'ZodEffects', 'ZodLazy', 'ZodPipeline'];
+
+function unwrap(schema: z.ZodType): z.ZodType {
+  let current: z.ZodType = schema;
+  for (let i = 0; i < 10 && WRAPPERS.includes(schemaKind(current)); i++) {
+    const inner = innerSchema(current, { pipelines: true });
+    if (!inner) break;
+    current = inner;
   }
   return current;
-}
-
-function defaultOf(schema: ZodTypeAny): unknown {
-  let current: any = schema;
-  for (let i = 0; i < 10 && current?._def; i++) {
-    if (current._def.typeName === 'ZodDefault') return current._def.defaultValue();
-    if (current._def.innerType) current = current._def.innerType;
-    else if (current._def.schema) current = current._def.schema;
-    else break;
-  }
-  return undefined;
 }
 
 /**
@@ -150,24 +140,21 @@ function defaultOf(schema: ZodTypeAny): unknown {
  * template (preNumber in packages/schemas/src/actions/math.ts): a preprocess
  * around a refined string. They take numbers, so say so.
  */
-function isNumberOrTemplate(schema: ZodTypeAny): boolean {
-  let current: any = schema;
-  while (current?._def && ['ZodOptional', 'ZodDefault', 'ZodNullable'].includes(current._def.typeName)) {
-    current = current._def.innerType;
+function isNumberOrTemplate(schema: z.ZodType): boolean {
+  let current: z.ZodType | null = schema;
+  while (current && ['ZodOptional', 'ZodDefault', 'ZodNullable'].includes(schemaKind(current))) {
+    current = innerSchema(current);
   }
-  const def = current?._def;
-  if (def?.typeName !== 'ZodEffects' || def.effect?.type !== 'preprocess') return false;
-  const refined = def.schema?._def;
-  return refined?.typeName === 'ZodEffects' && refined.effect?.type === 'refinement' && refined.schema?._def?.typeName === 'ZodString';
+  return pipeKind(current) === 'preprocess' && isRefinedString(innerSchema(current));
 }
 
 /** A short, readable type: number, string, "a" | "b", string[], object, steps. */
-export function describeType(schema: ZodTypeAny, depth = 0): string {
+export function describeType(schema: z.ZodType, depth = 0): string {
   if (isNumberOrTemplate(schema)) return 'number';
-  const inner: any = unwrap(schema);
-  const def = inner?._def;
-  if (!def || depth > 4) return 'any';
-  switch (def.typeName) {
+  const inner = unwrap(schema);
+  const kind = schemaKind(inner);
+  if (!kind || depth > 4) return 'any';
+  switch (kind) {
     case 'ZodString':
       return 'string';
     case 'ZodNumber':
@@ -177,21 +164,17 @@ export function describeType(schema: ZodTypeAny, depth = 0): string {
     case 'ZodDate':
       return 'date';
     case 'ZodLiteral':
-      return JSON.stringify(def.value);
+      return JSON.stringify(literalValue(inner));
     case 'ZodEnum':
-      return (def.values as string[]).map((v) => JSON.stringify(v)).join(' | ');
-    case 'ZodNativeEnum':
-      return Object.values(def.values).map((v) => JSON.stringify(v)).join(' | ');
+      return (enumValues(inner) ?? []).map((v) => JSON.stringify(v)).join(' | ');
     case 'ZodArray':
-      return `${describeType(def.type, depth + 1)}[]`;
+      return `${describeType(arrayElement(inner)!, depth + 1)}[]`;
     case 'ZodObject':
     case 'ZodRecord':
       return 'object';
-    case 'ZodUnion':
-    case 'ZodDiscriminatedUnion': {
-      const options: ZodTypeAny[] = Array.isArray(def.options) ? def.options : [...def.options.values()];
+    case 'ZodUnion': {
       // orTemplateString adds a template-only string option; every field takes templates anyway.
-      const kinds = [...new Set(options.map((o) => describeType(o, depth + 1)))];
+      const kinds = [...new Set(unionOptions(inner).map((o) => describeType(o, depth + 1)))];
       const typed = kinds.filter((k) => k !== 'string');
       return (typed.length > 0 && kinds.length > 1 ? typed : kinds).join(' | ');
     }
@@ -200,10 +183,8 @@ export function describeType(schema: ZodTypeAny, depth = 0): string {
   }
 }
 
-function objectShape(schema: ZodTypeAny): Record<string, ZodTypeAny> | null {
-  const inner: any = unwrap(schema);
-  if (inner?._def?.typeName !== 'ZodObject') return null;
-  return typeof inner.shape === 'function' ? inner.shape() : inner.shape;
+function fieldsOf(schema: z.ZodType): Record<string, z.ZodType> | null {
+  return objectShape(unwrap(schema));
 }
 
 function describeBuiltIn(group: string, name: string): ActionDescription | null {
@@ -213,10 +194,10 @@ function describeBuiltIn(group: string, name: string): ActionDescription | null 
   } catch {
     return null;
   }
-  const shape = objectShape(validation.schema) ?? {};
+  const shape = fieldsOf(validation.schema) ?? {};
   const fieldConfig = validation.fieldConfig ?? {};
   const fields: ActionField[] = Object.entries(shape).map(([field, schema]) => {
-    const fallback = defaultOf(schema);
+    const fallback = defaultValueOf(schema);
     // Nested steps (loops, conditions) are lists of actions, not plain arrays.
     const type = field === 'actions' ? 'steps (a list of actions run inside this one)' : describeType(schema);
     return {
@@ -259,7 +240,7 @@ export function exampleIsUsable(group: string, name: string, yaml: string): bool
   }
   const own = allSteps(Array.isArray(steps) ? steps : [steps]).filter((s) => s?.group === group && s?.name === name);
   if (own.length === 0) return false;
-  let schema: ZodTypeAny;
+  let schema: z.ZodType;
   try {
     schema = getValidation(group as any, name, 'creation').schema;
   } catch {
@@ -392,7 +373,7 @@ function checkSteps(
       }
     }
 
-    let schema: ZodTypeAny | null = null;
+    let schema: z.ZodType | null = null;
     try {
       schema = getValidation(action.group as any, action.name, 'creation').schema;
     } catch {

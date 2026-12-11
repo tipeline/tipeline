@@ -75,5 +75,14 @@
   "action.variable.name.pattern": "El nombre solo puede contener letras, números y guiones bajos, no puede empezar con un guion bajo, opcionalmente prefijado con \"_global.\"",
   "system.pid.invalid": "Debe ser una cadena numérica",
   "project.instructions.invalid": "Las instrucciones deben ser texto",
-  "project.instructions.tooLong": "Las instrucciones deben tener menos de 4000 caracteres"
+  "project.instructions.tooLong": "Las instrucciones deben tener menos de 4000 caracteres",
+  "project.name.required": "El nombre es obligatorio",
+  "project.name.invalid": "El nombre debe ser texto",
+  "project.description.invalid": "La descripción debe ser texto",
+  "project.color.invalid": "El color debe ser texto",
+  "tag.label.required": "La etiqueta es obligatoria",
+  "tag.label.invalid": "La etiqueta debe ser texto",
+  "tag.label.tooLong": "La etiqueta debe tener menos de 50 caracteres",
+  "cache.ttl.invalid": "Usa segundos o un número con s, m, h o d (por ejemplo 15m)",
+  "cache.ttl.tooLong": "Guarda los resultados 30 días como máximo"
 }

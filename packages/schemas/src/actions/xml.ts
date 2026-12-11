@@ -22,11 +22,11 @@ export const validations = {
     {
       runtime: z.object({
         xml: xmlInput,
-        ignoreAttributes: z.boolean().optional().default(false),
+        ignoreAttributes: z.boolean().optional().prefault(false),
       }),
       creation: z.object({
         xml: z.string(),
-        ignoreAttributes: z.boolean().optional().default(false),
+        ignoreAttributes: z.boolean().optional().prefault(false),
       }),
     },
     {

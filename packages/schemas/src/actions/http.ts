@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyValue } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 import { orTemplateString } from './../templateValidation';
 
@@ -91,13 +92,13 @@ export const validations = {
   downloadFile: createValidationPair(
     {
       runtime: z.object({
-        browser: z.any(),
+        browser: anyValue(),
         url: z.string().url(),
         path: z.string().min(1),
         allowPrivateNetwork: z.boolean().optional(),
       }),
       creation: z.object({
-        browser: z.any(),
+        browser: anyValue(),
         url: z.string().url(),
         path: z.string().min(1),
         allowPrivateNetwork: z.boolean().optional(),

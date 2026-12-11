@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyValue } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 import { orTemplateString } from './../templateValidation';
 
@@ -156,14 +157,14 @@ export const validations = {
   stringify: createValidationPair(
     {
       runtime: z.object({
-        value: z.any(),
-        pretty: z.boolean().optional().default(false),
-        indent: z.number().int().positive().optional().default(2),
+        value: anyValue(),
+        pretty: z.boolean().optional().prefault(false),
+        indent: z.number().int().positive().optional().prefault(2),
       }),
       creation: z.object({
-        value: z.any(),
-        pretty: z.boolean().optional().default(false),
-        indent: z.number().int().positive().optional().default(2),
+        value: anyValue(),
+        pretty: z.boolean().optional().prefault(false),
+        indent: z.number().int().positive().optional().prefault(2),
       }),
     },
     {
@@ -647,11 +648,11 @@ export const validations = {
     {
       runtime: z.object({
         template: z.string(),
-        data: z.record(z.unknown()).optional().default({}),
+        data: z.record(z.string(), z.unknown()).optional().prefault({}),
       }),
       creation: z.object({
         template: z.string(),
-        data: z.union([z.record(z.any()), z.string()]).optional(),
+        data: z.union([z.record(z.string(), z.any()), z.string()]).optional(),
       }),
     },
     {
@@ -674,11 +675,11 @@ export const validations = {
     {
       runtime: z.object({
         content: z.string(),
-        format: z.enum(['plain', 'html', 'markdown', 'css']).optional().default('plain'),
+        format: z.enum(['plain', 'html', 'markdown', 'css']).optional().prefault('plain'),
       }),
       creation: z.object({
         content: z.string(),
-        format: z.enum(['plain', 'html', 'markdown', 'css']).optional().default('plain'),
+        format: z.enum(['plain', 'html', 'markdown', 'css']).optional().prefault('plain'),
       }),
     },
     {

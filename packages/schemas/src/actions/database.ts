@@ -18,7 +18,7 @@ export const validations = {
         configuration: z.object({}).passthrough(),
       }),
       creation: z.object({
-        configuration: orTemplateString(z.record(z.any())),
+        configuration: orTemplateString(z.record(z.string(), z.any())),
       }),
     },
     {

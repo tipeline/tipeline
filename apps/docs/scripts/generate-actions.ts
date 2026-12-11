@@ -28,23 +28,27 @@ const SCHEMAS_DIST = path.join(ROOT, 'packages/schemas/dist/index.js');
 
 // ─── Zod type introspection ───────────────────────────────────────────────────
 
+// @tipeline/schemas' schemaInfo helpers (read a schema's structure; zod 3's type names), set
+// in main() from the built package.
+let info: any;
+
+const UNWRAP = ['ZodOptional', 'ZodNullable', 'ZodDefault', 'ZodEffects'];
+
 function unwrapSchema(schema: any): any {
-  if (!schema?._def) return schema;
-  const tn: string = schema._def.typeName ?? '';
-  if (tn === 'ZodOptional' || tn === 'ZodNullable' || tn === 'ZodDefault') {
-    return unwrapSchema(schema._def.innerType);
+  let current = schema;
+  for (let i = 0; i < 10 && UNWRAP.includes(info.schemaKind(current)); i++) {
+    // z.preprocess / z.coerce / .default() — look inside
+    const inner = info.innerSchema(current);
+    if (!inner) break;
+    current = inner;
   }
-  if (tn === 'ZodEffects') {
-    // z.preprocess / z.refine / z.coerce — look inside
-    return unwrapSchema(schema._def.schema);
-  }
-  return schema;
+  return current;
 }
 
 function zodTypeToString(schema: any): string {
-  if (!schema?._def) return 'any';
+  if (!info.schemaKind(schema)) return 'any';
   const core = unwrapSchema(schema);
-  const tn: string = core?._def?.typeName ?? '';
+  const tn: string = info.schemaKind(core);
   switch (tn) {
     case 'ZodString':
       return 'string';
@@ -59,22 +63,22 @@ function zodTypeToString(schema: any): string {
     case 'ZodNull':
       return 'null';
     case 'ZodArray':
-      return `${zodTypeToString(core._def.type)}[]`;
+      return `${zodTypeToString(info.arrayElement(core))}[]`;
     case 'ZodObject':
       return 'object';
     case 'ZodRecord':
       return 'Record&lt;string, any&gt;';
     case 'ZodEnum': {
-      const values: string[] = core._def.values;
+      const values: string[] = info.enumValues(core) ?? [];
       return values.map((v) => `\`${v}\``).join(' \\| ');
     }
     case 'ZodUnion': {
-      const types: string[] = (core._def.options as any[]).map(zodTypeToString);
+      const types: string[] = (info.unionOptions(core) as any[]).map(zodTypeToString);
       const unique = [...new Set(types)];
       return unique.join(' \\| ');
     }
     case 'ZodLiteral':
-      return `\`${core._def.value}\``;
+      return `\`${info.literalValue(core)}\``;
     case 'ZodTuple':
       return 'tuple';
     default:
@@ -83,23 +87,22 @@ function zodTypeToString(schema: any): string {
 }
 
 function isRequired(schema: any): boolean {
-  if (!schema?._def) return true;
-  const tn: string = schema._def.typeName ?? '';
+  const tn: string = info.schemaKind(schema);
+  if (!tn) return true;
+  // A step's any-value fields may be left out but read as required, as they always did.
+  if (info.isShownAsRequired(schema)) return true;
   return tn !== 'ZodOptional' && tn !== 'ZodDefault';
 }
 
 function getDefaultValue(schema: any): string | null {
-  if (!schema?._def) return null;
-  if (schema._def.typeName === 'ZodDefault') {
-    try {
-      const val = schema._def.defaultValue();
-      if (val === undefined || val === null) return null;
-      return JSON.stringify(val);
-    } catch {
-      return null;
-    }
+  if (info.schemaKind(schema) !== 'ZodDefault') return null;
+  try {
+    const val = info.defaultValueOf(schema);
+    if (val === undefined || val === null) return null;
+    return JSON.stringify(val);
+  } catch {
+    return null;
   }
-  return null;
 }
 
 interface ParamRow {
@@ -307,9 +310,9 @@ async function main() {
     process.exit(1);
   }
 
-  const { getGroupValidations, getGroupMeta } = (await import(
-    pathToFileURL(SCHEMAS_DIST).href
-  )) as any;
+  const schemas = (await import(pathToFileURL(SCHEMAS_DIST).href)) as any;
+  const { getGroupValidations, getGroupMeta } = schemas;
+  info = schemas;
 
   const groups = fs
     .readdirSync(ACTIONS_SRC)

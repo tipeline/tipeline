@@ -212,8 +212,8 @@ export const projectMapPlanSchema = z.object({
   nodes: z.array(planNodeSchema).max(500).default([]),
   edges: z.array(planEdgeSchema).max(2000).default([]),
   /** Where the user put each node (by key); the rest are placed automatically. */
-  positions: z.record(z.object({ x: z.number().finite(), y: z.number().finite() })).default({}),
-  meta: z.record(nodeMetaSchema).default({}),
+  positions: z.record(z.string(), z.object({ x: z.number().finite(), y: z.number().finite() })).default({}),
+  meta: z.record(z.string(), nodeMetaSchema).default({}),
   /** Lane names, top to bottom. */
   lanes: z.array(z.string().min(1).max(100)).max(20).default([]),
   /** What the Lanes layout groups by; unset: custom lanes if there are any, else owner. */

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyValue } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 import { orTemplateString } from './../templateValidation';
 import {
@@ -27,7 +28,7 @@ const conditionShape = {
   key: z.string().optional(),
   compareAs: compareAsSchema,
   operator: conditionOperatorSchema,
-  value: z.any(),
+  value: anyValue(),
   ignoreCase: z.boolean().optional(),
 };
 
@@ -52,10 +53,10 @@ export const validations = {
     {
       runtime: z.object({
         text: coerceStrictString(),
-        separator: z.string().default(','),
-        type: z.enum(['json', 'csv', 'lines', 'custom']).default('json'),
-        trim: z.boolean().default(true),
-        elementType: z.enum(['string', 'number', 'boolean', 'auto']).default('string'),
+        separator: z.string().prefault(','),
+        type: z.enum(['json', 'csv', 'lines', 'custom']).prefault('json'),
+        trim: z.boolean().prefault(true),
+        elementType: z.enum(['string', 'number', 'boolean', 'auto']).prefault('string'),
       }),
       creation: z.object({
         text: coerceStrictString(),
@@ -91,8 +92,8 @@ export const validations = {
     {
       runtime: z.object({
         array: z.array(z.any()),
-        separator: z.string().default(','),
-        format: z.enum(['json', 'csv', 'lines']).default('csv'),
+        separator: z.string().prefault(','),
+        format: z.enum(['json', 'csv', 'lines']).prefault('csv'),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
@@ -118,7 +119,7 @@ export const validations = {
     {
       runtime: z.object({
         array: z.array(z.any()),
-        separator: z.string().default(','),
+        separator: z.string().prefault(','),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())).optional(),
@@ -167,11 +168,11 @@ export const validations = {
     {
       runtime: z.object({
         array: z.array(z.any()),
-        value: z.any(),
+        value: anyValue(),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
-        value: z.any(),
+        value: anyValue(),
       }),
     },
     {
@@ -191,11 +192,11 @@ export const validations = {
     {
       runtime: z.object({
         array: z.array(z.any()),
-        value: z.any(),
+        value: anyValue(),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
-        value: z.any(),
+        value: anyValue(),
       }),
     },
     {
@@ -216,7 +217,7 @@ export const validations = {
       runtime: z.object({
         array: z.array(z.any()),
         index: z.number().int(),
-        defaultValue: z.any().default(null),
+        defaultValue: z.any().prefault(null),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
@@ -248,12 +249,12 @@ export const validations = {
     {
       runtime: z.object({
         array: z.array(z.any()),
-        value: z.any(),
-        position: z.enum(['start', 'end']).default('end'),
+        value: anyValue(),
+        position: z.enum(['start', 'end']).prefault('end'),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
-        value: z.any(),
+        value: anyValue(),
         position: z.enum(['start', 'end']).optional(),
       }),
     },
@@ -300,12 +301,12 @@ export const validations = {
       runtime: z.object({
         array: z.array(z.any()),
         index: z.number().int(),
-        value: z.any(),
+        value: anyValue(),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
         index: orTemplateString(z.number().int()),
-        value: z.any(),
+        value: anyValue(),
       }),
     },
     {
@@ -629,7 +630,7 @@ export const validations = {
     {
       runtime: z.object({
         array: z.array(z.any()),
-        depth: z.number().int().min(1).default(1),
+        depth: z.number().int().min(1).prefault(1),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
@@ -728,7 +729,7 @@ export const validations = {
       runtime: z.object({
         array: z.array(z.any()),
         keys: z.array(z.string()).optional(),
-        orders: z.array(z.enum(['asc', 'desc'])).default(['asc']),
+        orders: z.array(z.enum(['asc', 'desc'])).prefault(['asc']),
       }),
       creation: z.object({
         array: orTemplateString(z.array(z.any())),
@@ -779,7 +780,7 @@ export const validations = {
     {
       runtime: z.object({
         array: z.array(z.any()),
-        start: z.number().int().default(0),
+        start: z.number().int().prefault(0),
         end: z.number().int().optional(),
       }),
       creation: z.object({

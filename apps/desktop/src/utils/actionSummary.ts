@@ -1,4 +1,4 @@
-import { getValidation } from '@tipeline/schemas';
+import { getValidation, innerSchema, objectShape } from '@tipeline/schemas';
 import { CONDITION_OPERATOR_LABELS } from '@tipeline/utils';
 import { TEMPLATE_TOKEN_RE } from '@/utils/templateReferences';
 
@@ -120,10 +120,8 @@ function schemaFieldOrder(action: any): string[] {
   if (action?.source === 'plugin') return [];
   try {
     let schema: any = getValidation(action.group, action.name, 'creation')?.schema;
-    for (let i = 0; i < 5 && schema && !schema.shape; i++) {
-      schema = schema._def?.schema ?? schema._def?.innerType;
-    }
-    const shape = typeof schema?.shape === 'function' ? schema.shape() : schema?.shape;
+    for (let i = 0; i < 5 && schema && !objectShape(schema); i++) schema = innerSchema(schema);
+    const shape = objectShape(schema);
     return shape ? Object.keys(shape) : [];
   } catch {
     return [];

@@ -15,7 +15,7 @@ import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import * as z from 'zod';
 import Page from '@/components/Page.vue';
 import NotFoundState from '@/components/NotFoundState.vue';

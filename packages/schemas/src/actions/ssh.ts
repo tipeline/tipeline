@@ -18,7 +18,7 @@ export const validations = {
       }),
       creation: z.object({
         // A record (not string-first) so the builder shows Fields / Raw JSON / Variable.
-        config: orTemplateString(z.record(z.any())),
+        config: orTemplateString(z.record(z.string(), z.any())),
       }),
     },
     {

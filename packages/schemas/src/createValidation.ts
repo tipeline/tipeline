@@ -1,5 +1,6 @@
 // validations/createValidation.ts
 import { z, ZodType } from 'zod';
+import './zodMessages';
 import type { VariableType } from '@tipeline/types';
 
 export type FieldConfig = Record<
@@ -39,8 +40,8 @@ export interface ValidationMeta {
 }
 
 export interface Validation<T = any> {
-  schema: ZodType<T, any, any>;
-  schemaDefinition: () => ZodType<T, any, any>;
+  schema: ZodType<T, any>;
+  schemaDefinition: () => ZodType<T, any>;
   label: string;
   icon: string;
   category: string;
@@ -50,13 +51,13 @@ export interface Validation<T = any> {
   returns?: VariableType | 'any';
   validate: (data: unknown) => T;
   getDisplayName: () => string;
-  withDefaults: (defaults: Record<string, any>) => ZodType<any, any, any>;
+  withDefaults: (defaults: Record<string, any>) => ZodType<any, any>;
 }
 
 function addDefaultsWithPreprocess(
-  schema: ZodType<any, any, any>,
+  schema: ZodType<any, any>,
   defaults: Record<string, any>
-): ZodType<any, any, any> {
+): ZodType<any, any> {
   // Preprocess the entire object to apply defaults
   return z.preprocess((data: any) => {
     if (!data || typeof data !== 'object') {
@@ -77,7 +78,7 @@ function addDefaultsWithPreprocess(
 }
 
 export const createValidation = <T>(
-  schema: ZodType<T, any, any>,
+  schema: ZodType<T, any>,
   meta: ValidationMeta
 ): Validation<T> => ({
   schema,
@@ -87,9 +88,9 @@ export const createValidation = <T>(
   validate: (data) => schema.parse(data),
   getDisplayName: () => `${meta.icon} ${meta.label}`,
   withDefaults: (defaults: Record<string, any>) => {
-    // A refined object (cross-field checks, e.g. conditions) is still an object
-    // underneath, so its fields get defaults the same way.
-    if (schema instanceof z.ZodObject || (schema instanceof z.ZodEffects && schema.innerType() instanceof z.ZodObject)) {
+    // A refined object (cross-field checks, e.g. conditions) is still a ZodObject in zod 4,
+    // so its fields get defaults the same way.
+    if (schema instanceof z.ZodObject) {
       // Use the preprocess approach for most reliable default handling
       return addDefaultsWithPreprocess(schema, defaults);
     }
@@ -101,8 +102,8 @@ export const createValidation = <T>(
 
 export const createValidationPair = <TRuntime, TCreation = TRuntime>(
   schemas: {
-    runtime: ZodType<TRuntime, any, any>;
-    creation?: ZodType<TCreation, any, any>;
+    runtime: ZodType<TRuntime, any>;
+    creation?: ZodType<TCreation, any>;
   },
   meta: ValidationMeta
 ) => ({

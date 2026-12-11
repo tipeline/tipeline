@@ -21,7 +21,7 @@ import AutoFormLabel from './AutoFormLabel.vue'
 import { useOpenWhenFilled } from './useOpenWhenFilled'
 import AutoFormCodeMirrorEditor from './AutoFormCodeMirrorEditor.vue'
 import type { ConfigItem } from './interface'
-import { beautifyObjectName } from './utils'
+import { beautifyObjectName, recordValueKind } from './utils'
 import { parseLenientJsonObject } from '@/utils/lenientJson'
 
 type Mode = 'ui' | 'raw' | 'variable'
@@ -42,16 +42,13 @@ const anyJson = computed(() => !!props.config?.anyJson)
 // Derive the HTML input type for values from the Zod record's valueType.
 // schema is a ZodRecord forwarded by AutoFormField; _def.valueType holds the value schema.
 // Used both to render the correct input (number vs text) and to coerce values in pairsToRecord.
-const valueInputType = computed(() => {
-  const valueTypeName = props.schema?._def?.valueType?._def?.typeName
-  return valueTypeName === 'ZodNumber' ? 'number' : 'text'
-})
+const valueInputType = computed(() => (recordValueKind(props.schema) === 'number' ? 'number' : 'text'))
 
 // Values that can be anything (a script's context, sub-workflow props, request params)
 // rather than text (headers, output names), and a request body's properties: a reference
 // picked into one keeps its type.
 const valueEntries = computed(() =>
-  anyJson.value || ['ZodAny', 'ZodUnknown'].includes(props.schema?._def?.valueType?._def?.typeName)
+  anyJson.value || recordValueKind(props.schema) === 'any'
 )
 
 const { value, setValue } = useField<any>(props.fieldName)

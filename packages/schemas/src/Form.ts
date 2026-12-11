@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { fieldMessages } from './zodMessages';
 
 // Define the field interface
 // Variable types that require runtime context and cannot be set manually.
@@ -43,80 +44,67 @@ export function isExternallySourced(field: Pick<FormFieldConfig, 'valueFromEnv' 
 /**
  * Creates a Zod schema field based on the field type
  */
-function createFieldSchema(field: FormFieldConfig): z.ZodTypeAny {
-  let fieldSchema: z.ZodTypeAny
+function createFieldSchema(field: FormFieldConfig): z.ZodType {
+  let fieldSchema: z.ZodType
 
   switch (field.type) {
     case 'number':
-      fieldSchema = z.number({
-        required_error: `${field.label || field.name} is required`,
-        invalid_type_error: `${field.label || field.name} must be a number`
-      })
+      fieldSchema = z.number(fieldMessages({ required: `${field.label || field.name} is required`, invalid: `${field.label || field.name} must be a number` }))
       // Add default value if provided
       if (field.value !== undefined && typeof field.value === 'number') {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       break
 
     case 'text':
     case 'string':
-      fieldSchema = z.string({
-        required_error: `${field.label || field.name} is required`
-      })
+      fieldSchema = z.string(fieldMessages({ required: `${field.label || field.name} is required` }))
       // Add default value if provided
       if (field.value !== undefined && typeof field.value === 'string') {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       break
 
     case 'email':
-      fieldSchema = z.string({
-        required_error: `${field.label || field.name} is required`
-      }).email('form.email.invalid')
+      fieldSchema = z.string(fieldMessages({ required: `${field.label || field.name} is required` })).email('form.email.invalid')
       // Add default value if provided
       if (field.value !== undefined && typeof field.value === 'string') {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       break
 
     case 'password':
-      fieldSchema = z.string({
-        required_error: 'form.password.required'
-      }).min(8, 'form.password.minLength')
+      fieldSchema = z.string(fieldMessages({ required: 'form.password.required' })).min(8, 'form.password.minLength')
       // Add default value if provided (though uncommon for passwords)
       if (field.value !== undefined && typeof field.value === 'string') {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       break
 
     case 'boolean':
-      fieldSchema = z.boolean({
-        required_error: `${field.label || field.name} is required`
-      })
+      fieldSchema = z.boolean(fieldMessages({ required: `${field.label || field.name} is required` }))
       // Add default value if provided
       if (field.value !== undefined && typeof field.value === 'boolean') {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       // A tick box always gives an answer: unticked is false, and that counts for a
       // required one too (Core accepts false).
       if (field.required && field.value === undefined) {
-        fieldSchema = fieldSchema.default(false)
+        fieldSchema = fieldSchema.prefault(false)
       }
       break
 
     case 'object':
-      fieldSchema = z.record(z.any())
+      fieldSchema = z.record(z.string(), z.any())
       if (field.value !== undefined && typeof field.value === 'object' && !Array.isArray(field.value) && field.value !== null) {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       break
 
     case 'date':
-      fieldSchema = z.string({
-        required_error: `${field.label || field.name} is required`
-      })
+      fieldSchema = z.string(fieldMessages({ required: `${field.label || field.name} is required` }))
       if (field.value !== undefined && typeof field.value === 'string') {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       break
 
@@ -136,17 +124,15 @@ function createFieldSchema(field: FormFieldConfig): z.ZodTypeAny {
       }
       // Add default value if provided
       if (field.value !== undefined && Array.isArray(field.value)) {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
       break
 
     default:
-      fieldSchema = z.string({
-        required_error: `${field.label || field.name} is required`
-      })
+      fieldSchema = z.string(fieldMessages({ required: `${field.label || field.name} is required` }))
       // Add default value if provided
       if (field.value !== undefined && typeof field.value === 'string') {
-        fieldSchema = fieldSchema.default(field.value)
+        fieldSchema = fieldSchema.prefault(field.value)
       }
   }
 
@@ -170,7 +156,7 @@ function createFieldSchema(field: FormFieldConfig): z.ZodTypeAny {
  * Creates a complete Zod schema from an array of form field configurations
  */
 export function createFormSchema(fields: FormFieldConfig[]): z.ZodObject<any> {
-  const schemaObj: Record<string, z.ZodTypeAny> = {}
+  const schemaObj: Record<string, z.ZodType> = {}
 
   fields.forEach(field => {
     if ((NON_EDITABLE_FIELD_TYPES as readonly string[]).includes(field.type)) return

@@ -1,0 +1,203 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`typed schemas for Desktop forms > fills in starting values from defaults 1`] = `
+{
+  "launch": {
+    "headless": "true",
+  },
+  "stringify": {
+    "indent": 2,
+    "pretty": false,
+  },
+  "xmlParse": {
+    "ignoreAttributes": false,
+    "xml": undefined,
+  },
+}
+`;
+
+exports[`typed schemas for Desktop forms > keeps i18n keys and per-field paths 1`] = `
+{
+  "projectEmpty": {
+    "errors": [
+      {
+        "errors": [
+          "project.name.required",
+        ],
+        "path": "name",
+      },
+    ],
+    "value": undefined,
+  },
+  "projectOk": {
+    "errors": [],
+    "value": {
+      "name": "Ops",
+    },
+  },
+  "projectWrong": {
+    "errors": [
+      {
+        "errors": [
+          "project.name.invalid",
+        ],
+        "path": "name",
+      },
+      {
+        "errors": [
+          "project.color.invalid",
+        ],
+        "path": "color",
+      },
+    ],
+    "value": undefined,
+  },
+  "tagBlank": {
+    "errors": [
+      {
+        "errors": [
+          "tag.label.required",
+        ],
+        "path": "label",
+      },
+    ],
+    "value": undefined,
+  },
+  "tagOk": {
+    "errors": [],
+    "value": {
+      "label": "weekly report",
+    },
+  },
+  "taskMetaEmpty": {
+    "errors": [
+      {
+        "errors": [
+          "task.name.required",
+        ],
+        "path": "name",
+      },
+      {
+        "errors": [
+          "task.description.required",
+        ],
+        "path": "description",
+      },
+    ],
+    "value": undefined,
+  },
+  "taskMetaWrong": {
+    "errors": [
+      {
+        "errors": [
+          "task.name.required",
+        ],
+        "path": "name",
+      },
+      {
+        "errors": [
+          "task.description.invalid",
+        ],
+        "path": "description",
+      },
+      {
+        "errors": [
+          "task.tags.invalid",
+        ],
+        "path": "tags",
+      },
+    ],
+    "value": undefined,
+  },
+}
+`;
+
+exports[`typed schemas for Desktop forms > reports union (value or template) fields by path 1`] = `
+{
+  "addBad": {
+    "errors": [
+      {
+        "errors": [
+          "Expected number, received nan",
+          "Required",
+          "Invalid input",
+        ],
+        "path": "augend",
+      },
+      {
+        "errors": [
+          "Expected number, received nan",
+          "Required",
+          "Invalid input",
+        ],
+        "path": "addend",
+      },
+    ],
+    "value": undefined,
+  },
+  "addEmpty": {
+    "errors": [
+      {
+        "errors": [
+          "Expected number, received nan",
+          "Required",
+          "Invalid input",
+        ],
+        "path": "augend",
+      },
+      {
+        "errors": [
+          "Expected number, received nan",
+          "Required",
+          "Invalid input",
+        ],
+        "path": "addend",
+      },
+    ],
+    "value": undefined,
+  },
+  "addOk": {
+    "errors": [
+      {
+        "errors": [
+          "Expected number, received nan",
+          "Required",
+          "Invalid input",
+        ],
+        "path": "augend",
+      },
+      {
+        "errors": [
+          "Expected number, received nan",
+          "Required",
+          "Invalid input",
+        ],
+        "path": "addend",
+      },
+    ],
+    "value": undefined,
+  },
+  "requestBadUrl": {
+    "errors": [
+      {
+        "errors": [
+          "Invalid enum value. Expected 'get' | 'post' | 'put' | 'delete' | 'patch' | 'head' | 'options', received 'GET'",
+        ],
+        "path": "method",
+      },
+    ],
+    "value": undefined,
+  },
+  "requestTemplateUrl": {
+    "errors": [
+      {
+        "errors": [
+          "Invalid enum value. Expected 'get' | 'post' | 'put' | 'delete' | 'patch' | 'head' | 'options', received 'GET'",
+        ],
+        "path": "method",
+      },
+    ],
+    "value": undefined,
+  },
+}
+`;

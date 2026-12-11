@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { zod3Refinement } from '../zodMessages';
 import { createValidationPair } from './../createValidation';
 import { orTemplateString } from './../templateValidation';
 
@@ -194,11 +195,11 @@ export const validations = {
           if (Buffer.from(data.key).length !== expectedLength) {
             ctx.addIssue({
               path: ['key'],
-              code: z.ZodIssueCode.custom,
+              code: 'custom',
               message: `Key must be ${expectedLength} bytes for ${data.algorithm}`,
             });
           }
-        }),
+        }, zod3Refinement),
       // Creation schema is lenient — iv/key may be {{ variable }} template strings.
       creation: z.object({
         message: z.string(),
@@ -237,11 +238,11 @@ export const validations = {
           if (Buffer.from(data.key).length !== expectedLength) {
             ctx.addIssue({
               path: ['key'],
-              code: z.ZodIssueCode.custom,
+              code: 'custom',
               message: `Key must be ${expectedLength} bytes for ${data.algorithm}`,
             });
           }
-        }),
+        }, zod3Refinement),
       // Creation schema is lenient — iv/key may be {{ variable }} template strings.
       creation: z.object({
         encryptedMessage: z.string(),

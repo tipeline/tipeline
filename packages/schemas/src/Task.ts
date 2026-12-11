@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldMessages } from './zodMessages';
 import { createValidationPair } from './createValidation';
 import { stepCacheSchema, workflowCacheSchema } from './cache';
 import { normalizeTagLabels } from './Tag';
@@ -10,10 +11,10 @@ const semverRegex = /^\d+\.\d+\.\d+$/;
  */
 export const actionShapeSchema = z.object({
   group: z
-    .string({ required_error: 'action.group.required', invalid_type_error: 'action.group.invalid' })
+    .string(fieldMessages({ required: 'action.group.required', invalid: 'action.group.invalid' }))
     .min(1, 'action.group.required'),
   name: z
-    .string({ required_error: 'action.name.required', invalid_type_error: 'action.name.invalid' })
+    .string(fieldMessages({ required: 'action.name.required', invalid: 'action.name.invalid' }))
     .min(1, 'action.name.required'),
   params: z.record(z.any(), z.any()).optional(),
   onError: z.enum(['throw', 'continue']).optional(),
@@ -31,42 +32,33 @@ export const actionShapeSchema = z.object({
  */
 export const taskMetaSchema = z.object({
   name: z
-    .string({
-      required_error: 'task.name.required',
-      invalid_type_error: 'task.name.invalid',
-    })
+    .string(fieldMessages({ required: 'task.name.required', invalid: 'task.name.invalid' }))
     .min(1, 'task.name.required'),
   description: z
-    .string({
-      required_error: 'task.description.required',
-      invalid_type_error: 'task.description.invalid',
-    })
+    .string(
+      fieldMessages({ required: 'task.description.required', invalid: 'task.description.invalid' })
+    )
     .min(1, 'task.description.required'),
   author: z
-    .string({
-      required_error: 'task.author.required',
-      invalid_type_error: 'task.author.invalid',
-    })
+    .string(fieldMessages({ required: 'task.author.required', invalid: 'task.author.invalid' }))
     .min(1, 'task.author.required')
     .optional(),
   version: z
-    .string({
-      required_error: 'task.version.required',
-      invalid_type_error: 'task.version.invalid',
-    })
+    .string(fieldMessages({ required: 'task.version.required', invalid: 'task.version.invalid' }))
     .regex(semverRegex, 'task.version.invalid')
     .optional(),
   platform: z
-    .enum(['windows', 'linux', 'macos'], {
-      required_error: 'task.platform.required',
-      invalid_type_error: 'task.platform.invalid',
-    })
+    .enum(
+      ['windows', 'linux', 'macos'],
+      fieldMessages({ required: 'task.platform.required', invalid: 'task.platform.invalid' })
+    )
     .optional(),
   // Lowercased and de-duplicated rather than rejected — see normalizeTagLabels.
   tags: z
-    .array(z.string({ invalid_type_error: 'task.tags.item.invalid' }), {
-      invalid_type_error: 'task.tags.invalid',
-    })
+    .array(
+      z.string(fieldMessages({ invalid: 'task.tags.item.invalid' })),
+      fieldMessages({ invalid: 'task.tags.invalid' })
+    )
     .transform(normalizeTagLabels)
     .optional(),
   // Relative path under `~/.tipeline` (e.g. "assets/tasks/<id>.png"), populated by the
@@ -84,16 +76,16 @@ export const taskSchema = taskMetaSchema.extend({
   cache: workflowCacheSchema.optional(),
   // Run by other workflows for its data, never offered by the assistant as an answer
   // to a request. Drafts can still reuse it as a sub-workflow.
-  helper: z.boolean({ invalid_type_error: 'task.helper.invalid' }).optional(),
+  helper: z.boolean(fieldMessages({ invalid: 'task.helper.invalid' })).optional(),
   pipeline: z.object(
     {
       variables: z.array(z.record(z.any(), z.any())).optional(),
-      actions: z.array(z.record(z.any(), z.any()), {
-        required_error: 'task.actions.required',
-        invalid_type_error: 'task.actions.invalid',
-      }),
+      actions: z.array(
+        z.record(z.any(), z.any()),
+        fieldMessages({ required: 'task.actions.required', invalid: 'task.actions.invalid' })
+      ),
     },
-    { required_error: 'task.pipeline.required', invalid_type_error: 'task.pipeline.invalid' }
+    fieldMessages({ required: 'task.pipeline.required', invalid: 'task.pipeline.invalid' })
   ),
 });
 

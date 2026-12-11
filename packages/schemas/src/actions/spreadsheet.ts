@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { anyValue } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 
 const pathReq = () => z.string().min(1);
 const sheetStr = () => z.string();
-const workbookAny = () => z.any();
+const workbookAny = () => anyValue();
 const zeroIdx = () => z.number().min(0);
 
 export const meta = {
@@ -255,8 +256,8 @@ export const validations = {
 
   writeCell: createValidationPair(
     {
-      runtime: z.object({ workbook: workbookAny(), sheet: sheetStr(), row: zeroIdx(), col: zeroIdx(), value: z.any() }),
-      creation: z.object({ workbook: workbookAny(), sheet: sheetStr(), row: zeroIdx(), col: zeroIdx(), value: z.any() }),
+      runtime: z.object({ workbook: workbookAny(), sheet: sheetStr(), row: zeroIdx(), col: zeroIdx(), value: anyValue() }),
+      creation: z.object({ workbook: workbookAny(), sheet: sheetStr(), row: zeroIdx(), col: zeroIdx(), value: anyValue() }),
     },
     {
       label: 'Write Cell', icon: '✍️', category: 'cell', description: 'Write a value to a cell by row and column index.',

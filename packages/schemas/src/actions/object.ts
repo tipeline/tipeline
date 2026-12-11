@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyValue } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 
 export const meta = {
@@ -32,14 +33,14 @@ export const validations = {
   setProperty: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
         property: coerceStrictString(),
-        value: z.any(),
+        value: anyValue(),
       }),
       creation: z.object({
         object: z.string().min(1),
         property: coerceStrictString(),
-        value: z.any(),
+        value: anyValue(),
       }),
     },
     {
@@ -59,7 +60,7 @@ export const validations = {
   hasProperty: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
         property: coerceStrictString(),
       }),
       creation: z.object({
@@ -83,7 +84,7 @@ export const validations = {
   getProperty: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
         property: coerceStrictString(),
         defaultValue: z.any().optional(),
       }),
@@ -114,7 +115,7 @@ export const validations = {
   keys: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
       }),
       creation: z.object({
         object: z.string().min(1),
@@ -139,7 +140,7 @@ export const validations = {
   values: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
       }),
       creation: z.object({
         object: z.string().min(1),
@@ -164,7 +165,7 @@ export const validations = {
   merge: createValidationPair(
     {
       runtime: z.object({
-        objects: z.array(z.record(z.any())),
+        objects: z.array(z.record(z.string(), z.any())),
       }),
       creation: z.object({
         objects: z.array(z.string().min(1)),
@@ -183,7 +184,7 @@ export const validations = {
   pick: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
         properties: z.array(coerceStrictString()),
       }),
       creation: z.object({
@@ -211,7 +212,7 @@ export const validations = {
   omit: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
         properties: z.array(coerceStrictString()),
       }),
       creation: z.object({
@@ -239,7 +240,7 @@ export const validations = {
   clone: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
       }),
       creation: z.object({
         object: z.string().min(1),
@@ -264,7 +265,7 @@ export const validations = {
   entries: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
       }),
       creation: z.object({
         object: z.string().min(1),
@@ -289,7 +290,7 @@ export const validations = {
   deleteProperty: createValidationPair(
     {
       runtime: z.object({
-        object: z.record(z.any()),
+        object: z.record(z.string(), z.any()),
         property: coerceStrictString(),
       }),
       creation: z.object({

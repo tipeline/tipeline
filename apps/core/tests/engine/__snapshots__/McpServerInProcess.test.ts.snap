@@ -1,0 +1,105 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Core tools called in process (for the Tipeline Server) > describes each tool’s input the same way 1`] = `
+{
+  "authoring_guide": {
+    "properties": {},
+    "type": "object",
+  },
+  "check_workflow": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "yaml": {
+        "description": "The whole workflow as YAML",
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "required": [
+      "yaml",
+    ],
+    "type": "object",
+  },
+  "create_draft_workflow": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "schedule": {
+        "description": "When it should run on its own, in plain English or as a cron expression: "every day at 9am", "every weekday at 8:30", "every 15 minutes", "tomorrow at 8am", "0 9 * * 1-5". Leave out when the request does not say.",
+        "type": "string",
+      },
+      "yaml": {
+        "description": "The whole workflow as YAML",
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "required": [
+      "yaml",
+    ],
+    "type": "object",
+  },
+  "describe_actions": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "actions": {
+        "description": "Actions as group.name, e.g. ["math.multiply", "http.request"]",
+        "items": {
+          "type": "string",
+        },
+        "maxItems": 40,
+        "minItems": 1,
+        "type": "array",
+      },
+    },
+    "required": [
+      "actions",
+    ],
+    "type": "object",
+  },
+  "exec_task": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "identifier": {
+        "description": "The installed workflow identifier, as returned by list_tasks or search_workflows",
+        "type": "string",
+      },
+      "variables": {
+        "additionalProperties": {},
+        "description": "Optional variable overrides for this run",
+        "propertyNames": {
+          "type": "string",
+        },
+        "type": "object",
+      },
+    },
+    "required": [
+      "identifier",
+    ],
+    "type": "object",
+  },
+  "list_actions": {
+    "properties": {},
+    "type": "object",
+  },
+  "list_tasks": {
+    "properties": {},
+    "type": "object",
+  },
+  "search_workflows": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "limit": {
+        "description": "How many workflows to return (default 10)",
+        "maximum": 25,
+        "minimum": 1,
+        "type": "integer",
+      },
+      "query": {
+        "description": "A few keywords from the request, e.g. "monthly sales report"",
+        "type": "string",
+      },
+    },
+    "type": "object",
+  },
+}
+`;

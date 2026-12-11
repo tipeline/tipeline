@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import { z } from 'zod';
 import {
   FormControl,
@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 // Create dynamic Zod schema based on fields
 const formSchema = computed(() => {
-  const schemaShape: Record<string, z.ZodTypeAny> = {};
+  const schemaShape: Record<string, z.ZodType> = {};
 
   props.fields.forEach((field) => {
     // Get the appropriate schema for each field type

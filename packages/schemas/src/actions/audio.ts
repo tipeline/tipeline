@@ -206,7 +206,7 @@ export const validations = {
       runtime: z.object({
         audio: audioSchema,
         duration: z.number().positive(),   // seconds
-        start: z.number().min(0).default(0),
+        start: z.number().min(0).prefault(0),
       }),
       creation: z.object({
         audio: stringPath(),
