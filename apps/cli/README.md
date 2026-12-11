@@ -7,13 +7,10 @@ Run and manage [Tipeline](https://github.com/tipeline/tipeline) workflows from t
 Requires Node 24 or later.
 
 ```bash
-npm i -g @tipeline/cli --allow-scripts=better-sqlite3
+npm i -g @tipeline/cli
 tipeline start
 tipeline workflow run my-workflow.yml
 ```
-
-`--allow-scripts=better-sqlite3` sets up the SQLite module during the install. Without it,
-`tipeline start` sets it up on first run, which needs internet access then.
 
 Run `tipeline --help` to see all commands.
 
@@ -34,7 +31,7 @@ Stop the engine first, so the new version is the one that runs:
 
 ```bash
 tipeline stop
-npm i -g @tipeline/cli@latest --allow-scripts=better-sqlite3
+npm i -g @tipeline/cli@latest
 tipeline start
 ```
 
