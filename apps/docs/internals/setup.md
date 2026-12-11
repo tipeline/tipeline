@@ -132,7 +132,7 @@ Values already in Core's environment win. Otherwise a run loads, in order:
 |----------|---------|-------------|
 | `TIPELINE_WS_PORT` | `4000` | WebSocket server port |
 | `TIPELINE_MCP_PORT` | `4002` | MCP tool server port (assistant and AI clients) |
-| `TIPELINE_IPC_SOCKET_ROOT` | node-ipc default | Folder for the IPC socket; Core and everything that connects to it must agree |
+| `TIPELINE_IPC_SOCKET_ROOT` | `~/.tipeline/ipc/` | Folder for the IPC socket (with a trailing `/`); Core and everything that connects to it must agree. Core creates it and keeps it to its own user (`0700`), and refuses a folder another user owns |
 | `TIPELINE_ALLOW_PRIVATE_HTTP` | off | `true` lets `http` actions reach private and internal addresses |
 
 Which job runner Core uses is set in `~/.tipeline/config.json`, not an environment variable.

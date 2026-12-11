@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'crypto';
+import { ipcPayload } from '@tipeline/utils/coreSocket';
 import { runHandler, type ITransport } from '@engine/ITransport';
 
 // How long a connected socket has to send `authenticate` before it's dropped.
@@ -62,16 +63,16 @@ export class IpcTransport implements ITransport {
         this.ipc.server.emit(client, 'unauthorized', { ok: false, event });
         return;
       }
-      runHandler(event, handler, message, client);
+      runHandler(event, handler, ipcPayload(message), client);
     });
   }
 
   emit(client: any, event: string, data: any): void {
-    this.ipc.server.emit(client, event, data);
+    this.ipc.server.emit(client, event, ipcPayload(data));
   }
 
   broadcast(event: string, data: any): void {
-    this.ipc.server.broadcast(event, data);
+    this.ipc.server.broadcast(event, ipcPayload(data));
   }
 
   stop(): void {

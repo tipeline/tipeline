@@ -1,4 +1,5 @@
 import ipc from 'node-ipc';
+import { connectableCoreSocketRoot, ipcPayload } from '@tipeline/utils/coreSocket';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -99,9 +100,7 @@ export class CoreIpcClient {
       ipc.config.id = 'tipeline_server';
       ipc.config.retry = 1500;
       ipc.config.silent = true;
-      if (process.env.TIPELINE_IPC_SOCKET_ROOT) {
-        ipc.config.socketRoot = process.env.TIPELINE_IPC_SOCKET_ROOT;
-      }
+      ipc.config.socketRoot = connectableCoreSocketRoot();
 
       ipc.connectTo('tipeline_core', () => {
         const conn = ipc.of['tipeline_core'];
@@ -174,7 +173,7 @@ export class CoreIpcClient {
       this.messageQueue.push({ event, payload });
       return;
     }
-    this.conn.emit(event, payload);
+    this.conn.emit(event, ipcPayload(payload));
   }
 
   private flushQueue(): void {
