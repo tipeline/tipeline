@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
@@ -47,7 +47,7 @@ const formSchema = toTypedSchema(
 );
 
 const defaults = useNewItemDefaults();
-const { handleSubmit, setFieldValue, values: formValues } = useForm({
+const { handleSubmit, setFieldValue, values: formValues, errors } = useForm({
   validationSchema: formSchema,
   initialValues: { name: '', description: '', author: defaults.author() },
 });
@@ -93,7 +93,11 @@ function triggerSubmit() {
   submitButtonRef.value?.click();
 }
 
-defineExpose({ submit: triggerSubmit, isWaiting });
+// Off while creating or while a field shows an error (an empty, untouched form stays on so
+// a click can show what's missing).
+const canSubmit = computed(() => !isWaiting.value && Object.keys(errors.value).length === 0);
+
+defineExpose({ submit: triggerSubmit, isWaiting, canSubmit });
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
@@ -57,7 +57,7 @@ const defaults = useNewItemDefaults();
 
 // Same fields and layout as the Edit Workflow Info dialog (TaskDetail.vue), minus the
 // image (it needs an identifier) and version (a new workflow is always 1.0.0).
-const { handleSubmit, setFieldValue, values: formValues } = useForm({
+const { handleSubmit, setFieldValue, values: formValues, errors } = useForm({
   validationSchema: toTypedSchema(
     z.object({
       name: z.string(fieldMessages({ required: 'task.name.required' })).min(1, 'task.name.required'),
@@ -115,7 +115,11 @@ function triggerSubmit() {
   submitButtonRef.value?.click();
 }
 
-defineExpose({ submit: triggerSubmit, isWaiting });
+// Off while creating or while a field shows an error (an empty, untouched form stays on so
+// a click can show what's missing).
+const canSubmit = computed(() => !isWaiting.value && Object.keys(errors.value).length === 0);
+
+defineExpose({ submit: triggerSubmit, isWaiting, canSubmit });
 </script>
 
 <template>

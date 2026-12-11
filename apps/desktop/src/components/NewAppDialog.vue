@@ -20,7 +20,7 @@ const formRef = ref<InstanceType<typeof NewAppForm> | null>(null);
     <NewAppForm ref="formRef" :project="newItemProject" @created="newAppDialogOpen = false" />
 
     <template #footer>
-      <Button :disabled="formRef?.isWaiting" @click="formRef?.submit()">
+      <Button :disabled="!formRef?.canSubmit" @click="formRef?.submit()">
         <Loader2 v-if="formRef?.isWaiting" class="w-4 h-4 mr-2 animate-spin" />
         {{ formRef?.isWaiting ? t('common.creating') : t('common.create') }}
       </Button>
