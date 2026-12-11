@@ -33,6 +33,10 @@ npm test
 Use Prettier formatting (`npm -w apps/core run format`) and keep each pull request focused
 on one change.
 
+**New features and bug fixes come with tests.** Add tests to the `tests/` folder of the app or
+package you change (run them with `npm test`) that would fail without your
+change. A pull request that adds behaviour without a test will be asked for one.
+
 ## Branches
 
 **Open your pull request against `dev`, not `main`.** GitHub picks `main` by default, so

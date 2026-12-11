@@ -13,6 +13,8 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/node-24-339933" alt="Node 24">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/tipeline/tipeline"><img src="https://api.scorecard.dev/projects/github.com/tipeline/tipeline/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/17958"><img src="https://www.bestpractices.dev/projects/17958/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 ---
