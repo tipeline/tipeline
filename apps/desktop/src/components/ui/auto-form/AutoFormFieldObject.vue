@@ -24,7 +24,7 @@ const shapes = computed(() => {
   const base = getBaseSchema(props.schema as any) as any
   if (!base?.shape)
     return
-  return fieldShapes(base, { keepWrapped: true }) as { [key in keyof T]: Shape }
+  return fieldShapes(base, { keepWrapped: true }) as Record<string, Shape>
 })
 
 const fieldContext = useField(props.fieldName)
