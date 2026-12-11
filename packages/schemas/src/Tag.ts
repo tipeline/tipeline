@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldMessages } from './zodMessages';
 
 /**
  * Tags are lowercase letters (any language), numbers, single spaces and hyphens. Turns
@@ -42,10 +43,7 @@ export function normalizeTagLabels(labels: unknown[]): string[] {
 }
 
 export const tagLabelSchema = z
-  .string({
-    required_error: 'tag.label.required',
-    invalid_type_error: 'tag.label.invalid',
-  })
+  .string(fieldMessages({ required: 'tag.label.required', invalid: 'tag.label.invalid' }))
   .transform(normalizeTagLabel)
   .pipe(z.string().min(1, 'tag.label.required').max(50, 'tag.label.tooLong'));
 

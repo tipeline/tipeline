@@ -8,7 +8,7 @@ import { SEND } from '@/ipc-channels';
 import { useQuery } from '@/composables/useQuery';
 import { useScheduleText } from '@/composables/useScheduleText';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import { z } from 'zod';
 import {
   MIN_SCHEDULE_INTERVAL_SECONDS,
@@ -111,7 +111,7 @@ const formSchema = toTypedSchema(
     taskIdentifier: z.string().min(1, 'Workflow is required'),
     when: z.string().superRefine((value, ctx) => {
       const parsed = parseSchedule(value);
-      if (!parsed.ok) ctx.addIssue({ code: z.ZodIssueCode.custom, message: errorText(parsed) });
+      if (!parsed.ok) ctx.addIssue({ code: 'custom', message: errorText(parsed) });
     }),
   })
 );

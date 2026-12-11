@@ -1,4 +1,6 @@
 // registry.ts
+// zod 3's messages on zod 4 (see the file); first, so every schema below reports them.
+import './zodMessages';
 import * as aiGroup from './actions/ai';
 import * as alertGroup from './actions/alert';
 import * as apiGroup from './actions/api';
@@ -314,3 +316,19 @@ export { projectSchema, projectCreationSchema, projectUpdateSchema } from './Pro
 export { tagLabelSchema, tagCreationSchema, tagRenameSchema, normalizeTagLabel, normalizeTagLabels } from './Tag';
 export { FormFieldConfig, NON_EDITABLE_FIELD_TYPES, createFormSchema, createFieldConfig, processFormData, isExternallySourced } from './Form';
 export { buildPluginSchema } from './plugin/buildPluginSchema';
+export { fieldMessages, zod3Message } from './zodMessages';
+export { anyValue, unknownValue, coercedWhenMissing, isShownAsRequired } from './anyValue';
+export {
+  schemaKind,
+  pipeKind,
+  innerSchema,
+  isOptionalField,
+  defaultValueOf,
+  enumValues,
+  literalValue,
+  arrayElement,
+  recordValue,
+  unionOptions,
+  objectShape,
+  isRefinedString,
+} from './schemaInfo';

@@ -3,7 +3,7 @@ import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import * as z from 'zod';
 import { coreValidations } from '@tipeline/schemas';
 import { invokeCore } from '@/utils/invoke';

@@ -4,7 +4,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
 import { spawn } from 'child_process';
-import type { ZodTypeAny } from 'zod';
+import type { z } from 'zod';
 import { buildPluginSchema } from '@tipeline/schemas';
 import { PluginService } from '@database/services/PluginService';
 import { PluginActionRegistry } from '@/plugin/PluginActionRegistry';
@@ -454,7 +454,7 @@ export class PluginLoader {
       // time for every invocation path, and what the Desktop builder derives
       // the identical schema from locally (via the same buildPluginSchema
       // function) for live form validation.
-      const schemasForGroup: Record<string, ZodTypeAny> = {};
+      const schemasForGroup: Record<string, z.ZodType> = {};
       const paramsByAction = definition.params ?? {};
       const rulesByAction = definition.rules ?? {};
       for (const actionName of Object.keys(definition.actions)) {

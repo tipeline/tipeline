@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { zod3Refinement } from './zodMessages';
+import { anyValue } from './anyValue';
 import { createValidationPair } from './createValidation';
 import { variableNameSchema } from './Var';
 import {
@@ -49,7 +51,7 @@ export const VariableSchema = z.object({
   valueFromEnv: z.string().optional(),
   valueFromEnvFile: z.string().optional(),
   valueFromGlobal: z.string().optional(),
-  required: z.boolean().optional().default(false),
+  required: z.boolean().optional().prefault(false),
   description: z.string().optional(),
   label: z.string().optional(),
   readonly: z.boolean().optional(),
@@ -127,14 +129,14 @@ function describeValue(value: unknown): string {
 function checkValueMatchesType(obj: z.infer<typeof VariableSchema>, ctx: z.RefinementCtx) {
   if (obj.required && obj.value === undefined) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: `Variable "${obj.name}" is required but has no value`,
     });
     return;
   }
   if (obj.value !== undefined && !isValidTypeValuePair(obj.type, obj.value)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: `Variable "${obj.name}" expects ${obj.type} but got ${describeValue(obj.value)}`,
     });
   }
@@ -162,7 +164,7 @@ export const validations = {
 
           return true;
         },
-        { message: 'Invalid or missing value at creation time' }
+        { message: 'Invalid or missing value at creation time', ...zod3Refinement }
       ),
       creation: VariableSchema.refine(
         (obj) => {
@@ -174,7 +176,7 @@ export const validations = {
 
           return true;
         },
-        { message: 'Invalid or missing value at creation time' }
+        { message: 'Invalid or missing value at creation time', ...zod3Refinement }
       ),
     },
     { label: 'Create Variable', icon: '🆕', category: 'variable', description: 'Define a variable and (optionally) assign a value.' }
@@ -182,16 +184,16 @@ export const validations = {
 
   validate: createValidationPair(
     {
-      runtime: VariableSchema.superRefine(checkValueMatchesType),
-      creation: VariableSchema.superRefine(checkValueMatchesType),
+      runtime: VariableSchema.superRefine(checkValueMatchesType, zod3Refinement),
+      creation: VariableSchema.superRefine(checkValueMatchesType, zod3Refinement),
     },
     { label: 'Validate Variable', icon: '✅', category: 'variable', description: 'Validate a variable against its declared type.' }
   ),
 
   setValue: createValidationPair(
     {
-      runtime: z.object({ value: z.any() }),
-      creation: z.object({ value: z.any() }),
+      runtime: z.object({ value: anyValue() }),
+      creation: z.object({ value: anyValue() }),
     },
     { label: 'Set Variable Value', icon: '🏷️', category: 'variable', description: 'Update a variable’s value.' }
   ),

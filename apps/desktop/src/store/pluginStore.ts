@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
-import type { ZodTypeAny } from 'zod';
+import { markRaw } from 'vue';
+import type { z } from 'zod';
 import type { PluginActionDocs, PluginParamDef, PluginFieldRule, VariableType } from '@tipeline/types';
 import { buildPluginSchema } from '@tipeline/schemas';
 import { SEND } from '@/ipc-channels';
@@ -24,7 +25,7 @@ export const usePluginStore = defineStore('pluginStore', {
     // Schemas are derived (not IPC data) so they're cached separately,
     // keyed by "group.action", rebuilt only when register()/registerRules()
     // touch that group.
-    schemaCache: {} as Record<string, ZodTypeAny>,
+    schemaCache: {} as Record<string, z.ZodType>,
     // What Core reported in the last loadDefinitions(): the builder's plugin actions come
     // from here. `revision` goes up each time, so pages showing plugins know to reload.
     plugins: [] as any[],
@@ -75,12 +76,12 @@ export const usePluginStore = defineStore('pluginStore', {
     // this action — real, live, client-side validation with no IPC round
     // trip, since both sides derive it from the identical PluginParamDef[]/
     // PluginFieldRule[] JSON.
-    getActionSchema(group: string, actionName: string): ZodTypeAny {
+    getActionSchema(group: string, actionName: string): z.ZodType {
       const key = `${group}.${actionName}`;
       if (!this.schemaCache[key]) {
-        this.schemaCache[key] = buildPluginSchema(
-          this.getActionDefs(group, actionName),
-          this.getActionRules(group, actionName)
+        // markRaw: a zod 4 schema can't be wrapped in the store's reactive proxy.
+        this.schemaCache[key] = markRaw(
+          buildPluginSchema(this.getActionDefs(group, actionName), this.getActionRules(group, actionName))
         );
       }
       return this.schemaCache[key];

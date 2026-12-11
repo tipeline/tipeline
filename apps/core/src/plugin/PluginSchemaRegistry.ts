@@ -1,4 +1,4 @@
-import type { ZodTypeAny } from 'zod';
+import type { z } from 'zod';
 
 /**
  * group → action → the real Zod schema derived from that action's
@@ -7,4 +7,4 @@ import type { ZodTypeAny } from 'zod';
  * in PluginLoader, enforced by ActionFactory at Action creation time — the
  * same seam that already enforces core actions' 'creation' schemas.
  */
-export const PluginSchemaRegistry: Record<string, Record<string, ZodTypeAny>> = {};
+export const PluginSchemaRegistry: Record<string, Record<string, z.ZodType>> = {};

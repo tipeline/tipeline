@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldMessages } from './zodMessages';
 
 // Define the types
 export const typeOptions = [
@@ -33,7 +34,7 @@ const commonFields = {
   name: variableNameSchema,
   label: z.string().max(128, 'variable.label.maxLength').optional(),
   description: z.string().optional(),
-  is_sensitive: z.boolean().default(false),
+  is_sensitive: z.boolean().prefault(false),
 };
 
 // Create dynamic schema based on selected type
@@ -45,7 +46,7 @@ export const createSchema = (type: TypeOption) => {
     }),
     number: z.object({
       ...commonFields,
-      value: z.coerce.number({ invalid_type_error: 'variable.value.invalidNumber' }),
+      value: z.coerce.number(fieldMessages({ invalid: 'variable.value.invalidNumber' })),
     }),
     boolean: z.object({
       ...commonFields,
@@ -85,8 +86,8 @@ const globalCommonFields = {
   type: z.enum(typeOptions),
   name: variableNameSchema,
   description: z.string().optional(),
-  secret: z.boolean().optional().default(false),
-  readonly: z.boolean().optional().default(false),
+  secret: z.boolean().optional().prefault(false),
+  readonly: z.boolean().optional().prefault(false),
 };
 
 export const createGlobalSchema = (type: GlobalTypeOption) => {
@@ -97,7 +98,7 @@ export const createGlobalSchema = (type: GlobalTypeOption) => {
     }),
     number: z.object({
       ...globalCommonFields,
-      value: z.coerce.number({ invalid_type_error: 'variable.value.invalidNumber' }),
+      value: z.coerce.number(fieldMessages({ invalid: 'variable.value.invalidNumber' })),
     }),
     boolean: z.object({
       ...globalCommonFields,

@@ -450,7 +450,7 @@ The optional `waitFor` block controls when to begin reading:
 | `browser` | any | ✓ | — | The browser instance. |
 | `selector` | string | ✓ | — | Selector for the element to read. |
 | `selectorType` | string |  | — | Selector strategy: css, xpath, text, or aria. |
-| `attribute` | string | ✓ | — | Attribute or property to read (e.g. text, href, src, id, class). |
+| `attribute` | string |  | "text" | Attribute or property to read (e.g. text, href, src, id, class). |
 | `waitFor` | object |  | — | Optional wait condition before reading (timeout, selector, navigation, or networkidle). |
 
 ```yaml
@@ -476,7 +476,7 @@ Reads an attribute or text from all elements matching a selector, returning an a
 | `browser` | any | ✓ | — | The browser instance. |
 | `selector` | string | ✓ | — | Selector to match multiple elements. |
 | `selectorType` | string |  | — | Selector strategy: css, xpath, text, or aria. |
-| `attribute` | string | ✓ | — | Attribute or property to read from each element. |
+| `attribute` | string |  | "text" | Attribute or property to read from each element. |
 
 ```yaml
 # Collect all link texts from a results list

@@ -1,0 +1,372 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildPluginSchema > accepts and reports the same as on zod 3 (no rules) 1`] = `
+{
+  "all literals": {
+    "data": {
+      "body": "<p>hi</p>",
+      "code": "AB",
+      "count": 3,
+      "flag": true,
+      "label": "y",
+      "limit": 7,
+      "mode": "fast",
+      "note": "free text",
+      "price": 1.25,
+      "session": {
+        "live": true,
+      },
+      "when": "2026-01-01",
+    },
+    "ok": true,
+  },
+  "bad date": {
+    "issues": [
+      "when: must be a valid date",
+    ],
+    "ok": false,
+  },
+  "boolean from odd values": {
+    "data": {
+      "count": 1,
+      "flag": false,
+    },
+    "ok": true,
+  },
+  "code fails pattern": {
+    "issues": [
+      "code: Invalid",
+    ],
+    "ok": false,
+  },
+  "code is a number": {
+    "issues": [
+      "code: Invalid input",
+    ],
+    "ok": false,
+  },
+  "code too long": {
+    "issues": [
+      "code: String must contain at most 5 character(s)",
+    ],
+    "ok": false,
+  },
+  "code too short": {
+    "issues": [
+      "code: String must contain at least 2 character(s)",
+    ],
+    "ok": false,
+  },
+  "code too short and fails pattern": {
+    "issues": [
+      "code: String must contain at least 2 character(s)",
+      "code: Invalid",
+    ],
+    "ok": false,
+  },
+  "count is an array": {
+    "data": {
+      "count": 1,
+    },
+    "ok": true,
+  },
+  "count is an object": {
+    "issues": [
+      "count: Invalid input",
+    ],
+    "ok": false,
+  },
+  "count is null": {
+    "issues": [
+      "count: Number must be greater than or equal to 1",
+    ],
+    "ok": false,
+  },
+  "count not a number": {
+    "issues": [
+      "count: Must be a valid template string (e.g., {{ var }}, {= var =})",
+    ],
+    "ok": false,
+  },
+  "count too big": {
+    "issues": [
+      "count: Number must be less than or equal to 10",
+    ],
+    "ok": false,
+  },
+  "count too small": {
+    "issues": [
+      "count: Number must be greater than or equal to 1",
+    ],
+    "ok": false,
+  },
+  "date as number": {
+    "issues": [
+      "when: Invalid input",
+    ],
+    "ok": false,
+  },
+  "embedded template in a string field": {
+    "issues": [
+      "mode: Must be a valid template string (e.g., {{ var }}, {= var =})",
+    ],
+    "ok": false,
+  },
+  "embedded template in typed fields": {
+    "issues": [
+      "count: Must be a valid template string (e.g., {{ var }}, {= var =})",
+      "price: Must be a valid template string (e.g., {{ var }}, {= var =})",
+      "when: must be a valid date",
+    ],
+    "ok": false,
+  },
+  "mode is a number": {
+    "issues": [
+      "mode: Invalid input",
+    ],
+    "ok": false,
+  },
+  "mode outside the enum": {
+    "issues": [
+      "mode: Must be a valid template string (e.g., {{ var }}, {= var =})",
+    ],
+    "ok": false,
+  },
+  "not quite templates": {
+    "issues": [
+      "count: Must be a valid template string (e.g., {{ var }}, {= var =})",
+      "price: Must be a valid template string (e.g., {{ var }}, {= var =})",
+      "code: Invalid",
+    ],
+    "ok": false,
+  },
+  "note is an object": {
+    "issues": [
+      "note: Invalid input",
+    ],
+    "ok": false,
+  },
+  "nothing at all": {
+    "issues": [
+      "count: Invalid input",
+    ],
+    "ok": false,
+  },
+  "number and boolean as text": {
+    "data": {
+      "count": 7,
+      "flag": true,
+      "limit": 3,
+      "price": 2.5,
+    },
+    "ok": true,
+  },
+  "object templates everywhere": {
+    "data": {
+      "code": "{= c =}",
+      "count": "{= a.b =}",
+      "flag": true,
+      "mode": "{= m =}",
+      "price": "{= p =}",
+      "session": "{{ s }}",
+      "when": "{= d =}",
+    },
+    "ok": true,
+  },
+  "optional fields null": {
+    "issues": [
+      "when: Invalid input",
+      "mode: Invalid input",
+      "note: Invalid input",
+    ],
+    "ok": false,
+  },
+  "price has three decimals": {
+    "issues": [
+      "price: must have at most 2 decimal place(s)",
+    ],
+    "ok": false,
+  },
+  "scalar templates everywhere": {
+    "data": {
+      "body": "{{ html }}",
+      "code": "{{ c }}",
+      "count": "{{ a.b.c }}",
+      "flag": true,
+      "limit": "{{ l }}",
+      "mode": "{{ m }}",
+      "note": "{{ n }}",
+      "price": "{{ p }}",
+      "session": "{= s =}",
+      "when": "{{ d }}",
+    },
+    "ok": true,
+  },
+  "session missing": {
+    "data": {
+      "count": 1,
+    },
+    "ok": true,
+  },
+  "templates with spacing": {
+    "data": {
+      "count": "{{a}}",
+      "price": "{=  p  =}",
+    },
+    "ok": true,
+  },
+  "unknown keys": {
+    "data": {
+      "count": 1,
+    },
+    "ok": true,
+  },
+  "whole input not an object": {
+    "issues": [
+      "(root): Expected object, received string",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`buildPluginSchema > applies cross-field rules the same as on zod 3 1`] = `
+{
+  "booleanRule": {
+    "issues": [
+      "pager: "pager" is required when "urgent" is true",
+    ],
+    "ok": false,
+  },
+  "booleanRuleAsText": {
+    "issues": [
+      "pager: "pager" is required when "urgent" is true",
+    ],
+    "ok": false,
+  },
+  "ruleFires": {
+    "issues": [
+      "to: "to" is required when "kind" is "email"",
+      "subject: "subject" is required when "kind" is "email"",
+    ],
+    "ok": false,
+  },
+  "ruleFiresEmptyStrings": {
+    "issues": [
+      "subject: String must contain at least 3 character(s)",
+      "to: "to" is required when "kind" is "email"",
+      "subject: "subject" is required when "kind" is "email"",
+    ],
+    "ok": false,
+  },
+  "ruleOnTemplateDoesNotFire": {
+    "data": {
+      "kind": "{{ k }}",
+    },
+    "ok": true,
+  },
+  "ruleQuiet": {
+    "data": {
+      "kind": "sms",
+    },
+    "ok": true,
+  },
+  "ruleSatisfied": {
+    "data": {
+      "kind": "email",
+      "subject": "Hello",
+      "to": "a@b.co",
+    },
+    "ok": true,
+  },
+  "ruleWithFieldError": {
+    "issues": [
+      "subject: String must contain at least 3 character(s)",
+    ],
+    "ok": false,
+  },
+  "ruleWithOtherFieldError": {
+    "issues": [
+      "count: Number must be less than or equal to 5",
+      "to: "to" is required when "kind" is "email"",
+      "subject: "subject" is required when "kind" is "email"",
+    ],
+    "ok": false,
+  },
+  "wrongTypeBlocksRule": {
+    "issues": [
+      "kind: Invalid input",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`buildPluginSchema > applies defaults the same as on zod 3 1`] = `
+{
+  "empty": {
+    "data": {
+      "format": "json",
+      "retries": 3,
+      "verbose": false,
+    },
+    "ok": true,
+  },
+  "given": {
+    "data": {
+      "format": "csv",
+      "limit": 20,
+      "retries": 5,
+      "title": "T",
+      "verbose": true,
+    },
+    "ok": true,
+  },
+  "templates": {
+    "data": {
+      "format": "json",
+      "limit": "{{ l }}",
+      "retries": "{{ r }}",
+      "verbose": false,
+    },
+    "ok": true,
+  },
+}
+`;
+
+exports[`buildPluginSchema > builds an empty schema from no declarations 1`] = `
+{
+  "empty": {
+    "data": {},
+    "ok": true,
+  },
+  "extra": {
+    "data": {},
+    "ok": true,
+  },
+}
+`;
+
+exports[`buildPluginSchema > treats a required variable field the same as on zod 3 1`] = `
+{
+  "both": {
+    "data": {
+      "session": "{= browser =}",
+      "url": "https://{{ host }}/x",
+    },
+    "ok": true,
+  },
+  "missing": {
+    "issues": [
+      "url: Invalid input",
+    ],
+    "ok": false,
+  },
+  "onlyUrl": {
+    "data": {
+      "url": "https://example.com",
+    },
+    "ok": true,
+  },
+}
+`;

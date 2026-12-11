@@ -1,5 +1,5 @@
 import { ValidationFormatError } from '@utils/errors';
-import type { ZodTypeAny } from 'zod';
+import type { z } from 'zod';
 import { coreValidations, getAvailableGroups, getValidation, isCacheableAction, uncacheableSteps } from '@tipeline/schemas';
 import { isPluginKey, resolvePluginGroup } from '@tipeline/utils';
 import { PluginActionRegistry } from '@/plugin/PluginActionRegistry';
@@ -200,7 +200,7 @@ export class TaskValidator {
         if (!known) {
           errors.push(`Unknown action "${action.group}.${action.name}" at ${actionPath}.`);
         } else if (options.params) {
-          let schema: ZodTypeAny | null = null;
+          let schema: z.ZodType | null = null;
           const pluginKey = await ActionFactory.pluginKeyFor(action.group, action.source);
           try {
             if (pluginKey) throw new Error('plugin');

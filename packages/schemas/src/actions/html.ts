@@ -29,8 +29,7 @@ const isAttrAllowed = (val: string, extra: string[] = []) =>
 const elementAttribute = (extra: string[] = []) =>
   z
     .string()
-    .optional()
-    .default('text')
+    .prefault('text')
     .refine((val) => isAttrAllowed(val, extra), { message: 'Invalid attribute' });
 
 // Base HTML input (all functions need this)
@@ -271,12 +270,12 @@ export const validations = {
       runtime: z.object({
         html: htmlInput,
         selector: selectorInput,
-        outer: z.boolean().optional().default(false),
+        outer: z.boolean().optional().prefault(false),
       }),
       creation: z.object({
         html: z.string(),
         selector: z.string(),
-        outer: z.boolean().optional().default(false),
+        outer: z.boolean().optional().prefault(false),
       }),
     },
     {
@@ -335,13 +334,13 @@ export const validations = {
     {
       runtime: z.object({
         markdown: z.string().min(1),
-        sanitize: z.boolean().optional().default(true),
-        inline: z.boolean().optional().default(false),
+        sanitize: z.boolean().optional().prefault(true),
+        inline: z.boolean().optional().prefault(false),
       }),
       creation: z.object({
         markdown: z.string(),
-        sanitize: z.boolean().optional().default(true),
-        inline: z.boolean().optional().default(false),
+        sanitize: z.boolean().optional().prefault(true),
+        inline: z.boolean().optional().prefault(false),
       }),
     },
     {

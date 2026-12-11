@@ -8,7 +8,7 @@ import { PlusIcon, TrashIcon, LayoutListIcon, Code2Icon, Link2Icon } from 'lucid
 import { FieldArray, FieldContextKey, FormContextKey, useField } from 'vee-validate'
 import { computed, inject, nextTick, provide, ref, watch } from 'vue'
 import type { Ref } from 'vue'
-import * as z from 'zod'
+import type * as z from 'zod'
 import { javascript } from '@codemirror/lang-javascript'
 import { EditorView } from '@codemirror/view'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -16,7 +16,7 @@ import { useColorMode } from '@vueuse/core'
 import AutoFormField from './AutoFormField.vue'
 import AutoFormLabel from './AutoFormLabel.vue'
 import TemplateField from './TemplateField.vue'
-import { beautifyObjectName, getBaseSchema, getBaseType } from './utils'
+import { arrayItemShape, beautifyObjectName } from './utils'
 import { parseLenientJsonArray } from '@/utils/lenientJson'
 import { useOpenWhenFilled } from './useOpenWhenFilled'
 
@@ -30,28 +30,7 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 
-function isZodArray(item: z.ZodArray<any> | z.ZodDefault<any>): item is z.ZodArray<any> {
-  return item instanceof z.ZodArray
-}
-
-function isZodDefault(item: z.ZodArray<any> | z.ZodDefault<any>): item is z.ZodDefault<any> {
-  return item instanceof z.ZodDefault
-}
-
-const itemShape = computed(() => {
-  if (!props.schema) return
-  const schema: z.ZodAny = isZodArray(props.schema)
-    ? props.schema._def.type
-    : isZodDefault(props.schema)
-      // @ts-expect-error missing schema
-      ? props.schema._def.innerType._def.type
-      : null
-  const baseItem = getBaseSchema(schema) as z.ZodAny
-  let options = (baseItem && 'values' in baseItem._def) ? baseItem._def.values as string[] : undefined
-  if (!Array.isArray(options) && typeof options === 'object')
-    options = Object.values(options)
-  return { type: getBaseType(schema), schema, options }
-})
+const itemShape = computed(() => arrayItemShape(props.schema))
 
 const taskVariables = inject<Ref<{ name: string; type: string }[]> | null>('taskVariables', null)
 const showModeToggle = computed(() => taskVariables !== null)
