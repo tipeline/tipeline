@@ -64,7 +64,7 @@
     "@xhmikosr/decompress": "^11.1.4",
     "archiver": "^8.0.0",
     "axios": "^1.9.0",
-    "better-sqlite3": "^12.9.0",
+    "better-sqlite3": "^13.2.0",
     "bree": "^9.2.9",
     "bullmq": "^5.76.5",
     "cheerio": "^1.2.0",

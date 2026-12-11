@@ -19,7 +19,7 @@ versions are on the [releases page](https://github.com/tipeline/tipeline/release
 
 | System | File to download |
 |---|---|
-| macOS (Apple silicon) | `Tipeline-Mac-<version>-arm64-Installer.dmg` |
+| macOS 13 or later (Apple silicon) | `Tipeline-Mac-<version>-arm64-Installer.dmg` |
 
 Open the `.dmg` and drag **Tipeline** to your Applications folder. The app is signed and
 notarized by Apple, so it opens without a security warning. After that, the Desktop app updates
@@ -48,7 +48,7 @@ Most actions work right away. Two groups use tools from your system, so install 
 Install it with npm. It needs Node 24 or later and includes the Core engine:
 
 ```bash
-npm i -g @tipeline/cli --allow-scripts=better-sqlite3
+npm i -g @tipeline/cli
 ```
 
 Then start Core and run workflows from your terminal:

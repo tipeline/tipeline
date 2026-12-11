@@ -155,43 +155,25 @@ fs.writeFileSync(
   JSON.stringify({ type: 'module', version: CORE_VERSION }, null, 2)
 );
 
-// Packaged Core runs on Electron's own Node (see CoreLauncher.ts), whose native module version
-// differs from the plain Node that built the repo's node_modules. better-sqlite3 is the one
-// native module Core can't start without: sharp and canvas use Node-API, which works on both,
-// and ssh2, cpu-features and msgpackr-extract fall back to JavaScript. Only the staged copy
-// changes, so the CLI and `test-desktop` keep working on plain Node. It builds for this machine
-// only, so each platform and architecture has to be released from its own build machine.
+// Packaged Core runs on Electron's own Node (see CoreLauncher.ts). better-sqlite3 is the one
+// native module Core can't start without. Since 13.0 it uses Node-API, like sharp and canvas,
+// so its prebuilt binary works on both plain Node and Electron and nothing is rebuilt here
+// (ssh2, cpu-features and msgpackr-extract fall back to JavaScript). The package ships a binary
+// for every platform; the staged copy keeps only this machine's, so the app carries no Linux or
+// Windows binaries for codesign to trip over. Each platform and architecture is still released
+// from its own build machine.
 const electronRequire = createRequire(path.join(__dirname, '..', 'package.json'));
 const ELECTRON_PATH = electronRequire('electron');
 const { version: ELECTRON_VERSION } = electronRequire('electron/package.json');
 const STAGED_MODULES = path.join(OUT_DIR, 'node_modules');
 const SQLITE_DIR = path.join(STAGED_MODULES, 'better-sqlite3');
-const ELECTRON_TARGET = [
-  '--runtime=electron',
-  `--target=${ELECTRON_VERSION}`,
-  `--arch=${process.arch}`,
-];
-
-fs.rmSync(path.join(SQLITE_DIR, 'build'), { recursive: true, force: true });
-try {
-  execFileSync(
-    process.execPath,
-    [path.join(STAGED_MODULES, 'prebuild-install/bin.js'), ...ELECTRON_TARGET],
-    { cwd: SQLITE_DIR, stdio: 'inherit' }
-  );
-} catch {
-  console.log('[stage-core] no prebuilt better-sqlite3 for this Electron, compiling it');
-  execFileSync(
-    process.execPath,
-    [
-      electronRequire.resolve('node-gyp/bin/node-gyp.js'),
-      'rebuild',
-      '--release',
-      ...ELECTRON_TARGET,
-      '--dist-url=https://electronjs.org/headers',
-    ],
-    { cwd: SQLITE_DIR, stdio: 'inherit' }
-  );
+const SQLITE_PREBUILDS = path.join(SQLITE_DIR, 'prebuilds');
+const OWN_PREBUILD = `${process.platform}-${process.arch}.node`;
+if (!fs.existsSync(path.join(SQLITE_PREBUILDS, OWN_PREBUILD))) {
+  throw new Error(`[stage-core] better-sqlite3 has no prebuilt binary for ${OWN_PREBUILD}`);
+}
+for (const file of fs.readdirSync(SQLITE_PREBUILDS)) {
+  if (file !== OWN_PREBUILD) fs.rmSync(path.join(SQLITE_PREBUILDS, file));
 }
 
 // A broken binary only shows up as a Core that dies on the user's machine, so stop the build here.

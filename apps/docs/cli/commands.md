@@ -7,7 +7,7 @@ The Tipeline CLI (`apps/cli`) is built with **Commander.js** and communicates wi
 The package includes Core. It needs Node 24 or later:
 
 ```bash
-npm i -g @tipeline/cli --allow-scripts=better-sqlite3
+npm i -g @tipeline/cli
 ```
 
 To run it on a server, see [Run on a Server](/cli/server). From a clone of the repository,

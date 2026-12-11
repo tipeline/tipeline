@@ -11,12 +11,9 @@ To give several people access through a browser or the phone app, put
 You need Node 24 or later.
 
 ```bash
-npm i -g @tipeline/cli --allow-scripts=better-sqlite3
+npm i -g @tipeline/cli
 tipeline --version
 ```
-
-`--allow-scripts=better-sqlite3` lets npm set up the SQLite module during the install. Without
-it, `tipeline start` sets SQLite up the first time it runs, which needs internet access then.
 
 Some actions need programs that aren't part of the package. Install them only if your workflows
 use those actions: Chrome or Chromium for browser actions, and ffmpeg for audio and video (see
@@ -101,7 +98,7 @@ Check it with `loginctl show-user $USER --property=Linger`, which prints `Linger
 
 ```dockerfile
 FROM node:24-bookworm-slim
-RUN npm i -g @tipeline/cli --allow-scripts=better-sqlite3 && npm cache clean --force
+RUN npm i -g @tipeline/cli && npm cache clean --force
 ENV TIPELINE_BIND_HOST=0.0.0.0
 VOLUME /root/.tipeline
 EXPOSE 4000 4002
@@ -139,7 +136,7 @@ Stop Core first, so the new version is the one that runs:
 
 ```bash
 sudo systemctl stop tipeline          # or: tipeline stop
-sudo npm i -g @tipeline/cli@latest --allow-scripts=better-sqlite3
+sudo npm i -g @tipeline/cli@latest
 sudo systemctl start tipeline         # or: tipeline start
 ```
 
