@@ -229,8 +229,12 @@ params:
   url: "{{ _env.API_URL }}/orders"
 ```
 
-`_env` values are plain strings with no secret masking; credentials belong in secret globals
-(`_global.*`), which are encrypted and masked.
+`_env` values are plain strings, but masked in run output like secrets: Block calls
+`Pipeline.noteEnvReferences` before filling in a step's params, and `Pipeline.envTexts()` (every
+referenced value of at least `MIN_ENV_SECRET_LENGTH`, 8 characters, plus `valueFromEnv`
+variables) joins `secretTexts()`. Unlike secret variables they're replaced by value, after the
+display re-render, since parseParams reads them straight from `process.env`. Credentials are still
+best in secret globals (`_global.*`), which are also encrypted at rest.
 
 ## Variable Class Internals
 

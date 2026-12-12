@@ -111,3 +111,34 @@ describe('Block — secrets in what a step leaves behind', () => {
     expect(kept.events[0].cacheSkipped).toBeUndefined();
   });
 });
+
+describe('Block — environment values in what a step leaves behind', () => {
+  const saved = { ...process.env };
+  beforeAll(() => {
+    process.env.TEST_BOT_TOKEN = 'MTU3.env-token-xyz';
+    process.env.TEST_SHORT = 'dev';
+  });
+  afterAll(() => {
+    process.env = saved;
+  });
+
+  it('replaces every _env value a step reads, in its record and live event, but not short ones', async () => {
+    const { events, stored } = await run(
+      makeTask('c-env-1'),
+      message('token={{ _env.TEST_BOT_TOKEN }} raw={{ _env.TEST_SHORT }} in {{ _global.region }}')
+    );
+    const completed = stored.find((s: any) => s?.params);
+    expect(completed.params).toEqual({ text: 'token=[REDACTED] raw=dev in eu-west' });
+    expect(completed.result).toBe('token=[REDACTED] raw=dev in eu-west');
+    expect(JSON.stringify(stored)).not.toContain('env-token-xyz');
+    expect(JSON.stringify(events)).not.toContain('env-token-xyz');
+    expect(events[0].changedVariables).toEqual([{ name: 'out', value: 'token=[REDACTED] raw=dev in eu-west' }]);
+  });
+
+  it('hides a raw {= _env.KEY =} param too', async () => {
+    const { stored } = await run(makeTask('c-env-2'), message('{= _env.TEST_BOT_TOKEN =}'));
+    const completed = stored.find((s: any) => s?.params);
+    expect(completed.params).toEqual({ text: '[REDACTED]' });
+    expect(JSON.stringify(stored)).not.toContain('env-token-xyz');
+  });
+});

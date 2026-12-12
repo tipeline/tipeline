@@ -547,6 +547,7 @@ export class Block {
     // times (retries, loop bodies) — each run sees a fresh resolution
     // against the current variable values.
     const fresh = safeClone(action.getRawParams());
+    this.pipeline.noteEnvReferences(fresh);
     const getGlobalVar = await this.buildGlobalVarLookup(fresh, action);
     parseStepParams(action.group, fresh, this.variables, getGlobalVar, this.lastResult, this.task.getRunContext());
     action.setParams(fresh);
@@ -558,6 +559,10 @@ export class Block {
   // (which variable produced this text) rather than value-based, so a
   // non-secret variable that happens to share a secret's literal value is
   // never falsely redacted. Like getParamsPlain, it returns plain data only.
+  //
+  // Environment values ({{ _env.NAME }}) are replaced by value after the re-render instead:
+  // parseParams reads them straight from process.env, and they aren't anyone's variable.
+  // updateActionParams has noted them before the step's params were first filled in.
   private async buildDisplayParams(action: Action): Promise<any> {
     if (this.pipeline.secretTexts().length === 0) {
       return action.getParamsPlain();
@@ -575,7 +580,7 @@ export class Block {
     // The re-render resolves {= connection =} back to the live object (an SSH or
     // database connection, a browser): make it plain like getParamsPlain, or the
     // event can't be posted from a worker run (structured clone).
-    return Action.paramsToPlain(fresh);
+    return redactSecretTexts(Action.paramsToPlain(fresh), this.pipeline.envTexts());
   }
 
   // Some actions (e.g. system.message) return one of their own resolved
