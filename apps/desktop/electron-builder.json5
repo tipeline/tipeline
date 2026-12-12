@@ -41,6 +41,9 @@
     "target": ["dmg", "zip"],
     "artifactName": "${productName}-Mac-${version}-${arch}-Installer.${ext}",
     "category": "public.app-category.productivity",
+    // Electron 44+ doesn't run on macOS 12. This sets LSMinimumSystemVersion, so macOS says
+    // the app needs 13 instead of the app crashing at launch.
+    "minimumSystemVersion": "13.0",
     // Set CSC_LINK and CSC_KEY_PASSWORD env vars, or electron-builder picks
     // up your Developer ID certificate from Keychain automatically.
     "hardenedRuntime": true,
