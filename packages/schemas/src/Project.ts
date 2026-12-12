@@ -1,26 +1,14 @@
 import { z } from 'zod';
+import { fieldMessages } from './zodMessages';
 
 export const projectSchema = z.object({
   name: z
-    .string({
-      required_error: 'project.name.required',
-      invalid_type_error: 'project.name.invalid',
-    })
+    .string(fieldMessages({ required: 'project.name.required', invalid: 'project.name.invalid' }))
     .min(1, 'project.name.required'),
-  description: z
-    .string({
-      invalid_type_error: 'project.description.invalid',
-    })
-    .optional(),
-  color: z
-    .string({
-      invalid_type_error: 'project.color.invalid',
-    })
-    .optional(),
+  description: z.string(fieldMessages({ invalid: 'project.description.invalid' })).optional(),
+  color: z.string(fieldMessages({ invalid: 'project.color.invalid' })).optional(),
   instructions: z
-    .string({
-      invalid_type_error: 'project.instructions.invalid',
-    })
+    .string(fieldMessages({ invalid: 'project.instructions.invalid' }))
     .max(4000, 'project.instructions.tooLong')
     .optional(),
 });

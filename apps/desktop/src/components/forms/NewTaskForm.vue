@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import * as z from 'zod';
+import { fieldMessages } from '@tipeline/schemas';
 import { invokeCore } from '@/utils/invoke';
 import { SEND } from '@/ipc-channels';
 import { beautifyObjectName } from '@/components/ui/auto-form/utils';
@@ -56,12 +57,12 @@ const defaults = useNewItemDefaults();
 
 // Same fields and layout as the Edit Workflow Info dialog (TaskDetail.vue), minus the
 // image (it needs an identifier) and version (a new workflow is always 1.0.0).
-const { handleSubmit, setFieldValue, values: formValues } = useForm({
+const { handleSubmit, setFieldValue, values: formValues, errors } = useForm({
   validationSchema: toTypedSchema(
     z.object({
-      name: z.string({ required_error: 'task.name.required' }).min(1, 'task.name.required'),
+      name: z.string(fieldMessages({ required: 'task.name.required' })).min(1, 'task.name.required'),
       description: z
-        .string({ required_error: 'task.description.required' })
+        .string(fieldMessages({ required: 'task.description.required' }))
         .min(1, 'task.description.required'),
       author: z.string().optional(),
       platform: z.enum([...PLATFORM_OPTIONS, PLATFORM_ANY]).optional(),
@@ -114,7 +115,11 @@ function triggerSubmit() {
   submitButtonRef.value?.click();
 }
 
-defineExpose({ submit: triggerSubmit, isWaiting });
+// Off while creating or while a field shows an error (an empty, untouched form stays on so
+// a click can show what's missing).
+const canSubmit = computed(() => !isWaiting.value && Object.keys(errors.value).length === 0);
+
+defineExpose({ submit: triggerSubmit, isWaiting, canSubmit });
 </script>
 
 <template>

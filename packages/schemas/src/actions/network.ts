@@ -14,12 +14,12 @@ export const validations = {
       runtime: z.object({
         host: z.string().min(1, 'host is required'),
         port: portInt(),
-        timeout: z.number().int().min(1).default(60000),
+        timeout: z.number().int().min(1).prefault(60000),
       }),
       creation: z.object({
         host: z.string().min(1, 'host is required'),
         port: portInt(),
-        timeout: z.number().int().min(1).default(60000),
+        timeout: z.number().int().min(1).prefault(60000),
       }),
     },
     {
@@ -93,11 +93,11 @@ export const validations = {
     {
       runtime: z.object({
         host: z.string().min(1, 'network.host.required'),
-        port: portInt().default(443),
+        port: portInt().prefault(443),
       }),
       creation: z.object({
         host: z.string().min(1, 'network.host.required'),
-        port: portInt().default(443),
+        port: portInt().prefault(443),
       }),
     },
     {

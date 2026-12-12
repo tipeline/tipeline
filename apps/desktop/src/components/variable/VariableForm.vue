@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { invokeCore } from '@/utils/invoke';
 import { SEND } from '@/ipc-channels';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import {
   FormControl,
   FormField,

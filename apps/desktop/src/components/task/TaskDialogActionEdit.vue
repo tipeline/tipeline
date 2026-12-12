@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, toRaw, computed, provide, inject, defineComponent, onMounted } from 'vue';
+import { ref, shallowRef, watch, toRaw, computed, provide, inject, defineComponent, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useActionT } from '@/composables/useActionT';
@@ -75,7 +75,9 @@ const navigateToSubtask = inject<(taskIdentifier: string, returnActionId: string
   () => {}
 );
 
-const schema = ref();
+// Shallow: a zod 4 schema can't sit inside a deep reactive proxy (its `_zod` property is
+// read-only and non-configurable, so reading it through Vue's proxy throws).
+const schema = shallowRef();
 const fieldConfig = ref();
 const returns = ref<string | undefined>(undefined);
 const builtinDescription = ref<string>('');

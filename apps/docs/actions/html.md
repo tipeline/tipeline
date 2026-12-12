@@ -14,7 +14,7 @@ Reads text or an attribute from the first matching element.
 |-----------|------|:--------:|---------|-------------|
 | `html` | string | ✓ | — | HTML string to parse and query. |
 | `selector` | string | ✓ | — | CSS selector to target the element. |
-| `attribute` | string | ✓ | — | Attribute or property to read (e.g. text, href, src, id). |
+| `attribute` | string |  | "text" | Attribute or property to read (e.g. text, href, src, id). |
 
 ```yaml
 # Extract the page heading from a scraped HTML response
@@ -38,7 +38,7 @@ Reads text or an attribute from every element matching the selector.
 |-----------|------|:--------:|---------|-------------|
 | `html` | string | ✓ | — | HTML string to parse and query. |
 | `selector` | string | ✓ | — | CSS selector to match multiple elements. |
-| `attribute` | string | ✓ | — | Attribute or property to read from each element (e.g. text, href, src). |
+| `attribute` | string |  | "text" | Attribute or property to read from each element (e.g. text, href, src). |
 
 ```yaml
 # Collect every product title from a scraped listing page

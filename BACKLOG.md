@@ -4,6 +4,53 @@ Features and improvements deferred for future releases.
 
 ---
 
+## Waiting on upstream: dependency fixes (tar 8 in electron-builder and Capacitor, and others)
+
+`npm audit` reports `tar` 7.5.24 (high, about 20 advisories, all fixed only in tar 8). It comes
+from build tools, not from anything shipped: electron-builder's `app-builder-lib` and
+`node-gyp` (via `@electron/rebuild`) package Desktop, and `@capacitor/cli` builds the phone app.
+Core uses tar 8 already.
+
+No stable release of either tool takes tar 8 yet (checked 2026-12-11), and forcing it with an
+npm `overrides` entry didn't apply cleanly (it dropped most of electron-builder's packages from
+the lockfile). So we wait for:
+
+- **electron-builder 27** (stable). `app-builder-lib@27.0.0-alpha.18` requires `tar ^8.0.2`
+  (electron-builder PRs #10687, #10703). A major: read the v27 migration notes, then build the
+  installers on each platform.
+- **@capacitor/cli 9.1.2 or later** (stable). Capacitor issue #8780 was closed as fixed on
+  2026-12-07; the fix is in the 9.x nightlies. `apps/mobile` is on Capacitor 8.6.0, so this is a
+  major upgrade too (`npx cap sync`, then an iOS and Android build).
+
+When both are out: upgrade them, check `npm ls tar` shows only tar 8, and confirm `tar` is gone
+from `npm audit`. node-gyp 13 (tar 8) needs Node 24.15 or later; `.nvmrc` says `24`.
+
+### Other `npm audit` entries waiting on upstream (checked 2026-12-11)
+
+Our direct dependencies are already at their latest versions here; the fix has to come from a
+new release. npm `overrides` don't help in this repo: npm only applies them when the whole
+lockfile is regenerated (about 270 unrelated package changes).
+
+| Advisory | Comes from | Waiting for |
+|---|---|---|
+| `css-what` < 8.1 (production: Core's html actions) | `cheerio` 1.2.0 → `cheerio-select` 2.1.0 (`css-what ^6`) | a `cheerio-select` / `cheerio` release on `css-select` 7 |
+| `minimatch` 10 (production) | `archiver` 8.0.0 → `readdir-glob ^3` | an `archiver` release on `readdir-glob` 4 |
+| `glob` 7 (production) | `puppeteer-extra-plugin-stealth` 2.11.2 → `rimraf` 3 | nothing (no release since 2023). Not reachable: `rimraf` only deletes the temporary browser profile, whose name has no wildcards, and passes no `ignore` patterns. Reconsider only if a Puppeteer upgrade breaks the plugin or sites start blocking it |
+| `glob` 13, `minimatch` 10 (dev) | `@vue/test-utils` 2.6.0 → `js-beautify` 2.0.3 | a `js-beautify` release on `editorconfig` 4 / `glob` 14 |
+| `glob`, `minimatch` (dev) | electron-builder 26 (`@electron/asar`, `@electron/universal`, `temp`) | electron-builder 27, with tar above |
+| `vite` 5, `esbuild` 0.21 (dev, docs site) | `vitepress` 1.6.4 | `vitepress` 2 stable (now `2.0.0-alpha.21`) |
+
+### After 0.5: remove the old socket location
+
+0.5 moved Core's socket from `/tmp/app.tipeline_core` to `~/.tipeline/ipc/` (node-ipc 14; see
+`apps/docs/internals/node-ipc-14.md`). For one release, clients still find a Core from before
+0.5 at the old path, and Core links the old path to the new socket for older CLIs. In the
+release after, remove `connectableCoreSocketRoot`/`connectableCoreSocketPath` (use
+`coreSocketRoot`/`coreSocketPath`), `linkLegacyCoreSocket`/`unlinkLegacyCoreSocket` and
+`LEGACY_CORE_SOCKET_PATH` from `packages/utils/src/coreSocket.ts`, and their tests.
+
+---
+
 ## Plugin isolation on Windows and Linux
 
 Only macOS isolates plugin hosts with the system's sandbox (organization-trust.md, decision 4).

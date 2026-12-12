@@ -26,7 +26,7 @@ export const validations = {
     {
       runtime: z.object({
         src: pathStr(),
-        fullPaths: z.boolean().optional().default(false),
+        fullPaths: z.boolean().optional().prefault(false),
         extensions: z.array(z.string()).optional(),
       }),
       creation: z.object({

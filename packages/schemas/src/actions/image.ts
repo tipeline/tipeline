@@ -289,14 +289,14 @@ export const validations = {
       runtime: z.object({
         image: imageSchema,
         overlay: z.string().min(1),
-        top: z.number().min(0).optional().default(0),
-        left: z.number().min(0).optional().default(0),
+        top: z.number().min(0).optional().prefault(0),
+        left: z.number().min(0).optional().prefault(0),
       }),
       creation: z.object({
         image: imgId(),
         overlay: z.string().min(1),
-        top: z.number().min(0).optional().default(0),
-        left: z.number().min(0).optional().default(0),
+        top: z.number().min(0).optional().prefault(0),
+        left: z.number().min(0).optional().prefault(0),
       }),
     },
     {
@@ -319,19 +319,19 @@ export const validations = {
     {
       runtime: z.object({
         image: imageSchema,
-        top: z.number().min(0).default(0),
-        bottom: z.number().min(0).default(0),
-        left: z.number().min(0).default(0),
-        right: z.number().min(0).default(0),
-        background: z.string().min(1).default('#FFFFFF'),
+        top: z.number().min(0).prefault(0),
+        bottom: z.number().min(0).prefault(0),
+        left: z.number().min(0).prefault(0),
+        right: z.number().min(0).prefault(0),
+        background: z.string().min(1).prefault('#FFFFFF'),
       }),
       creation: z.object({
         image: imgId(),
-        top: z.number().min(0).default(0),
-        bottom: z.number().min(0).default(0),
-        left: z.number().min(0).default(0),
-        right: z.number().min(0).default(0),
-        background: z.string().min(1).default('#FFFFFF'),
+        top: z.number().min(0).prefault(0),
+        bottom: z.number().min(0).prefault(0),
+        left: z.number().min(0).prefault(0),
+        right: z.number().min(0).prefault(0),
+        background: z.string().min(1).prefault('#FFFFFF'),
       }),
     },
     {

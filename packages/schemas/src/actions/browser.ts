@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyValue, coercedWhenMissing } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 import { browserSchema } from '@tipeline/types';
 import { orTemplateString } from './../templateValidation';
@@ -51,21 +52,20 @@ const isAttrAllowed = (val: string, extra: string[] = []) =>
 const elementAttribute = (extra: string[] = []) =>
   z
     .string()
-    .optional()
-    .default('text')
+    .prefault('text')
     .refine((val) => isAttrAllowed(val, extra), { message: 'Invalid attribute' });
 
 // Screenshot options
 const screenshotOptions = z.object({
-  path: z.coerce.string(),
-  fullPage: z.coerce.boolean(),
+  path: coercedWhenMissing(z.coerce.string()),
+  fullPage: coercedWhenMissing(z.coerce.boolean()),
   quality: z.number().min(0).max(100).optional(),
   type: z.enum(['jpeg', 'png', 'webp']),
 });
 
 // Screenshot element options
 const screenshotElemOptions = z.object({
-  path: z.coerce.string(),
+  path: coercedWhenMissing(z.coerce.string()),
   quality: z.number().min(0).max(100).optional(),
   type: z.enum(['jpeg', 'png', 'webp']),
 });
@@ -132,14 +132,14 @@ const waitForCreationSchema = z
   .optional();
 
 const screenshotOptionsCreation = z.object({
-  path: z.coerce.string(),
-  fullPage: orTemplateString(z.coerce.boolean()),
+  path: coercedWhenMissing(z.coerce.string()),
+  fullPage: coercedWhenMissing(orTemplateString(z.coerce.boolean())),
   quality: orTemplateString(z.number().min(0).max(100)).optional(),
   type: orTemplateString(z.enum(['jpeg', 'png', 'webp'])),
 });
 
 const screenshotElemOptionsCreation = z.object({
-  path: z.coerce.string(),
+  path: coercedWhenMissing(z.coerce.string()),
   quality: orTemplateString(z.number().min(0).max(100)).optional(),
   type: orTemplateString(z.enum(['jpeg', 'png', 'webp'])),
 });
@@ -167,7 +167,7 @@ export const validations = {
         headless: z.preprocess(
           (v) => (v === 'true' ? true : v === 'false' ? false : v),
           z.union([z.literal(true), z.literal(false), z.literal('shell')])
-        ).optional().default(true),
+        ).optional().prefault(true),
         timeout: z.number().optional(),
         viewport: viewportSchema,
       }),
@@ -176,7 +176,7 @@ export const validations = {
         headless: z.preprocess(
           (v) => (v === true ? 'true' : v === false ? 'false' : v),
           orTemplateString(z.enum(['true', 'false', 'shell']))
-        ).optional().default('true'),
+        ).optional().prefault('true'),
         timeout: orTemplateString(z.number()).optional(),
         viewport: viewportCreationSchema,
       }),
@@ -212,8 +212,8 @@ export const validations = {
 
   emulateDevice: createValidationPair(
     {
-      runtime: withBrowserRuntime({ device: z.coerce.string() }),
-      creation: withBrowserCreation({ device: z.coerce.string() }),
+      runtime: withBrowserRuntime({ device: coercedWhenMissing(z.coerce.string()) }),
+      creation: withBrowserCreation({ device: coercedWhenMissing(z.coerce.string()) }),
     },
     {
       label: 'Emulate Device',
@@ -964,12 +964,12 @@ export const validations = {
     {
       runtime: withBrowserRuntime({
         selector: z.string().min(1),
-        selectorType: z.string().optional().default('css'),
+        selectorType: z.string().optional().prefault('css'),
         options: screenshotElemOptions,
       }),
       creation: withBrowserCreation({
         selector: z.string().min(1),
-        selectorType: z.string().optional().default('css'),
+        selectorType: z.string().optional().prefault('css'),
         options: screenshotElemOptionsCreation,
       }),
     },
@@ -1027,8 +1027,8 @@ export const validations = {
 
   stopScreencast: createValidationPair(
     {
-      runtime: withBrowserRuntime({ recorder: z.any() }),
-      creation: withBrowserCreation({ recorder: z.any() }),
+      runtime: withBrowserRuntime({ recorder: anyValue() }),
+      creation: withBrowserCreation({ recorder: anyValue() }),
     },
     {
       label: 'Stop Screencast',
@@ -1125,8 +1125,8 @@ export const validations = {
 
   addStyleTag: createValidationPair(
     {
-      runtime: withBrowserRuntime({ css: z.any() }),
-      creation: withBrowserCreation({ css: z.any() }),
+      runtime: withBrowserRuntime({ css: anyValue() }),
+      creation: withBrowserCreation({ css: anyValue() }),
     },
     {
       label: 'Add Style Tag',

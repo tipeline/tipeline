@@ -508,7 +508,7 @@ function saveState() {
     <NewTaskForm v-if="newWorkflowOpen" ref="newWorkflowRef" :navigate="false" :project="builderStore.projectIdentifier" @created="onWorkflowCreated" />
     <template #footer>
       <Button variant="outline" @click="newWorkflowOpen = false">{{ t('common.cancel') }}</Button>
-      <Button :disabled="newWorkflowRef?.isWaiting" @click="newWorkflowRef?.submit()">
+      <Button :disabled="!newWorkflowRef?.canSubmit" @click="newWorkflowRef?.submit()">
         <Loader2 v-if="newWorkflowRef?.isWaiting" class="w-4 h-4 mr-2 animate-spin" />
         {{ newWorkflowRef?.isWaiting ? t('common.creating') : t('common.create') }}
       </Button>

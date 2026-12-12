@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { unknownValue } from './anyValue';
+import { fieldMessages, zod3Refinement } from './zodMessages';
 import { migrateAppSourceV1, migrateAppSourceV2, migrateAppSourceV3 } from './AppMigration';
 import { compareAsSchema, conditionOperatorSchema, refineCondition } from './condition';
 
@@ -9,42 +11,26 @@ const semverRegex = /^\d+\.\d+\.\d+$/;
 // -----------------------------------------------------
 export const appMetaSchema = z.object({
   name: z
-    .string({
-      required_error: 'app.name.required',
-      invalid_type_error: 'app.name.invalid',
-    })
+    .string(fieldMessages({ required: 'app.name.required', invalid: 'app.name.invalid' }))
     .min(1, 'app.name.required'),
   description: z
-    .string({
-      required_error: 'app.description.required',
-      invalid_type_error: 'app.description.invalid',
-    })
+    .string(fieldMessages({ required: 'app.description.required', invalid: 'app.description.invalid' }))
     .min(1, 'app.description.required'),
   author: z
-    .string({
-      required_error: 'app.author.required',
-      invalid_type_error: 'app.author.invalid',
-    })
+    .string(fieldMessages({ required: 'app.author.required', invalid: 'app.author.invalid' }))
     .min(1, 'app.author.required')
     .optional(),
   version: z
-    .string({
-      required_error: 'app.version.required',
-      invalid_type_error: 'app.version.invalid',
-    })
+    .string(fieldMessages({ required: 'app.version.required', invalid: 'app.version.invalid' }))
     .regex(semverRegex, 'app.version.invalid'),
   tags: z
     .array(
       z.string().min(1, 'app.tags.item.required'),
-      {
-        invalid_type_error: 'app.tags.invalid',
-      }
+      fieldMessages({ invalid: 'app.tags.invalid' })
     )
     .optional(),
   platform: z
-    .string({
-      invalid_type_error: 'app.platform.invalid',
-    })
+    .string(fieldMessages({ invalid: 'app.platform.invalid' }))
     .min(1, 'app.platform.required')
     .optional(),
   // Relative path under `~/.tipeline` (e.g. "assets/apps/<id>.png"), populated by the
@@ -103,7 +89,7 @@ export const bindingNameSchema = z
 export const RESERVED_BINDING_NAMES = ['state', 'runnables', 'page', 'result', 'error'] as const;
 
 /** A literal of the given type, or a binding string resolved at runtime. */
-const bindable = <T extends z.ZodTypeAny>(schema: T) => z.union([schema, z.string()]);
+const bindable = <T extends z.ZodType>(schema: T) => z.union([schema, z.string()]);
 
 // ---------------- Actions (event handlers) ----------------
 
@@ -127,15 +113,15 @@ export const appActionSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('navigate'),
       page: z.string().min(1),
-      params: z.record(z.unknown()).optional(),
+      params: z.record(z.string(), z.unknown()).optional(),
     })
     .strict(),
-  z.object({ type: z.literal('setState'), key: bindingNameSchema, value: z.unknown() }).strict(),
+  z.object({ type: z.literal('setState'), key: bindingNameSchema, value: unknownValue() }).strict(),
   z
     .object({
       type: z.literal('toast'),
       message: z.string().min(1),
-      variant: z.enum(['default', 'success', 'error']).default('default'),
+      variant: z.enum(['default', 'success', 'error']).prefault('default'),
     })
     .strict(),
   // Shows a page as a dialog — or as a drawer sliding in from the side. The action
@@ -145,7 +131,7 @@ export const appActionSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('openModal'),
       page: z.string().min(1),
-      params: z.record(z.unknown()).optional(),
+      params: z.record(z.string(), z.unknown()).optional(),
       /** dialog (default): centered. drawer: a full-height panel at the side. */
       display: z.enum(APP_MODAL_DISPLAYS).optional(),
       /** Drawers: which side it slides in from (default right). */
@@ -167,19 +153,19 @@ export const appActionSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('openFile'),
       path: z.string().min(1),
-      mode: z.enum(APP_OPEN_FILE_MODES).default('open'),
+      mode: z.enum(APP_OPEN_FILE_MODES).prefault('open'),
     })
     .strict(),
 ]);
 export type AppAction = z.infer<typeof appActionSchema>;
 
-const actionListSchema = z.array(appActionSchema).default([]);
+const actionListSchema = z.array(appActionSchema).prefault([]);
 
 // ---------------- Runnables ----------------
 
 const runnableBase = {
   workflow: bindingNameSchema,
-  trigger: z.enum(['load', 'manual']).default('manual'),
+  trigger: z.enum(['load', 'manual']).prefault('manual'),
   onSuccess: actionListSchema,
   onError: actionListSchema,
 };
@@ -189,11 +175,11 @@ export const appRunRunnableSchema = z
     mode: z.literal('run'),
     ...runnableBase,
     /** Workflow variable name → value or binding. Only non-private variables can be set. */
-    inputs: z.record(z.unknown()).default({}),
+    inputs: z.record(z.string(), z.unknown()).prefault({}),
     /** Workflow variables whose final values are returned (secret ones never are). */
-    outputs: z.array(z.string().min(1)).default([]),
+    outputs: z.array(z.string().min(1)).prefault([]),
     /** false = run without writing pipeline history (use for read-only lookups). */
-    persist: z.boolean().default(true),
+    persist: z.boolean().prefault(true),
     /** Confirmation prompt shown before running; may contain bindings. */
     confirm: z.string().min(1).optional(),
     /**
@@ -208,11 +194,11 @@ export const appHistoryRunnableSchema = z
   .object({
     mode: z.literal('history'),
     ...runnableBase,
-    trigger: z.enum(['load', 'manual']).default('load'),
-    source: z.enum(['actionResults', 'variables']).default('actionResults'),
+    trigger: z.enum(['load', 'manual']).prefault('load'),
+    source: z.enum(['actionResults', 'variables']).prefault('actionResults'),
     filter: z
       .object({
-        mode: z.enum(['latest', 'range', 'byId', 'dateRange']).default('latest'),
+        mode: z.enum(['latest', 'range', 'byId', 'dateRange']).prefault('latest'),
         count: bindable(z.number().int().positive()).optional(),
         pipelineIdentifier: z.string().optional(),
         /**
@@ -224,7 +210,7 @@ export const appHistoryRunnableSchema = z
         dateTo: z.string().optional(),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     /** actionResults only: limit to one action of the workflow. */
     actionIdentifier: z.string().optional(),
     /** variables only: limit to one variable. */
@@ -248,7 +234,7 @@ export const appLayoutSchema = z
     h: z.number().int().min(1),
   })
   .strict()
-  .refine((l) => l.x + l.w <= 12, 'x + w must not exceed the 12 grid columns');
+  .refine((l) => l.x + l.w <= 12, { message: 'x + w must not exceed the 12 grid columns', ...zod3Refinement });
 
 /** Columns of the phone grid a component's `mobile.layout` is placed on (rows as on Desktop). */
 export const APP_PHONE_COLUMNS = 4;
@@ -262,7 +248,10 @@ export const appPhoneLayoutSchema = z
     h: z.number().int().min(1),
   })
   .strict()
-  .refine((l) => l.x + l.w <= APP_PHONE_COLUMNS, `x + w must not exceed the ${APP_PHONE_COLUMNS} phone columns`);
+  .refine((l) => l.x + l.w <= APP_PHONE_COLUMNS, {
+    message: `x + w must not exceed the ${APP_PHONE_COLUMNS} phone columns`,
+    ...zod3Refinement,
+  });
 
 /**
  * How a component shows on phones. Without it, phones place it from its desktop
@@ -311,7 +300,7 @@ export const APP_BADGE_COLORS = ['gray', 'blue', 'green', 'amber', 'red', 'purpl
  * Which color each value's badge gets, e.g. { active: green, closed: gray }. Values not
  * listed get a color of their own (common status words the expected one).
  */
-export const appBadgeColorsSchema = z.record(z.enum(APP_BADGE_COLORS));
+export const appBadgeColorsSchema = z.record(z.string(), z.enum(APP_BADGE_COLORS));
 
 /** A badge color name or a hex color ("#039be5") — calendar events. */
 export const appEventColorSchema = z.union([
@@ -402,7 +391,7 @@ export const appButtonItemSchema = z
 
 /** Options of a select: strings, { label, value } objects, or a binding to such an array. */
 export const appOptionsSchema = bindable(
-  z.array(z.union([z.string(), z.object({ label: z.string(), value: z.unknown() }).strict()]))
+  z.array(z.union([z.string(), z.object({ label: z.string(), value: unknownValue() }).strict()]))
 );
 
 export const APP_FORM_FIELD_TYPES = [
@@ -493,7 +482,7 @@ export const appFormFieldSchema = z
   .object({
     name: bindingNameSchema,
     label: z.string().optional(),
-    type: z.enum(APP_FORM_FIELD_TYPES).default('text'),
+    type: z.enum(APP_FORM_FIELD_TYPES).prefault('text'),
     required: z.boolean().optional(),
     placeholder: z.string().optional(),
     description: z.string().optional(),
@@ -544,7 +533,7 @@ export type AppComponentParent = z.infer<typeof appComponentParentSchema>;
 export const appComponentPropsSchemas = {
   text: z
     .object({
-      content: z.string().default(''),
+      content: z.string().prefault(''),
       fontSize: bindable(z.number().positive()).optional(),
       fontWeight: z.enum(['normal', 'medium', 'semibold', 'bold']).optional(),
       color: z.string().optional(),
@@ -557,7 +546,7 @@ export const appComponentPropsSchemas = {
     .strict(),
   button: z
     .object({
-      label: z.string().default('Button'),
+      label: z.string().prefault('Button'),
       variant: z.enum(['default', 'outline', 'ghost', 'destructive', 'secondary', 'link']).optional(),
       disabled: bindable(z.boolean()).optional(),
       /** A Lucide icon name before the label, e.g. Download, ExternalLink. */
@@ -568,7 +557,7 @@ export const appComponentPropsSchemas = {
     .object({
       title: z.string().optional(),
       /** Rows with a start (a date, or a date and time) — one event each; usually a binding. */
-      data: bindable(z.array(z.record(z.unknown()))).optional(),
+      data: bindable(z.array(z.record(z.string(), z.unknown()))).optional(),
       /** Where the title, start and end are (defaults: title / name, start / date, end). */
       titleKey: z.string().optional(),
       startKey: z.string().optional(),
@@ -579,7 +568,7 @@ export const appComponentPropsSchemas = {
        * `defaultColor` take hex colors too.
        */
       colorKey: z.string().optional(),
-      colors: z.record(appEventColorSchema).optional(),
+      colors: z.record(z.string(), appEventColorSchema).optional(),
       defaultColor: appEventColorSchema.optional(),
       /** The view it opens in (default month), and the views offered (default all). */
       view: z.enum(APP_CALENDAR_VIEWS).optional(),
@@ -594,7 +583,7 @@ export const appComponentPropsSchemas = {
     .object({
       title: z.string().optional(),
       /** Rows with a latitude and longitude (usually a binding); one marker each. */
-      data: bindable(z.array(z.record(z.unknown()))).optional(),
+      data: bindable(z.array(z.record(z.string(), z.unknown()))).optional(),
       /** Where the coordinates are (default: lat / latitude, lng / lon / longitude). */
       latKey: z.string().optional(),
       lngKey: z.string().optional(),
@@ -602,7 +591,7 @@ export const appComponentPropsSchemas = {
       labelKey: z.string().optional(),
       /** A key whose value colors the marker, as a badge's (active → green…). */
       colorKey: z.string().optional(),
-      colors: z.record(z.enum(APP_BADGE_COLORS)).optional(),
+      colors: z.record(z.string(), z.enum(APP_BADGE_COLORS)).optional(),
       defaultColor: z.enum(APP_BADGE_COLORS).optional(),
       /** Keys listed in a marker's popup. */
       popupFields: z.array(z.string().min(1)).optional(),
@@ -624,7 +613,7 @@ export const appComponentPropsSchemas = {
        * `tipeline.onData(fn)` (the `data` prop, live), `tipeline.emit(name, payload)` (fires
        * `event:<name>` — name it in `eventNames`) and `tipeline.setValue(v)` (`<id>.value`).
        */
-      code: z.string().default(''),
+      code: z.string().prefault(''),
       /** What the code gets as `tipeline.data` — any value, usually a binding. */
       data: z.unknown().optional(),
       /** The events the code may fire; each is `event:<name>` ("On <name>" in the builder). */
@@ -658,7 +647,7 @@ export const appComponentPropsSchemas = {
     .object({
       title: z.string().optional(),
       /** The events: rows (usually a binding). */
-      data: bindable(z.array(z.record(z.unknown()))).optional(),
+      data: bindable(z.array(z.record(z.string(), z.unknown()))).optional(),
       /**
        * Where an event's time, title and description are (default: time / date / at /
        * timestamp / createdAt, title / name / event / label, description / detail /
@@ -687,7 +676,7 @@ export const appComponentPropsSchemas = {
     .object({
       title: z.string().optional(),
       /** The cards: rows (usually a binding). */
-      data: bindable(z.array(z.record(z.unknown()))).optional(),
+      data: bindable(z.array(z.record(z.string(), z.unknown()))).optional(),
       /** The key whose value puts a card in a column (default status). */
       groupKey: z.string().optional(),
       /**
@@ -764,7 +753,7 @@ export const appComponentPropsSchemas = {
   buttonGroup: z
     .object({
       /** The buttons (or menu entries), in order; each fires `action:<id>`. */
-      items: z.array(appButtonItemSchema).min(1, 'a button group needs at least one button').default([
+      items: z.array(appButtonItemSchema).min(1, 'a button group needs at least one button').prefault([
         { id: 'first', label: 'First' },
         { id: 'second', label: 'Second', variant: 'outline' },
       ]),
@@ -797,7 +786,7 @@ export const appComponentPropsSchemas = {
     .strict(),
   kpi: z
     .object({
-      label: z.string().default(''),
+      label: z.string().prefault(''),
       value: bindable(z.union([z.number(), z.null()])).optional(),
       format: z.enum(['text', 'number', 'currency', 'percent']).optional(),
       currency: z.string().length(3).optional(),
@@ -817,7 +806,7 @@ export const appComponentPropsSchemas = {
   table: z
     .object({
       /** Rows: an array literal, or a binding such as `{= runnables.invoices.data =}`. */
-      data: bindable(z.array(z.record(z.unknown()))).optional(),
+      data: bindable(z.array(z.record(z.string(), z.unknown()))).optional(),
       /** Omit to show every key of the first row. */
       columns: z.array(appTableColumnSchema).optional(),
       /** How the columns fit the width (see APP_TABLE_FITS). */
@@ -874,7 +863,7 @@ export const appComponentPropsSchemas = {
     .strict(),
   input: z
     .object({
-      inputType: z.enum(APP_INPUT_TYPES).default('text'),
+      inputType: z.enum(APP_INPUT_TYPES).prefault('text'),
       /** inputType currency: the ISO code of its symbol (default USD). */
       currency: z.string().length(3).optional(),
       /** inputType code: its language (default text). */
@@ -956,7 +945,7 @@ export const appComponentPropsSchemas = {
        * The fields, written out — or one binding to a list of them (e.g. a workflow's
        * output), checked when the page runs: entries that aren't valid fields are left out.
        */
-      fields: bindable(z.array(appFormFieldSchema)).default([]),
+      fields: bindable(z.array(appFormFieldSchema)).prefault([]),
       submitLabel: z.string().optional(),
       /** Shows a Reset button when set. */
       resetLabel: z.string().optional(),
@@ -969,10 +958,10 @@ export const appComponentPropsSchemas = {
        * per stage (row), centered, with its share of the first. heatmap: a grid of
        * cells, xKey × yKey, shaded by the first series (rows sharing a cell add up).
        */
-      chartType: z.enum(['bar', 'hbar', 'line', 'area', 'pie', 'doughnut', 'scatter', 'funnel', 'heatmap']).default('bar'),
+      chartType: z.enum(['bar', 'hbar', 'line', 'area', 'pie', 'doughnut', 'scatter', 'funnel', 'heatmap']).prefault('bar'),
       title: z.string().optional(),
       /** Rows: an array literal or a binding such as `{= runnables.sales.outputs.rows =}`. */
-      data: bindable(z.array(z.record(z.unknown()))).optional(),
+      data: bindable(z.array(z.record(z.string(), z.unknown()))).optional(),
       /** Row key for the category axis (or the slice names of a pie). */
       xKey: z.string().optional(),
       /** heatmap: the row key for its rows (xKey gives its columns). */
@@ -1020,7 +1009,7 @@ export const appComponentPropsSchemas = {
   alert: z
     .object({
       title: z.string().optional(),
-      message: z.string().default(''),
+      message: z.string().prefault(''),
       variant: z.enum(['info', 'success', 'warning', 'error']).optional(),
       /** Hidden when this resolves to false, "false" or empty. */
       visible: bindable(z.boolean()).optional(),
@@ -1030,7 +1019,7 @@ export const appComponentPropsSchemas = {
     .object({
       title: z.string().optional(),
       /** Rows holding their `children` — or a flat list where each row names its parent (`parentId`). */
-      data: bindable(z.array(z.record(z.unknown()))).optional(),
+      data: bindable(z.array(z.record(z.string(), z.unknown()))).optional(),
       /** Where a row's id, label, children, parent, icon and count are (defaults: id, label / name / title, children, parentId). */
       idKey: z.string().optional(),
       labelKey: z.string().optional(),
@@ -1065,11 +1054,11 @@ export const appComponentPropsSchemas = {
             .object({
               label: z.string().optional(),
               page: z.string().min(1).optional(),
-              params: z.record(z.unknown()).optional(),
+              params: z.record(z.string(), z.unknown()).optional(),
             })
             .strict()
         )
-      ).default([{ label: 'Home' }, { label: 'Here' }]),
+      ).prefault([{ label: 'Home' }, { label: 'Here' }]),
       /** A house icon on the first step. */
       homeIcon: z.boolean().optional(),
     })
@@ -1191,7 +1180,7 @@ export const appComponentPropsSchemas = {
     .object({
       title: z.string().optional(),
       /** The object shown, usually a binding such as `{= recordsTable.selectedRow =}`. */
-      data: bindable(z.record(z.unknown())).optional(),
+      data: bindable(z.record(z.string(), z.unknown())).optional(),
       /** Omit to show every key of `data`, in its order. */
       fields: z.array(appDetailFieldSchema).optional(),
       /** list: label beside value, one per line. grid: label above value, several per line. */
@@ -1307,7 +1296,7 @@ export const appComponentPropsSchemas = {
     .strict(),
   tabs: z
     .object({
-      tabs: z.array(appTabSchema).min(1, 'tabs need at least one tab').default([{ id: 'tab1', label: 'Tab 1' }]),
+      tabs: z.array(appTabSchema).min(1, 'tabs need at least one tab').prefault([{ id: 'tab1', label: 'Tab 1' }]),
       /** Tab shown when the page opens (and on `reset`) — a tab id, or a binding to one. */
       defaultTab: z.string().optional(),
       /**
@@ -1464,7 +1453,7 @@ const eventsSchemaFor = (type: AppComponentType) => {
         z.string().refine((e) => ITEM_EVENT.test(e), { message: 'unknown button group event (use action:<itemId>)' }),
         actionListSchema
       )
-      .default({});
+      .prefault({});
   }
   if (type === 'custom') {
     return z
@@ -1472,7 +1461,7 @@ const eventsSchemaFor = (type: AppComponentType) => {
         z.string().refine((e) => CUSTOM_EVENT.test(e), { message: 'unknown custom component event (use event:<name>)' }),
         actionListSchema
       )
-      .default({});
+      .prefault({});
   }
   if (type === 'table') {
     return z
@@ -1483,14 +1472,19 @@ const eventsSchemaFor = (type: AppComponentType) => {
         }),
         actionListSchema
       )
-      .default({});
+      .prefault({});
   }
   return events.length === 0
-    ? z.object({}).strict().default({})
-    : z.record(z.enum(events as [string, ...string[]]), actionListSchema).default({});
+    ? z.object({}).strict().prefault({})
+    : // A component lists only the events it uses. The key is piped rather than an enum: zod 4
+      // makes an enum-keyed record require every key, and partialRecord words an unknown event
+      // differently from zod 3 ("Invalid enum value. Expected 'click', received 'hover'").
+      (z
+        .record(z.string().pipe(z.enum(events as [string, ...string[]])), actionListSchema)
+        .prefault({}) as unknown as z.ZodType<Partial<Record<string, AppAction[]>>>);
 };
 
-const componentOf = <T extends AppComponentType, P extends z.AnyZodObject>(type: T, props: P) =>
+const componentOf = <T extends AppComponentType, P extends z.ZodObject>(type: T, props: P) =>
   z
     .object({
       id: bindingNameSchema,
@@ -1507,7 +1501,7 @@ const componentOf = <T extends AppComponentType, P extends z.AnyZodObject>(type:
       fill: z.boolean().optional(),
       /** Phones only: hidden, or a place of its own on the phone grid. */
       mobile: appComponentMobileSchema.optional(),
-      props: props.default({}),
+      props: props.prefault({} as z.input<P>),
       events: eventsSchemaFor(type),
     })
     .strict();
@@ -1563,10 +1557,11 @@ export const appPageSchema = z
     id: z.string().min(1),
     name: z.string().min(1),
     icon: z.string().optional(),
-    showInMenu: z.boolean().default(true),
-    runnables: z.record(bindingNameSchema, appRunnableSchema).default({}),
-    events: z.object({ load: actionListSchema.optional() }).strict().default({}),
-    components: z.array(appComponentSchema).default([]),
+    showInMenu: z.boolean().prefault(true),
+    runnables: z.record(bindingNameSchema, appRunnableSchema).prefault({}),
+    // No default inside optional: zod 3 left a missing `load` out (zod 4 would fill in []).
+    events: z.object({ load: z.array(appActionSchema).optional() }).strict().prefault({}),
+    components: z.array(appComponentSchema).prefault([]),
   })
   .strict();
 export type AppPage = z.infer<typeof appPageSchema>;
@@ -1575,8 +1570,8 @@ export const appSourceSchema = z
   .object({
     schemaVersion: z.literal(APP_SCHEMA_VERSION),
     version: z.string().optional(),
-    workflows: z.record(bindingNameSchema, z.object({ identifier: z.string().min(1) }).strict()).default({}),
-    state: z.record(bindingNameSchema, z.unknown()).default({}),
+    workflows: z.record(bindingNameSchema, z.object({ identifier: z.string().min(1) }).strict()).prefault({}),
+    state: z.record(bindingNameSchema, z.unknown()).prefault({}),
     pages: z.array(appPageSchema).min(1, 'an app needs at least one page'),
   })
   .strict()
@@ -1840,14 +1835,14 @@ export const appSourceSchema = z
         }
       });
     });
-  });
+  }, zod3Refinement);
 export type AppSource = z.infer<typeof appSourceSchema>;
 
 /** Formats Zod issues as `path: message` lines. */
 export function formatAppSourceIssues(error: z.ZodError): string[] {
   return error.issues.map((issue) => {
     const path = issue.path
-      .map((seg, i) => (typeof seg === 'number' ? `[${seg}]` : i === 0 ? seg : `.${seg}`))
+      .map((seg, i) => (typeof seg === 'number' ? `[${seg}]` : i === 0 ? String(seg) : `.${String(seg)}`))
       .join('');
     return path ? `${path}: ${issue.message}` : issue.message;
   });

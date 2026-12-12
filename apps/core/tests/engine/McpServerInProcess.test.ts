@@ -45,6 +45,15 @@ describe('Core tools called in process (for the Tipeline Server)', () => {
     expect(search?.inputSchema).toMatchObject({ type: 'object', properties: { query: expect.anything() } });
   });
 
+  // The JSON Schema every assistant provider receives for Core's tools (the MCP SDK builds it
+  // from the zod shapes in McpServer.ts). Snapshot taken on zod 3.
+  it('describes each tool’s input the same way', async () => {
+    const schemas = Object.fromEntries(
+      (await tools.listToolsInProcess()).map((t) => [t.name, t.inputSchema])
+    );
+    expect(schemas).toMatchSnapshot();
+  });
+
   it('search_workflows leaves out the workflows the caller may not see', async () => {
     const all = await tools.callToolInProcess('search_workflows', { query: 'sales' });
     expect(identifiers(all.text).sort()).toEqual(['sales-report', 'secret-sales']);

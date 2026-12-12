@@ -1,16 +1,14 @@
 <script setup lang="ts" generic="T extends ZodObjectOrWrapped">
 import type { FormContext, GenericObject } from 'vee-validate';
-import type { z, ZodAny } from 'zod';
+import type { z } from 'zod';
 import type { Config, ConfigItem, Dependency, Shape } from './interface';
 import { Form } from '@/components/ui/form';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import { computed, toRefs } from 'vue';
 import AutoFormField from './AutoFormField.vue';
 import { provideDependencies } from './dependencies';
 import {
-  getBaseSchema,
-  getBaseType,
-  getDefaultValueInZodStack,
+  fieldShapes,
   getObjectFormSchema,
   type ZodObjectOrWrapped,
 } from './utils';
@@ -27,33 +25,9 @@ const emits = defineEmits<{
 }>();
 
 const { dependencies } = toRefs(props);
-provideDependencies(dependencies);
+provideDependencies(dependencies as any);
 
-const shapes = computed(() => {
-  // @ts-expect-error ignore {} not assignable to object
-  const val: { [key in keyof T]: Shape } = {};
-  const baseSchema = getObjectFormSchema(props.schema);
-  const shape = baseSchema.shape;
-  Object.keys(shape).forEach((name) => {
-    const item = shape[name] as ZodAny;
-    const baseItem = getBaseSchema(item) as ZodAny;
-    let options =
-      baseItem && 'values' in baseItem._def
-        ? (baseItem._def.values as string[])
-        : undefined;
-    if (!Array.isArray(options) && typeof options === 'object')
-      options = Object.values(options);
-
-    val[name as keyof T] = {
-      type: getBaseType(item),
-      default: getDefaultValueInZodStack(item),
-      options,
-      required: !['ZodOptional', 'ZodNullable'].includes(item._def.typeName),
-      schema: baseItem,
-    };
-  });
-  return val;
-});
+const shapes = computed(() => fieldShapes(getObjectFormSchema(props.schema)) as Record<string, Shape>);
 
 const fields = computed(() => {
   // @ts-expect-error ignore {} not assignable to object
@@ -79,14 +53,16 @@ const formComponent = computed(() => (props.form ? 'form' : Form));
 const formComponentProps = computed(() => {
   if (props.form) {
     return {
-      onSubmit: props.form.handleSubmit((val) => emits('submit', val)),
+      onSubmit: props.form.handleSubmit((val) =>
+        emits('submit', val as z.infer<T>)
+      ),
     };
   } else {
     const formSchema = toTypedSchema(props.schema);
     return {
       keepValues: true,
       validationSchema: formSchema,
-      onSubmit: (val: GenericObject) => emits('submit', val),
+      onSubmit: (val: GenericObject) => emits('submit', val as z.infer<T>),
     };
   }
 });

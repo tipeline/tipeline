@@ -62,6 +62,13 @@ describe('IpcTransport with bad messages', () => {
     expect(handled).toHaveBeenCalledWith({ ok: true });
   });
 
+  // node-ipc 14 sends these as they are; 12 sent {} and the handlers read message.correlationId.
+  it('gives handlers {} for a null, empty or missing payload, as node-ipc 12 did', async () => {
+    handled.mockClear();
+    await send(authenticate, { type: 'ping', data: null }, { type: 'ping', data: '' }, { type: 'ping' });
+    expect(handled.mock.calls).toEqual([[{}], [{}], [{}]]);
+  });
+
   it('survives a handler that throws on a message with no data', async () => {
     await send(authenticate, { type: 'throws' }, { type: 'rejects' });
     expect(fatal).not.toHaveBeenCalled();

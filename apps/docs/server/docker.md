@@ -56,7 +56,7 @@ TIPELINE_DB_SSL=false
 | `TIPELINE_SERVER_PORT` | `4001` | Port for both the HTTP and WebSocket server (same port, same process). |
 | `TIPELINE_MAX_BODY_BYTES` | `1048576` | Max request body size. |
 | `TIPELINE_RATE_LIMIT_WINDOW_MS` / `TIPELINE_RATE_LIMIT_MAX` | `60000` / `100` | General rate limit. Login is hard-capped at 10/min regardless. |
-| `TIPELINE_IPC_SOCKET_ROOT` | `/tmp/` | Shared volume path for the socket between Server and Core. |
+| `TIPELINE_IPC_SOCKET_ROOT` | `/tmp/tipeline/` | Shared volume path for the socket between Server and Core. Core and Server run as the same user, which owns the folder (Core sets it to `0700`). |
 | `TIPELINE_CORS_ORIGINS` | — | Extra browser origins allowed to call the REST endpoints, comma-separated (`*` = all). The mobile app's origins are always allowed. See [Browser clients](/server/api#browser-clients-cors). |
 | `TIPELINE_SERVER_HOST_PORT` | `4001` | Compose only: the port on your machine. Set another (e.g. `4011`) to run a second stack next to this one. |
 | `TIPELINE_DB_CLIENT` | `pg` | Knex client: `pg`, `mysql2`, etc. |

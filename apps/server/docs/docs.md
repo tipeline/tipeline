@@ -35,8 +35,8 @@
 - **Description:** How many reverse proxies in front of the server to trust in `X-Forwarded-For` when finding the client IP for rate limiting. `0` ignores the header and uses the socket address. Set it only to the number of proxies you control.
 
 ### `TIPELINE_IPC_SOCKET_ROOT`
-- **Default:** (unset = node-ipc default, typically `/tmp`)
-- **Description:** Overrides the socket root directory node-ipc uses when connecting to the `tipeline_core` service. Only needed when the core engine is configured with a non-default socket root.
+- **Default:** (unset = `~/.tipeline/ipc/`)
+- **Description:** The folder holding Core's socket, with a trailing `/`. The Server must use the same value as Core and run as the same user: Core keeps the folder to its own user (`0700`).
 
 ---
 

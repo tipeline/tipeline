@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
+import { toTypedSchema } from '@/utils/zodTypedSchema';
 import { z } from 'zod';
 import {
   FormControl,
@@ -53,13 +53,13 @@ const isOutput = ref(false);
 const visibility = ref('private');
 
 const formSchema = computed(() => {
-  const baseSchema = createSchema(selectedType.value) as z.ZodTypeAny;
+  const baseSchema = createSchema(selectedType.value) as z.ZodType;
   return toTypedSchema(
     baseSchema.superRefine((data: any, ctx) => {
       const existingNames = new Set((props.variables ?? []).map((v: any) => v.name));
       if (existingNames.has(data.name)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['name'],
           message: t('variable.form.nameDuplicate'),
         });

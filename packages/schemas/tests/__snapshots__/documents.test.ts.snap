@@ -1,0 +1,2387 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`document schemas > app meta and source 1`] = `
+{
+  "badBadgeColors": {
+    "issues": [
+      "pages.0.components.0.props.colors.ok: Invalid enum value. Expected 'gray' | 'blue' | 'green' | 'amber' | 'red' | 'purple', received 'plaid'",
+    ],
+    "ok": false,
+  },
+  "button": {
+    "data": {
+      "pages": [
+        {
+          "components": [
+            {
+              "events": {},
+              "id": "go",
+              "layout": {
+                "h": 7,
+                "w": 2,
+                "x": 0,
+                "y": 0,
+              },
+              "name": "Go",
+              "props": {
+                "label": "Go",
+              },
+              "type": "button",
+            },
+          ],
+          "events": {},
+          "id": "home",
+          "name": "Home",
+          "runnables": {},
+          "showInMenu": true,
+        },
+      ],
+      "schemaVersion": 4,
+      "state": {},
+      "version": "1.0.0",
+      "workflows": {},
+    },
+    "ok": true,
+  },
+  "buttonExtraProp": {
+    "issues": [
+      "pages.0.components.0.props: Unrecognized key(s) in object: 'size'",
+    ],
+    "ok": false,
+  },
+  "buttonSomeEvents": {
+    "data": {
+      "pages": [
+        {
+          "components": [
+            {
+              "events": {
+                "click": [],
+              },
+              "id": "go",
+              "layout": {
+                "h": 7,
+                "w": 2,
+                "x": 0,
+                "y": 0,
+              },
+              "name": "Go",
+              "props": {
+                "label": "Go",
+              },
+              "type": "button",
+            },
+          ],
+          "events": {},
+          "id": "home",
+          "name": "Home",
+          "runnables": {},
+          "showInMenu": true,
+        },
+      ],
+      "schemaVersion": 4,
+      "state": {},
+      "version": "1.0.0",
+      "workflows": {},
+    },
+    "ok": true,
+  },
+  "buttonUnknownEvent": {
+    "issues": [
+      "pages.0.components.0.events.hover: Invalid enum value. Expected 'click', received 'hover'",
+    ],
+    "ok": false,
+  },
+  "duplicateIds": {
+    "issues": [
+      "pages.0.components.1.id: duplicate component id "go"",
+    ],
+    "ok": false,
+  },
+  "empty": {
+    "data": {
+      "pages": [
+        {
+          "components": [],
+          "events": {},
+          "id": "home",
+          "name": "Home",
+          "runnables": {},
+          "showInMenu": true,
+        },
+      ],
+      "schemaVersion": 4,
+      "state": {},
+      "version": "1.0.0",
+      "workflows": {},
+    },
+    "ok": true,
+  },
+  "meta": {
+    "author as array": {
+      "issues": [
+        "author: app.author.invalid",
+      ],
+      "ok": false,
+    },
+    "author as boolean": {
+      "issues": [
+        "author: app.author.invalid",
+      ],
+      "ok": false,
+    },
+    "author as null": {
+      "issues": [
+        "author: app.author.invalid",
+      ],
+      "ok": false,
+    },
+    "author as number": {
+      "issues": [
+        "author: app.author.invalid",
+      ],
+      "ok": false,
+    },
+    "author as object": {
+      "issues": [
+        "author: app.author.invalid",
+      ],
+      "ok": false,
+    },
+    "description as array": {
+      "issues": [
+        "description: app.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as boolean": {
+      "issues": [
+        "description: app.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as null": {
+      "issues": [
+        "description: app.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as number": {
+      "issues": [
+        "description: app.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as object": {
+      "issues": [
+        "description: app.description.invalid",
+      ],
+      "ok": false,
+    },
+    "empty": {
+      "issues": [
+        "name: app.name.required",
+        "description: app.description.required",
+        "version: app.version.required",
+      ],
+      "ok": false,
+    },
+    "name as array": {
+      "issues": [
+        "name: app.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as boolean": {
+      "issues": [
+        "name: app.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as null": {
+      "issues": [
+        "name: app.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as number": {
+      "issues": [
+        "name: app.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as object": {
+      "issues": [
+        "name: app.name.invalid",
+      ],
+      "ok": false,
+    },
+    "valid": {
+      "data": {
+        "author": "a",
+        "description": "d",
+        "name": "App",
+        "version": "1.0.0",
+      },
+      "ok": true,
+    },
+    "version as array": {
+      "issues": [
+        "version: app.version.invalid",
+      ],
+      "ok": false,
+    },
+    "version as boolean": {
+      "issues": [
+        "version: app.version.invalid",
+      ],
+      "ok": false,
+    },
+    "version as null": {
+      "issues": [
+        "version: app.version.invalid",
+      ],
+      "ok": false,
+    },
+    "version as number": {
+      "issues": [
+        "version: app.version.invalid",
+      ],
+      "ok": false,
+    },
+    "version as object": {
+      "issues": [
+        "version: app.version.invalid",
+      ],
+      "ok": false,
+    },
+    "without author": {
+      "data": {
+        "description": "d",
+        "name": "App",
+        "version": "1.0.0",
+      },
+      "ok": true,
+    },
+    "without description": {
+      "issues": [
+        "description: app.description.required",
+      ],
+      "ok": false,
+    },
+    "without name": {
+      "issues": [
+        "name: app.name.required",
+      ],
+      "ok": false,
+    },
+    "without version": {
+      "issues": [
+        "version: app.version.required",
+      ],
+      "ok": false,
+    },
+  },
+  "parseBadJson": "app.validationFailed
+source is not valid JSON",
+  "parseIssues": "app.validationFailed
+pages[0].components[0].id: must start with a letter and contain only letters, digits and _",
+  "parseNotObject": "app.validationFailed
+source must be an object",
+  "stateBadName": {
+    "issues": [
+      "state.1bad: must start with a letter and contain only letters, digits and _",
+    ],
+    "ok": false,
+  },
+  "unknownType": {
+    "issues": [
+      "pages.0.components.0.type: Invalid discriminator value. Expected 'text' | 'button' | 'kpi' | 'table' | 'input' | 'select' | 'checkbox' | 'dateRange' | 'form' | 'alert' | 'chart' | 'runConsole' | 'approvals' | 'runs' | 'keyValue' | 'json' | 'pdf' | 'progress' | 'buttonGroup' | 'chat' | 'map' | 'embed' | 'kanban' | 'timeline' | 'media' | 'custom' | 'divider' | 'gallery' | 'avatar' | 'breadcrumbs' | 'tree' | 'pagination' | 'calendar' | 'timer' | 'fileDrop' | 'image' | 'badge' | 'listView' | 'container' | 'tabs'",
+    ],
+    "ok": false,
+  },
+  "unknownWorkflowShape": {
+    "issues": [
+      "workflows.list.identifier: Required",
+      "workflows.list: Unrecognized key(s) in object: 'file'",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`document schemas > conditions 1`] = `
+{
+  "compareAsMissing": {
+    "issues": [
+      "(root): Required. How to read the values: string, number, date, boolean, array, object.",
+    ],
+    "ok": false,
+  },
+  "compareAsNumber": {
+    "issues": [
+      "(root): Must be one of: string, number, date, boolean, array, object.",
+    ],
+    "ok": false,
+  },
+  "compareAsWrong": {
+    "issues": [
+      "(root): Invalid enum value. Expected 'string' | 'number' | 'date' | 'boolean' | 'array' | 'object', received 'colour'",
+    ],
+    "ok": false,
+  },
+  "operatorMissing": {
+    "issues": [
+      "(root): Required. The comparison to make; the choices depend on "compareAs".",
+    ],
+    "ok": false,
+  },
+  "operatorWrong": {
+    "issues": [
+      "(root): Invalid enum value. Expected 'eq' | 'neq' | 'contains' | 'notContains' | 'startsWith' | 'notStartsWith' | 'endsWith' | 'notEndsWith' | 'matchesRegex' | 'notMatchesRegex' | 'lengthEq' | 'lengthNeq' | 'lengthGt' | 'lengthGte' | 'lengthLt' | 'lengthLte' | 'exists' | 'notExists' | 'empty' | 'notEmpty' | 'isValid' | 'gt' | 'gte' | 'lt' | 'lte' | 'after' | 'afterOrEqual' | 'before' | 'beforeOrEqual' | 'isTrue' | 'isFalse' | 'hasKey' | 'notHasKey', received 'roughly'",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`document schemas > core validation pairs (variable, task, app, hub) 1`] = `
+{
+  "taskObject.actionShape.creation wrong types": {
+    "issues": [
+      "group: action.group.required",
+      "name: action.name.invalid",
+    ],
+    "ok": false,
+  },
+  "taskObject.actionShape.creation {}": {
+    "issues": [
+      "group: action.group.required",
+      "name: action.name.required",
+    ],
+    "ok": false,
+  },
+  "taskObject.actionShape.runtime wrong types": {
+    "issues": [
+      "group: action.group.required",
+      "name: action.name.invalid",
+    ],
+    "ok": false,
+  },
+  "taskObject.actionShape.runtime {}": {
+    "issues": [
+      "group: action.group.required",
+      "name: action.name.required",
+    ],
+    "ok": false,
+  },
+  "taskObject.task.creation wrong types": {
+    "issues": [
+      "name: task.name.invalid",
+      "description: task.description.invalid",
+      "pipeline: task.pipeline.required",
+    ],
+    "ok": false,
+  },
+  "taskObject.task.creation {}": {
+    "issues": [
+      "name: task.name.required",
+      "description: task.description.required",
+      "pipeline: task.pipeline.required",
+    ],
+    "ok": false,
+  },
+  "taskObject.task.runtime wrong types": {
+    "issues": [
+      "name: task.name.invalid",
+      "description: task.description.invalid",
+      "pipeline: task.pipeline.required",
+    ],
+    "ok": false,
+  },
+  "taskObject.task.runtime {}": {
+    "issues": [
+      "name: task.name.required",
+      "description: task.description.required",
+      "pipeline: task.pipeline.required",
+    ],
+    "ok": false,
+  },
+  "taskObject.taskMeta.creation wrong types": {
+    "issues": [
+      "name: task.name.invalid",
+      "description: task.description.invalid",
+    ],
+    "ok": false,
+  },
+  "taskObject.taskMeta.creation {}": {
+    "issues": [
+      "name: task.name.required",
+      "description: task.description.required",
+    ],
+    "ok": false,
+  },
+  "taskObject.taskMeta.runtime wrong types": {
+    "issues": [
+      "name: task.name.invalid",
+      "description: task.description.invalid",
+    ],
+    "ok": false,
+  },
+  "taskObject.taskMeta.runtime {}": {
+    "issues": [
+      "name: task.name.required",
+      "description: task.description.required",
+    ],
+    "ok": false,
+  },
+  "variableObject.create.creation wrong types": {
+    "issues": [
+      "type: Invalid enum value. Expected 'string' | 'number' | 'boolean' | 'object' | 'date' | 'array' | 'image' | 'audio' | 'video' | 'dbConnection' | 'sshConnection' | 'browser' | 'workbook' | 'oauthToken', received 'nope'",
+      "name: Expected string, received number",
+      "description: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "variableObject.create.creation {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "variableObject.create.runtime wrong types": {
+    "issues": [
+      "type: Invalid enum value. Expected 'string' | 'number' | 'boolean' | 'object' | 'date' | 'array' | 'image' | 'audio' | 'video' | 'dbConnection' | 'sshConnection' | 'browser' | 'workbook' | 'oauthToken', received 'nope'",
+      "name: Expected string, received number",
+      "description: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "variableObject.create.runtime {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "variableObject.setValue.creation wrong types": {
+    "data": {
+      "value": undefined,
+    },
+    "ok": true,
+  },
+  "variableObject.setValue.creation {}": {
+    "data": {},
+    "ok": true,
+  },
+  "variableObject.setValue.runtime wrong types": {
+    "data": {
+      "value": undefined,
+    },
+    "ok": true,
+  },
+  "variableObject.setValue.runtime {}": {
+    "data": {},
+    "ok": true,
+  },
+  "variableObject.validate.creation wrong types": {
+    "issues": [
+      "type: Invalid enum value. Expected 'string' | 'number' | 'boolean' | 'object' | 'date' | 'array' | 'image' | 'audio' | 'video' | 'dbConnection' | 'sshConnection' | 'browser' | 'workbook' | 'oauthToken', received 'nope'",
+      "name: Expected string, received number",
+      "description: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "variableObject.validate.creation {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "variableObject.validate.runtime wrong types": {
+    "issues": [
+      "type: Invalid enum value. Expected 'string' | 'number' | 'boolean' | 'object' | 'date' | 'array' | 'image' | 'audio' | 'video' | 'dbConnection' | 'sshConnection' | 'browser' | 'workbook' | 'oauthToken', received 'nope'",
+      "name: Expected string, received number",
+      "description: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "variableObject.validate.runtime {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`document schemas > form fields (createFormSchema) 1`] = `
+{
+  "array required=false ''": {
+    "issues": [
+      "field: Expected array, received string",
+    ],
+    "ok": false,
+  },
+  "array required=false not-an-email": {
+    "issues": [
+      "field: Expected array, received string",
+    ],
+    "ok": false,
+  },
+  "array required=false wrong": {
+    "issues": [
+      "field: Expected array, received number",
+    ],
+    "ok": false,
+  },
+  "array required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "array required=true ''": {
+    "issues": [
+      "field: Expected array, received string",
+    ],
+    "ok": false,
+  },
+  "array required=true not-an-email": {
+    "issues": [
+      "field: Expected array, received string",
+    ],
+    "ok": false,
+  },
+  "array required=true wrong": {
+    "issues": [
+      "field: Expected array, received number",
+    ],
+    "ok": false,
+  },
+  "array required=true {}": {
+    "issues": [
+      "field: Required",
+    ],
+    "ok": false,
+  },
+  "boolean required=false ''": {
+    "issues": [
+      "field: Expected boolean, received string",
+    ],
+    "ok": false,
+  },
+  "boolean required=false not-an-email": {
+    "issues": [
+      "field: Expected boolean, received string",
+    ],
+    "ok": false,
+  },
+  "boolean required=false wrong": {
+    "issues": [
+      "field: Expected boolean, received number",
+    ],
+    "ok": false,
+  },
+  "boolean required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "boolean required=true ''": {
+    "issues": [
+      "field: Expected boolean, received string",
+    ],
+    "ok": false,
+  },
+  "boolean required=true not-an-email": {
+    "issues": [
+      "field: Expected boolean, received string",
+    ],
+    "ok": false,
+  },
+  "boolean required=true wrong": {
+    "issues": [
+      "field: Expected boolean, received number",
+    ],
+    "ok": false,
+  },
+  "boolean required=true {}": {
+    "data": {
+      "field": false,
+    },
+    "ok": true,
+  },
+  "date required=false ''": {
+    "data": {
+      "field": "",
+    },
+    "ok": true,
+  },
+  "date required=false not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "date required=false wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "date required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "date required=true ''": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "date required=true not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "date required=true wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "date required=true {}": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "email required=false ''": {
+    "issues": [
+      "field: form.email.invalid",
+    ],
+    "ok": false,
+  },
+  "email required=false not-an-email": {
+    "issues": [
+      "field: form.email.invalid",
+    ],
+    "ok": false,
+  },
+  "email required=false wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "email required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "email required=true ''": {
+    "issues": [
+      "field: form.email.invalid",
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "email required=true not-an-email": {
+    "issues": [
+      "field: form.email.invalid",
+    ],
+    "ok": false,
+  },
+  "email required=true wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "email required=true {}": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "number required=false ''": {
+    "issues": [
+      "field: Field must be a number",
+    ],
+    "ok": false,
+  },
+  "number required=false not-an-email": {
+    "issues": [
+      "field: Field must be a number",
+    ],
+    "ok": false,
+  },
+  "number required=false wrong": {
+    "issues": [
+      "field: Field must be a number",
+    ],
+    "ok": false,
+  },
+  "number required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "number required=true ''": {
+    "issues": [
+      "field: Field must be a number",
+    ],
+    "ok": false,
+  },
+  "number required=true not-an-email": {
+    "issues": [
+      "field: Field must be a number",
+    ],
+    "ok": false,
+  },
+  "number required=true wrong": {
+    "issues": [
+      "field: Field must be a number",
+    ],
+    "ok": false,
+  },
+  "number required=true {}": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "object required=false ''": {
+    "issues": [
+      "field: Expected object, received string",
+    ],
+    "ok": false,
+  },
+  "object required=false not-an-email": {
+    "issues": [
+      "field: Expected object, received string",
+    ],
+    "ok": false,
+  },
+  "object required=false wrong": {
+    "issues": [
+      "field: Expected object, received number",
+    ],
+    "ok": false,
+  },
+  "object required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "object required=true ''": {
+    "issues": [
+      "field: Expected object, received string",
+    ],
+    "ok": false,
+  },
+  "object required=true not-an-email": {
+    "issues": [
+      "field: Expected object, received string",
+    ],
+    "ok": false,
+  },
+  "object required=true wrong": {
+    "issues": [
+      "field: Expected object, received number",
+    ],
+    "ok": false,
+  },
+  "object required=true {}": {
+    "issues": [
+      "field: Required",
+    ],
+    "ok": false,
+  },
+  "password required=false ''": {
+    "issues": [
+      "field: form.password.minLength",
+    ],
+    "ok": false,
+  },
+  "password required=false not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "password required=false wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "password required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "password required=true ''": {
+    "issues": [
+      "field: form.password.minLength",
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "password required=true not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "password required=true wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "password required=true {}": {
+    "issues": [
+      "field: form.password.required",
+    ],
+    "ok": false,
+  },
+  "string required=false ''": {
+    "data": {
+      "field": "",
+    },
+    "ok": true,
+  },
+  "string required=false not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "string required=false wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "string required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "string required=true ''": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "string required=true not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "string required=true wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "string required=true {}": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "text required=false ''": {
+    "data": {
+      "field": "",
+    },
+    "ok": true,
+  },
+  "text required=false not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "text required=false wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "text required=false {}": {
+    "data": {},
+    "ok": true,
+  },
+  "text required=true ''": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+  "text required=true not-an-email": {
+    "data": {
+      "field": "not-an-email",
+    },
+    "ok": true,
+  },
+  "text required=true wrong": {
+    "issues": [
+      "field: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "text required=true {}": {
+    "issues": [
+      "field: Field is required",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`document schemas > project, tag and hub 1`] = `
+{
+  "hub": {
+    "empty": {
+      "issues": [
+        "name: hub.name.required",
+        "type: hub.type.required",
+        "target: hub.target.required",
+      ],
+      "ok": false,
+    },
+    "name as array": {
+      "issues": [
+        "name: hub.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as boolean": {
+      "issues": [
+        "name: hub.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as null": {
+      "issues": [
+        "name: hub.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as number": {
+      "issues": [
+        "name: hub.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as object": {
+      "issues": [
+        "name: hub.name.invalid",
+      ],
+      "ok": false,
+    },
+    "target as array": {
+      "issues": [
+        "target: hub.target.invalid",
+      ],
+      "ok": false,
+    },
+    "target as boolean": {
+      "issues": [
+        "target: hub.target.invalid",
+      ],
+      "ok": false,
+    },
+    "target as null": {
+      "issues": [
+        "target: hub.target.invalid",
+      ],
+      "ok": false,
+    },
+    "target as number": {
+      "issues": [
+        "target: hub.target.invalid",
+      ],
+      "ok": false,
+    },
+    "target as object": {
+      "issues": [
+        "target: hub.target.invalid",
+      ],
+      "ok": false,
+    },
+    "type as array": {
+      "issues": [
+        "type: hub.type.invalid",
+      ],
+      "ok": false,
+    },
+    "type as boolean": {
+      "issues": [
+        "type: hub.type.invalid",
+      ],
+      "ok": false,
+    },
+    "type as null": {
+      "issues": [
+        "type: hub.type.invalid",
+      ],
+      "ok": false,
+    },
+    "type as number": {
+      "issues": [
+        "type: hub.type.invalid",
+      ],
+      "ok": false,
+    },
+    "type as object": {
+      "issues": [
+        "type: hub.type.invalid",
+      ],
+      "ok": false,
+    },
+    "valid": {
+      "data": {
+        "autoUpdate": true,
+        "name": "Official",
+        "target": "https://hub.tipeline.com",
+        "type": "remote",
+      },
+      "ok": true,
+    },
+    "without name": {
+      "issues": [
+        "name: hub.name.required",
+      ],
+      "ok": false,
+    },
+    "without target": {
+      "issues": [
+        "target: hub.target.required",
+      ],
+      "ok": false,
+    },
+    "without type": {
+      "issues": [
+        "type: hub.type.required",
+      ],
+      "ok": false,
+    },
+  },
+  "hubBadType": {
+    "issues": [
+      "type: Invalid enum value. Expected 'remote' | 'local_folder', received 'ftp'",
+    ],
+    "ok": false,
+  },
+  "hubUpdateEmpty": {
+    "data": {},
+    "ok": true,
+  },
+  "project": {
+    "color as array": {
+      "issues": [
+        "color: project.color.invalid",
+      ],
+      "ok": false,
+    },
+    "color as boolean": {
+      "issues": [
+        "color: project.color.invalid",
+      ],
+      "ok": false,
+    },
+    "color as null": {
+      "issues": [
+        "color: project.color.invalid",
+      ],
+      "ok": false,
+    },
+    "color as number": {
+      "issues": [
+        "color: project.color.invalid",
+      ],
+      "ok": false,
+    },
+    "color as object": {
+      "issues": [
+        "color: project.color.invalid",
+      ],
+      "ok": false,
+    },
+    "description as array": {
+      "issues": [
+        "description: project.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as boolean": {
+      "issues": [
+        "description: project.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as null": {
+      "issues": [
+        "description: project.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as number": {
+      "issues": [
+        "description: project.description.invalid",
+      ],
+      "ok": false,
+    },
+    "description as object": {
+      "issues": [
+        "description: project.description.invalid",
+      ],
+      "ok": false,
+    },
+    "empty": {
+      "issues": [
+        "name: project.name.required",
+      ],
+      "ok": false,
+    },
+    "instructions as array": {
+      "issues": [
+        "instructions: project.instructions.invalid",
+      ],
+      "ok": false,
+    },
+    "instructions as boolean": {
+      "issues": [
+        "instructions: project.instructions.invalid",
+      ],
+      "ok": false,
+    },
+    "instructions as null": {
+      "issues": [
+        "instructions: project.instructions.invalid",
+      ],
+      "ok": false,
+    },
+    "instructions as number": {
+      "issues": [
+        "instructions: project.instructions.invalid",
+      ],
+      "ok": false,
+    },
+    "instructions as object": {
+      "issues": [
+        "instructions: project.instructions.invalid",
+      ],
+      "ok": false,
+    },
+    "name as array": {
+      "issues": [
+        "name: project.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as boolean": {
+      "issues": [
+        "name: project.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as null": {
+      "issues": [
+        "name: project.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as number": {
+      "issues": [
+        "name: project.name.invalid",
+      ],
+      "ok": false,
+    },
+    "name as object": {
+      "issues": [
+        "name: project.name.invalid",
+      ],
+      "ok": false,
+    },
+    "valid": {
+      "data": {
+        "color": "#fff",
+        "description": "d",
+        "instructions": "i",
+        "name": "Ops",
+      },
+      "ok": true,
+    },
+    "without color": {
+      "data": {
+        "description": "d",
+        "instructions": "i",
+        "name": "Ops",
+      },
+      "ok": true,
+    },
+    "without description": {
+      "data": {
+        "color": "#fff",
+        "instructions": "i",
+        "name": "Ops",
+      },
+      "ok": true,
+    },
+    "without instructions": {
+      "data": {
+        "color": "#fff",
+        "description": "d",
+        "name": "Ops",
+      },
+      "ok": true,
+    },
+    "without name": {
+      "issues": [
+        "name: project.name.required",
+      ],
+      "ok": false,
+    },
+  },
+  "projectUpdateEmpty": {
+    "data": {},
+    "ok": true,
+  },
+  "tag": {
+    "empty": {
+      "issues": [
+        "label: tag.label.required",
+      ],
+      "ok": false,
+    },
+    "label as array": {
+      "issues": [
+        "label: tag.label.invalid",
+      ],
+      "ok": false,
+    },
+    "label as boolean": {
+      "issues": [
+        "label: tag.label.invalid",
+      ],
+      "ok": false,
+    },
+    "label as null": {
+      "issues": [
+        "label: tag.label.invalid",
+      ],
+      "ok": false,
+    },
+    "label as number": {
+      "issues": [
+        "label: tag.label.invalid",
+      ],
+      "ok": false,
+    },
+    "label as object": {
+      "issues": [
+        "label: tag.label.invalid",
+      ],
+      "ok": false,
+    },
+    "valid": {
+      "data": {
+        "label": "reports",
+      },
+      "ok": true,
+    },
+    "without label": {
+      "issues": [
+        "label: tag.label.required",
+      ],
+      "ok": false,
+    },
+  },
+  "tagBlank": {
+    "issues": [
+      "label: tag.label.required",
+    ],
+    "ok": false,
+  },
+  "tagLong": {
+    "issues": [
+      "label: tag.label.tooLong",
+    ],
+    "ok": false,
+  },
+  "tagRename": {
+    "issues": [
+      "id: Expected number, received string",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`document schemas > step shape 1`] = `
+{
+  "empty": {
+    "issues": [
+      "group: action.group.required",
+      "name: action.name.required",
+    ],
+    "ok": false,
+  },
+  "group as array": {
+    "issues": [
+      "group: action.group.invalid",
+    ],
+    "ok": false,
+  },
+  "group as boolean": {
+    "issues": [
+      "group: action.group.invalid",
+    ],
+    "ok": false,
+  },
+  "group as null": {
+    "issues": [
+      "group: action.group.invalid",
+    ],
+    "ok": false,
+  },
+  "group as number": {
+    "issues": [
+      "group: action.group.invalid",
+    ],
+    "ok": false,
+  },
+  "group as object": {
+    "issues": [
+      "group: action.group.invalid",
+    ],
+    "ok": false,
+  },
+  "name as array": {
+    "issues": [
+      "name: action.name.invalid",
+    ],
+    "ok": false,
+  },
+  "name as boolean": {
+    "issues": [
+      "name: action.name.invalid",
+    ],
+    "ok": false,
+  },
+  "name as null": {
+    "issues": [
+      "name: action.name.invalid",
+    ],
+    "ok": false,
+  },
+  "name as number": {
+    "issues": [
+      "name: action.name.invalid",
+    ],
+    "ok": false,
+  },
+  "name as object": {
+    "issues": [
+      "name: action.name.invalid",
+    ],
+    "ok": false,
+  },
+  "params as array": {
+    "issues": [
+      "params: Expected object, received array",
+    ],
+    "ok": false,
+  },
+  "params as boolean": {
+    "issues": [
+      "params: Expected object, received boolean",
+    ],
+    "ok": false,
+  },
+  "params as null": {
+    "issues": [
+      "params: Expected object, received null",
+    ],
+    "ok": false,
+  },
+  "params as number": {
+    "issues": [
+      "params: Expected object, received number",
+    ],
+    "ok": false,
+  },
+  "params as object": {
+    "data": {
+      "group": "math",
+      "name": "add",
+      "params": {
+        "a": 1,
+      },
+    },
+    "ok": true,
+  },
+  "valid": {
+    "data": {
+      "group": "math",
+      "name": "add",
+      "params": {
+        "a": 1,
+      },
+    },
+    "ok": true,
+  },
+  "without group": {
+    "issues": [
+      "group: action.group.required",
+    ],
+    "ok": false,
+  },
+  "without name": {
+    "issues": [
+      "name: action.name.required",
+    ],
+    "ok": false,
+  },
+  "without params": {
+    "data": {
+      "group": "math",
+      "name": "add",
+    },
+    "ok": true,
+  },
+}
+`;
+
+exports[`document schemas > variable values by type (Var.createSchema) 1`] = `
+{
+  "array "[1]"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "array "x"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "array [1]": {
+    "issues": [
+      "type: Required",
+      "value: Expected string, received array",
+    ],
+    "ok": false,
+  },
+  "array bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+      "value: Expected string, received array",
+    ],
+    "ok": false,
+  },
+  "array no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+      "value: Expected string, received array",
+    ],
+    "ok": false,
+  },
+  "audio "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "audio 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "audio bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "audio no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "boolean "true"": {
+    "issues": [
+      "type: Required",
+      "value: Expected boolean, received string",
+    ],
+    "ok": false,
+  },
+  "boolean 1": {
+    "issues": [
+      "type: Required",
+      "value: Expected boolean, received number",
+    ],
+    "ok": false,
+  },
+  "boolean bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "boolean no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "boolean true": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "browser "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "browser 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "browser bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "browser no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "date "2026-01-01"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "date "nope"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "date 5": {
+    "issues": [
+      "type: Required",
+      "value: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "date bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "date no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "dbConnection "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "dbConnection 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "dbConnection bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "dbConnection no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global array sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global array {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global audio sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global audio {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global boolean sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global boolean {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+      "value: Required",
+    ],
+    "ok": false,
+  },
+  "global date sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global date {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global number sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global number {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+      "value: variable.value.invalidNumber",
+    ],
+    "ok": false,
+  },
+  "global oauthToken sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global oauthToken {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global object sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global object {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global string sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global string {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global video sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global video {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "global workbook sample": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "global workbook {}": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "image "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "image 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "image bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "image no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "number """: {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "number "5"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "number "abc"": {
+    "issues": [
+      "type: Required",
+      "value: variable.value.invalidNumber",
+    ],
+    "ok": false,
+  },
+  "number 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "number bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "number no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "oauthToken "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "oauthToken 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "oauthToken bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "oauthToken no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "object "x"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "object "{\\"a\\":1}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "object bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+      "value: Expected string, received object",
+    ],
+    "ok": false,
+  },
+  "object no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+      "value: Expected string, received object",
+    ],
+    "ok": false,
+  },
+  "object {"a":1}": {
+    "issues": [
+      "type: Required",
+      "value: Expected string, received object",
+    ],
+    "ok": false,
+  },
+  "sshConnection "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "sshConnection 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "sshConnection bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "sshConnection no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "string """: {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "string "text"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "string 5": {
+    "issues": [
+      "type: Required",
+      "value: Expected string, received number",
+    ],
+    "ok": false,
+  },
+  "string bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "string no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "video "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "video 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "video bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "video no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+  "workbook "{= x =}"": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "workbook 5": {
+    "issues": [
+      "type: Required",
+    ],
+    "ok": false,
+  },
+  "workbook bad name": {
+    "issues": [
+      "type: Required",
+      "name: variable.name.pattern",
+    ],
+    "ok": false,
+  },
+  "workbook no name": {
+    "issues": [
+      "type: Required",
+      "name: Required",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`document schemas > workflow (taskSchema) 1`] = `
+{
+  "author as array": {
+    "issues": [
+      "author: task.author.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "author as boolean": {
+    "issues": [
+      "author: task.author.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "author as null": {
+    "issues": [
+      "author: task.author.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "author as number": {
+    "issues": [
+      "author: task.author.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "author as object": {
+    "issues": [
+      "author: task.author.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "description as array": {
+    "issues": [
+      "description: task.description.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "description as boolean": {
+    "issues": [
+      "description: task.description.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "description as null": {
+    "issues": [
+      "description: task.description.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "description as number": {
+    "issues": [
+      "description: task.description.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "description as object": {
+    "issues": [
+      "description: task.description.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "empty": {
+    "issues": [
+      "name: task.name.required",
+      "description: task.description.required",
+      "pipeline: task.pipeline.required",
+    ],
+    "ok": false,
+  },
+  "name as array": {
+    "issues": [
+      "name: task.name.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "name as boolean": {
+    "issues": [
+      "name: task.name.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "name as null": {
+    "issues": [
+      "name: task.name.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "name as number": {
+    "issues": [
+      "name: task.name.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "name as object": {
+    "issues": [
+      "name: task.name.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "pipeline as array": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline: task.pipeline.invalid",
+    ],
+    "ok": false,
+  },
+  "pipeline as boolean": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline: task.pipeline.invalid",
+    ],
+    "ok": false,
+  },
+  "pipeline as null": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline: task.pipeline.invalid",
+    ],
+    "ok": false,
+  },
+  "pipeline as number": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline: task.pipeline.invalid",
+    ],
+    "ok": false,
+  },
+  "pipeline as object": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline.actions: task.actions.required",
+    ],
+    "ok": false,
+  },
+  "platform as array": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "platform as boolean": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "platform as null": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "platform as number": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "platform as object": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "tags as array": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "tags as boolean": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "tags: task.tags.invalid",
+    ],
+    "ok": false,
+  },
+  "tags as null": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "tags: task.tags.invalid",
+    ],
+    "ok": false,
+  },
+  "tags as number": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "tags: task.tags.invalid",
+    ],
+    "ok": false,
+  },
+  "tags as object": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "tags: task.tags.invalid",
+    ],
+    "ok": false,
+  },
+  "valid": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "version as array": {
+    "issues": [
+      "version: task.version.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "version as boolean": {
+    "issues": [
+      "version: task.version.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "version as null": {
+    "issues": [
+      "version: task.version.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "version as number": {
+    "issues": [
+      "version: task.version.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "version as object": {
+    "issues": [
+      "version: task.version.invalid",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "without author": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "without description": {
+    "issues": [
+      "description: task.description.required",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "without name": {
+    "issues": [
+      "name: task.name.required",
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "without pipeline": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline: task.pipeline.required",
+    ],
+    "ok": false,
+  },
+  "without platform": {
+    "data": {
+      "author": "tipeline",
+      "description": "Sends the **daily** report",
+      "name": "Daily report",
+      "pipeline": {
+        "actions": [
+          {
+            "group": "math",
+            "name": "add",
+            "params": {
+              "addends": [
+                1,
+                2,
+              ],
+            },
+          },
+        ],
+        "variables": [
+          {
+            "name": "total",
+            "type": "number",
+            "value": 0,
+          },
+        ],
+      },
+      "tags": [
+        "reports",
+        "daily",
+      ],
+      "version": "1.0.0",
+    },
+    "ok": true,
+  },
+  "without tags": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+  "without version": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+}
+`;
+
+exports[`document schemas > workflow pipeline 1`] = `
+{
+  "actionItemNotObject": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline.actions.0: Expected object, received string",
+    ],
+    "ok": false,
+  },
+  "actionsNotArray": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline.actions: task.actions.invalid",
+    ],
+    "ok": false,
+  },
+  "helperNotBoolean": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "helper: task.helper.invalid",
+    ],
+    "ok": false,
+  },
+  "pipelineEmpty": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "pipeline.actions: task.actions.required",
+    ],
+    "ok": false,
+  },
+  "tagItemNotString": {
+    "issues": [
+      "platform: task.platform.invalid",
+      "tags.0: task.tags.item.invalid",
+    ],
+    "ok": false,
+  },
+  "tagsNormalised": {
+    "issues": [
+      "platform: task.platform.invalid",
+    ],
+    "ok": false,
+  },
+}
+`;

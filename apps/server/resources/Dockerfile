@@ -8,6 +8,9 @@ COPY apps/server/ ./apps/server/
 
 RUN npm ci --ignore-scripts
 RUN npm rebuild better-sqlite3
+# Core's socket location comes from @tipeline/utils (which needs @tipeline/types).
+RUN npm -w packages/types run build
+RUN npm -w packages/utils run build
 # The Server runs the assistant itself (@tipeline/agent).
 RUN npm -w packages/agent run build
 RUN npm -w apps/server run build

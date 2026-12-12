@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyValue } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 import { orTemplateString } from './../templateValidation';
 
@@ -20,10 +21,10 @@ export const validations = {
         tokenEndpoint: z.string().url(),
         port: z.number().int().optional(),
         token: z.any().optional(),
-        forceReauth: z.boolean().optional().default(false),
+        forceReauth: z.boolean().optional().prefault(false),
       }),
       creation: z.object({
-        type: orTemplateString(z.literal('oauth2')).default('oauth2'),
+        type: orTemplateString(z.literal('oauth2')).prefault('oauth2'),
         clientId: z.string(),
         clientSecret: z.string(),
         scopes: orTemplateString(z.array(z.string())),
@@ -94,15 +95,15 @@ export const validations = {
       runtime: z.object({
         url: z.string().url(),
         method: z.enum(['GET', 'POST', 'PUT', 'DELETE', 'PATCH']),
-        parameters: z.record(z.any()).optional(),
-        headers: z.record(z.string()).optional(),
+        parameters: z.record(z.string(), z.any()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
         body: z.any().optional(),
       }),
       creation: z.object({
         url: orTemplateString(z.string().url()),
         method: orTemplateString(z.enum(['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])),
-        parameters: orTemplateString(z.record(z.any())).optional(),
-        headers: orTemplateString(z.record(z.string())).optional(),
+        parameters: orTemplateString(z.record(z.string(), z.any())).optional(),
+        headers: orTemplateString(z.record(z.string(), z.string())).optional(),
         body: z.any().optional(),
       }),
     },
@@ -160,18 +161,18 @@ export const validations = {
   invoke: createValidationPair(
     {
       runtime: z.object({
-        endpoints: z.any(), // Reference to loaded endpoints
+        endpoints: anyValue(), // Reference to loaded endpoints
         method: z.string(), // Method name from loaded endpoints
-        args: z.record(z.any()).optional(),
-        parameters: z.record(z.any()).optional(),
-        headers: z.record(z.string()).optional(),
+        args: z.record(z.string(), z.any()).optional(),
+        parameters: z.record(z.string(), z.any()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
       }),
       creation: z.object({
-        endpoints: z.any(), // Reference to loaded endpoints
+        endpoints: anyValue(), // Reference to loaded endpoints
         method: z.string(), // Method name from loaded endpoints
-        args: orTemplateString(z.record(z.any())).optional(),
-        parameters: orTemplateString(z.record(z.any())).optional(),
-        headers: orTemplateString(z.record(z.string())).optional(),
+        args: orTemplateString(z.record(z.string(), z.any())).optional(),
+        parameters: orTemplateString(z.record(z.string(), z.any())).optional(),
+        headers: orTemplateString(z.record(z.string(), z.string())).optional(),
       }),
     },
     {

@@ -173,13 +173,12 @@ export class TipelineMcpServer {
       }
     );
 
-    const searchInputSchema: z.ZodRawShape = {
+    const searchInputSchema = {
       query: z.string().optional().describe('A few keywords from the request, e.g. "monthly sales report"'),
       limit: z.number().int().min(1).max(25).optional().describe('How many workflows to return (default 10)'),
     };
 
-    // Cast around registerTool's overload — see exec_task below.
-    (server.registerTool as any)(
+    server.registerTool(
       'search_workflows',
       {
         description:
@@ -226,10 +225,10 @@ export class TipelineMcpServer {
       async () => ({ content: [{ type: 'text' as const, text: JSON.stringify(listActionGroups()) }] })
     );
 
-    const describeInputSchema: z.ZodRawShape = {
+    const describeInputSchema = {
       actions: z.array(z.string()).min(1).max(40).describe('Actions as group.name, e.g. ["math.multiply", "http.request"]'),
     };
-    (server.registerTool as any)(
+    server.registerTool(
       'describe_actions',
       {
         description:
@@ -241,10 +240,10 @@ export class TipelineMcpServer {
       })
     );
 
-    const yamlInputSchema: z.ZodRawShape = {
+    const yamlInputSchema = {
       yaml: z.string().min(1).describe('The whole workflow as YAML'),
     };
-    (server.registerTool as any)(
+    server.registerTool(
       'check_workflow',
       {
         description:
@@ -263,7 +262,7 @@ export class TipelineMcpServer {
       }
     );
 
-    (server.registerTool as any)(
+    server.registerTool(
       'create_draft_workflow',
       {
         description:
@@ -284,15 +283,12 @@ export class TipelineMcpServer {
       }
     );
 
-    const execTaskInputSchema: z.ZodRawShape = {
+    const execTaskInputSchema = {
       identifier: z.string().describe('The installed workflow identifier, as returned by list_tasks or search_workflows'),
-      variables: z.record(z.any()).optional().describe('Optional variable overrides for this run'),
+      variables: z.record(z.string(), z.any()).optional().describe('Optional variable overrides for this run'),
     };
 
-    // Cast around registerTool's overload: TS hits "excessively deep" (TS2589) resolving
-    // its generic signature against zod 3.25's types for this shape — a known interaction
-    // between @modelcontextprotocol/sdk's compat types and zod 3.x, not a runtime issue.
-    (server.registerTool as any)(
+    server.registerTool(
       'exec_task',
       {
         description:

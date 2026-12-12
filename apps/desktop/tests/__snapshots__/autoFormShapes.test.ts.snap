@@ -1,0 +1,7446 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`step editor fields > ai.prompt 1`] = `
+{
+  "apiKey": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "frequencyPenalty": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "maxTokens": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "model": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "presencePenalty": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "prompt": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "provider": {
+    "input": "select",
+    "options": [
+      "deepseek",
+      "openai",
+      "anthropic",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "stream": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "systemMessage": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "temperature": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "topP": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > alert.raise 1`] = `
+{
+  "key": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "level": {
+    "input": "select",
+    "options": [
+      "info",
+      "warning",
+      "critical",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "message": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "title": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > alert.resolve 1`] = `
+{
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > api.auth 1`] = `
+{
+  "authEndpoint": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "clientId": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "clientSecret": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "forceReauth": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "port": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "scopes": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "token": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+  "tokenEndpoint": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "type": {
+    "default": "oauth2",
+    "input": null,
+    "required": true,
+    "type": "ZodLiteral",
+  },
+}
+`;
+
+exports[`step editor fields > api.basicAuth 1`] = `
+{
+  "password": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "username": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > api.invoke 1`] = `
+{
+  "args": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+  "endpoints": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+  "headers": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "text",
+  },
+  "method": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "parameters": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+}
+`;
+
+exports[`step editor fields > api.load 1`] = `
+{
+  "exclude": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "idFormat": {
+    "input": "select",
+    "options": [
+      "camelCase",
+      "snakeCase",
+      "kebabCase",
+      "pascalCase",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "include": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "url": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "usePathAsId": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+}
+`;
+
+exports[`step editor fields > api.request 1`] = `
+{
+  "body": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+  "headers": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "text",
+  },
+  "method": {
+    "input": "select",
+    "options": [
+      "GET",
+      "POST",
+      "PUT",
+      "DELETE",
+      "PATCH",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "parameters": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+  "url": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > approval.request 1`] = `
+{
+  "allowSelfApproval": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "approvers": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "details": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "onReject": {
+    "input": "select",
+    "options": [
+      "stop",
+      "continue",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "onTimeout": {
+    "input": "select",
+    "options": [
+      "reject",
+      "approve",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "timeout": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "title": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > array.chunk 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "size": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > array.compact 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.concat 1`] = `
+{
+  "arrays": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodArray",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.contains 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.count 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "key": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.difference 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "exclude": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.every 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "key": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.filter 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "key": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.find 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "key": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.flatten 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "depth": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > array.get 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "defaultValue": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+  "index": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > array.groupBy 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > array.indexOf 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.intersection 1`] = `
+{
+  "arrays": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodArray",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.join 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "separator": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > array.keyBy 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > array.length 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.parse 1`] = `
+{
+  "elementType": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "boolean",
+      "auto",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "separator": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "trim": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "type": {
+    "input": "select",
+    "options": [
+      "json",
+      "csv",
+      "lines",
+      "custom",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > array.pluck 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > array.push 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "position": {
+    "input": "select",
+    "options": [
+      "start",
+      "end",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.remove 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "index": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > array.reverse 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.sample 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.set 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "index": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.shuffle 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.slice 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "end": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "start": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > array.some 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "key": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > array.sort 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "keys": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "orders": {
+    "input": "array",
+    "item": {
+      "options": [
+        "asc",
+        "desc",
+      ],
+      "type": "ZodEnum",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.toString 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "format": {
+    "input": "select",
+    "options": [
+      "json",
+      "csv",
+      "lines",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "separator": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > array.union 1`] = `
+{
+  "arrays": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodArray",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > array.unique 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > audio.addSilence 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "duration": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "position": {
+    "input": "select",
+    "options": [
+      "start",
+      "end",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > audio.changeSpeed 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "speed": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > audio.changeVolume 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "volume": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > audio.compress 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "bitrate": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > audio.concatenate 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "inputs": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > audio.convertFormat 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "format": {
+    "input": "select",
+    "options": [
+      "mp3",
+      "aac",
+      "flac",
+      "wav",
+      "ogg",
+      "opus",
+      "ac3",
+      "ipod",
+      "adts",
+      "alaw",
+      "mulaw",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > audio.export 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > audio.fadeIn 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "duration": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "start": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > audio.fadeOut 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "duration": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "start": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > audio.getInfo 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > audio.load 1`] = `
+{
+  "input": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > audio.mixAudio 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "input": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "volume": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > audio.normalize 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > audio.trim 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "duration": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "start": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.addStyleTag 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "css": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > browser.clickElement 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "waitFor": {
+    "fields": {
+      "selector": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "selectorType": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "timeout": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "type": {
+        "input": "select",
+        "options": [
+          "timeout",
+          "selector",
+          "navigation",
+          "networkidle",
+        ],
+        "required": true,
+        "type": "ZodEnum",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.close 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.contains 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "mode": {
+    "input": "select",
+    "options": [
+      "contain-element",
+      "not-contain-element",
+      "contain-text",
+      "not-contain-text",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.deleteCookies 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "cookies": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodObject",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > browser.downloadFile 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "select",
+    "options": [
+      "css",
+      "xpath",
+      "text",
+      "aria",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > browser.dragAndDropByCoordinates 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "start": {
+    "fields": {
+      "x": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+      "y": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+  "steps": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "target": {
+    "fields": {
+      "x": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+      "y": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.dragAndDropByElements 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "select",
+    "options": [
+      "css",
+      "xpath",
+      "text",
+      "aria",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "sourceSelector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "steps": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "targetSelector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.emulateDevice 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "device": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.emulateTimezone 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "timezoneId": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.extractStructuredData 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "fieldSelectors": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodObject",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "itemSelector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.focusElement 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.generatePDF 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "displayHeaderFooter": {
+        "input": "checkbox",
+        "required": false,
+        "type": "ZodBoolean",
+      },
+      "footerTemplate": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "format": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "headerTemplate": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "landscape": {
+        "input": "checkbox",
+        "required": false,
+        "type": "ZodBoolean",
+      },
+      "margin": {
+        "fields": {
+          "bottom": {
+            "input": "string",
+            "required": false,
+            "type": "ZodString",
+          },
+          "left": {
+            "input": "string",
+            "required": false,
+            "type": "ZodString",
+          },
+          "right": {
+            "input": "string",
+            "required": false,
+            "type": "ZodString",
+          },
+          "top": {
+            "input": "string",
+            "required": false,
+            "type": "ZodString",
+          },
+        },
+        "input": "object",
+        "required": false,
+        "type": "ZodObject",
+      },
+      "path": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "printBackground": {
+        "input": "checkbox",
+        "required": false,
+        "type": "ZodBoolean",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getCheckState 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getCookies 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getElement 1`] = `
+{
+  "attribute": {
+    "default": "text",
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "waitFor": {
+    "fields": {
+      "selector": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "selectorType": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "timeout": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "type": {
+        "input": "select",
+        "options": [
+          "timeout",
+          "selector",
+          "navigation",
+          "networkidle",
+        ],
+        "required": true,
+        "type": "ZodEnum",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getElements 1`] = `
+{
+  "attribute": {
+    "default": "text",
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getPageTitle 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getSelectState 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getUrl 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getUserAgent 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.getViewport 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.goBackPage 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.goForwardPage 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.goTo 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "timeout": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "url": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "waitUntil": {
+    "input": "select",
+    "options": [
+      "load",
+      "domcontentloaded",
+      "networkidle0",
+      "networkidle2",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > browser.hoverElement 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.isJavaScriptEnabled 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.keyboardDown 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.keyboardPress 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.keyboardSendCharacter 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "char": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.keyboardType 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "delay": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+  "selector": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.keyboardUp 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.launch 1`] = `
+{
+  "chromePath": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "headless": {
+    "default": "true",
+    "input": "select",
+    "options": [
+      "true",
+      "false",
+      "shell",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "timeout": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "viewport": {
+    "fields": {
+      "height": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "isLandscape": {
+        "input": "checkbox",
+        "required": false,
+        "type": "ZodBoolean",
+      },
+      "isMobile": {
+        "input": "checkbox",
+        "required": false,
+        "type": "ZodBoolean",
+      },
+      "width": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.metadata 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "name": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.mouseClick 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "button": {
+        "input": "select",
+        "options": [
+          "left",
+          "right",
+          "middle",
+        ],
+        "required": false,
+        "type": "ZodEnum",
+      },
+      "count": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "delay": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+  "x": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "y": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > browser.mouseDown 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "button": {
+        "input": "select",
+        "options": [
+          "left",
+          "right",
+          "middle",
+        ],
+        "required": false,
+        "type": "ZodEnum",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.mouseMove 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "steps": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+  "x": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "y": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > browser.mouseUp 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "button": {
+        "input": "select",
+        "options": [
+          "left",
+          "right",
+          "middle",
+        ],
+        "required": false,
+        "type": "ZodEnum",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.mouseWheel 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "deltaX": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "deltaY": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.reload 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "timeout": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "waitUntil": {
+    "input": "select",
+    "options": [
+      "load",
+      "domcontentloaded",
+      "networkidle0",
+      "networkidle2",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > browser.runJavaScript 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "context": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+  "script": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.runLighthouseAudit 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "categories": {
+    "input": "array",
+    "item": {
+      "options": [
+        "performance",
+        "accessibility",
+        "best-practices",
+        "seo",
+      ],
+      "type": "ZodEnum",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "url": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setCacheEnabled 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "enabled": {
+    "input": "checkbox",
+    "required": true,
+    "type": "ZodBoolean",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setCheckState 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "checked": {
+    "input": "checkbox",
+    "required": true,
+    "type": "ZodBoolean",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setContent 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "content": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setCookies 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "cookies": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodObject",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setGeolocation 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "coordinates": {
+    "fields": {
+      "accuracy": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "latitude": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+      "longitude": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setSelectState 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setUserAgent 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "userAgent": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.setViewport 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "height": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "width": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > browser.source 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.startHarCapture 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.startScreencast 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "format": {
+        "input": "select",
+        "options": [
+          "gif",
+          "webm",
+          "mp4",
+        ],
+        "required": false,
+        "type": "ZodEnum",
+      },
+      "path": {
+        "input": "string",
+        "required": true,
+        "type": "ZodString",
+      },
+      "quality": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.stopHarCapture 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "capture": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "path": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.stopScreencast 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "recorder": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > browser.takeScreenshot 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "fullPage": {
+        "input": "checkbox",
+        "required": true,
+        "type": "ZodBoolean",
+      },
+      "path": {
+        "input": "string",
+        "required": true,
+        "type": "ZodString",
+      },
+      "quality": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "type": {
+        "input": "select",
+        "options": [
+          "jpeg",
+          "png",
+          "webp",
+        ],
+        "required": true,
+        "type": "ZodEnum",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > browser.takeScreenshotElement 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "options": {
+    "fields": {
+      "path": {
+        "input": "string",
+        "required": true,
+        "type": "ZodString",
+      },
+      "quality": {
+        "input": "number",
+        "required": false,
+        "type": "ZodNumber",
+      },
+      "type": {
+        "input": "select",
+        "options": [
+          "jpeg",
+          "png",
+          "webp",
+        ],
+        "required": true,
+        "type": "ZodEnum",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "default": "css",
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.typeInElement 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > browser.uploadFile 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "filePaths": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "select",
+    "options": [
+      "css",
+      "xpath",
+      "text",
+      "aria",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > browser.wait 1`] = `
+{
+  "browser": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "selectorType": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "timeout": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "type": {
+    "input": "select",
+    "options": [
+      "timeout",
+      "selector",
+      "navigation",
+      "networkidle",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > compression.archive 1`] = `
+{
+  "format": {
+    "input": "select",
+    "options": [
+      "zip",
+      "tar",
+      "tar.gz",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "level": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "password": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sources": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > compression.unarchive 1`] = `
+{
+  "destination": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "password": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.base64DecodeText 1`] = `
+{
+  "base64String": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.base64DecodeToFile 1`] = `
+{
+  "base64String": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "outputFilePath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.base64EncodeFile 1`] = `
+{
+  "filePath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.base64EncodeText 1`] = `
+{
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.decryptText 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "aes-128-cbc",
+      "aes-192-cbc",
+      "aes-256-cbc",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encryptedMessage": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "iv": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.decryptToFile 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "aes-128-cbc",
+      "aes-192-cbc",
+      "aes-256-cbc",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "inputPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "iv": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "outputPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.encryptText 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "aes-128-cbc",
+      "aes-192-cbc",
+      "aes-256-cbc",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "iv": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "message": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.encryptToFile 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "aes-128-cbc",
+      "aes-192-cbc",
+      "aes-256-cbc",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "inputPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "iv": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "outputPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.hashFile 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "sha256",
+      "sha384",
+      "sha512",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+      "binary",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "filePath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.hashText 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "sha256",
+      "sha384",
+      "sha512",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+      "binary",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.hmacFile 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "sha256",
+      "sha384",
+      "sha512",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+      "binary",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "filePath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > cryptography.hmacText 1`] = `
+{
+  "algorithm": {
+    "input": "select",
+    "options": [
+      "sha256",
+      "sha384",
+      "sha512",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "encoding": {
+    "input": "select",
+    "options": [
+      "base64",
+      "hex",
+      "binary",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > database.close 1`] = `
+{
+  "connection": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > database.connect 1`] = `
+{
+  "configuration": {
+    "input": "record",
+    "required": true,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+}
+`;
+
+exports[`step editor fields > database.query 1`] = `
+{
+  "bindings": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "connection": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sql": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.add 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "duration": {
+    "input": "record",
+    "required": true,
+    "type": "ZodRecord",
+    "values": "number",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.difference 1`] = `
+{
+  "date1": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "date2": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "unit": {
+    "input": "select",
+    "options": [
+      "milliseconds",
+      "seconds",
+      "minutes",
+      "hours",
+      "days",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.endOf 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "unit": {
+    "input": "select",
+    "options": [
+      "day",
+      "week",
+      "month",
+      "year",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.format 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "format": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.fromTimestamp 1`] = `
+{
+  "timestamp": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.getCurrentDateTime 1`] = `{}`;
+
+exports[`step editor fields > datetime.isAfter 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "dateTimeToCompare": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.isBefore 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "dateTimeToCompare": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.isEqual 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "dateTimeToCompare": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.isValid 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.nowISO 1`] = `{}`;
+
+exports[`step editor fields > datetime.parseDate 1`] = `
+{
+  "dateString": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "format": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.startOf 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "unit": {
+    "input": "select",
+    "options": [
+      "day",
+      "week",
+      "month",
+      "year",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.subtract 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "duration": {
+    "input": "record",
+    "required": true,
+    "type": "ZodRecord",
+    "values": "number",
+  },
+}
+`;
+
+exports[`step editor fields > datetime.toTimestamp 1`] = `
+{
+  "dateTime": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > email.send 1`] = `
+{
+  "attachments": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+  "bcc": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "cc": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "from": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "host": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "html": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "pass": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "port": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "secure": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "subject": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "text": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "to": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "user": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.convertBase64ToFile 1`] = `
+{
+  "base64": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "dest": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.convertFileToBase64 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.copy 1`] = `
+{
+  "dest": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.fileExists 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.getFilePathPart 1`] = `
+{
+  "part": {
+    "input": "select",
+    "options": [
+      "dirname",
+      "basename",
+      "extname",
+      "filename",
+      "root",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.move 1`] = `
+{
+  "dest": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.read 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.readCSV 1`] = `
+{
+  "options": {
+    "fields": {
+      "columns": {
+        "input": "checkbox",
+        "required": true,
+        "type": "ZodBoolean",
+      },
+      "delimiter": {
+        "input": "string",
+        "required": true,
+        "type": "ZodString",
+      },
+      "skip_empty_lines": {
+        "input": "checkbox",
+        "required": true,
+        "type": "ZodBoolean",
+      },
+      "trim": {
+        "input": "checkbox",
+        "required": true,
+        "type": "ZodBoolean",
+      },
+    },
+    "input": "object",
+    "required": true,
+    "type": "ZodObject",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.remove 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.rename 1`] = `
+{
+  "newPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "oldPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.write 1`] = `
+{
+  "data": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > file.writeCSV 1`] = `
+{
+  "rows": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodRecord",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > flow.caseConditional 1`] = `
+{
+  "match": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > flow.conditionalLoop 1`] = `
+{
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "firstOperand": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "indexVariable": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "secondOperand": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > flow.defaultConditional 1`] = `{}`;
+
+exports[`step editor fields > flow.elseConditional 1`] = `{}`;
+
+exports[`step editor fields > flow.elseIfConditional 1`] = `
+{
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "firstOperand": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "secondOperand": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > flow.fail 1`] = `
+{
+  "message": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > flow.forEachLoop 1`] = `
+{
+  "currentItem": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "indexVariable": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "iterable": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > flow.ifConditional 1`] = `
+{
+  "compareAs": {
+    "input": "select",
+    "options": [
+      "string",
+      "number",
+      "date",
+      "boolean",
+      "array",
+      "object",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "firstOperand": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+  "ignoreCase": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "operator": {
+    "input": "select",
+    "options": [
+      "eq",
+      "neq",
+      "contains",
+      "notContains",
+      "startsWith",
+      "notStartsWith",
+      "endsWith",
+      "notEndsWith",
+      "matchesRegex",
+      "notMatchesRegex",
+      "lengthEq",
+      "lengthNeq",
+      "lengthGt",
+      "lengthGte",
+      "lengthLt",
+      "lengthLte",
+      "exists",
+      "notExists",
+      "empty",
+      "notEmpty",
+      "isValid",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "after",
+      "afterOrEqual",
+      "before",
+      "beforeOrEqual",
+      "isTrue",
+      "isFalse",
+      "hasKey",
+      "notHasKey",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "secondOperand": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > flow.simpleLoop 1`] = `
+{
+  "incrementBy": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "indexEndValue": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "indexValue": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "indexVariable": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > flow.stop 1`] = `
+{
+  "message": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > flow.switchConditional 1`] = `
+{
+  "expression": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > flow.wait 1`] = `
+{
+  "timeout": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > folder.copy 1`] = `
+{
+  "dest": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.create 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.delete 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.empty 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.exists 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.getFiles 1`] = `
+{
+  "extensions": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "fullPaths": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.getSubfolders 1`] = `
+{
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.move 1`] = `
+{
+  "dest": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "src": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > folder.rename 1`] = `
+{
+  "newPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "oldPath": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.countElements 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.elementExists 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.extractData 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "schema": {
+    "input": "record",
+    "required": true,
+    "type": "ZodRecord",
+    "values": "text",
+  },
+}
+`;
+
+exports[`step editor fields > html.findByText 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.fromMarkdown 1`] = `
+{
+  "inline": {
+    "default": false,
+    "input": "checkbox",
+    "required": true,
+    "type": "ZodBoolean",
+  },
+  "markdown": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sanitize": {
+    "default": true,
+    "input": "checkbox",
+    "required": true,
+    "type": "ZodBoolean",
+  },
+}
+`;
+
+exports[`step editor fields > html.getElement 1`] = `
+{
+  "attribute": {
+    "default": "text",
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.getElements 1`] = `
+{
+  "attribute": {
+    "default": "text",
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.getHtml 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "outer": {
+    "default": false,
+    "input": "checkbox",
+    "required": true,
+    "type": "ZodBoolean",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.getLinks 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.removeElements 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > html.tableToJson 1`] = `
+{
+  "html": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "selector": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > http.downloadFile 1`] = `
+{
+  "allowPrivateNetwork": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "browser": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "url": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > http.request 1`] = `
+{
+  "allowPrivateNetwork": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "auth": {
+    "fields": {
+      "password": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+      "username": {
+        "input": "string",
+        "required": false,
+        "type": "ZodString",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+  "baseURL": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "data": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+  "failOnHttpError": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "headers": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "text",
+  },
+  "method": {
+    "input": "select",
+    "options": [
+      "get",
+      "post",
+      "put",
+      "delete",
+      "patch",
+      "head",
+      "options",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "params": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+  "responseEncoding": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "responseType": {
+    "input": "select",
+    "options": [
+      "arraybuffer",
+      "document",
+      "json",
+      "text",
+      "stream",
+      "blob",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "timeout": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "url": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "withCredentials": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+}
+`;
+
+exports[`step editor fields > image.blur 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sigma": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > image.composite 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "left": {
+    "default": 0,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "overlay": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "top": {
+    "default": 0,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > image.crop 1`] = `
+{
+  "height": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "left": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "top": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "width": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > image.extend 1`] = `
+{
+  "background": {
+    "default": "#FFFFFF",
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "bottom": {
+    "default": 0,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "left": {
+    "default": 0,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "right": {
+    "default": 0,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "top": {
+    "default": 0,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > image.flip 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.flop 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.grayscale 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.load 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.metadata 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.modulate 1`] = `
+{
+  "brightness": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "hue": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "saturation": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > image.negate 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.resize 1`] = `
+{
+  "height": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "width": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > image.rotate 1`] = `
+{
+  "angle": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.sharpen 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.tint 1`] = `
+{
+  "b": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "g": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "r": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > image.toBuffer 1`] = `
+{
+  "format": {
+    "input": "select",
+    "options": [
+      "jpeg",
+      "png",
+      "webp",
+      "tiff",
+      "avif",
+      "gif",
+      "heif",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.toFile 1`] = `
+{
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > image.toFormat 1`] = `
+{
+  "format": {
+    "input": "select",
+    "options": [
+      "jpeg",
+      "png",
+      "webp",
+      "tiff",
+      "avif",
+      "gif",
+      "heif",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.abs 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.add 1`] = `
+{
+  "addend": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "augend": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > math.ceil 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.clamp 1`] = `
+{
+  "max": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "min": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.decrement 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "step": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.divide 1`] = `
+{
+  "dividend": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "divisor": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.floor 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.formatNumber 1`] = `
+{
+  "locale": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "maximumFractionDigits": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "minimumFractionDigits": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.inRange 1`] = `
+{
+  "max": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "min": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.increment 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "step": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.max 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > math.mean 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > math.median 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > math.min 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > math.mod 1`] = `
+{
+  "dividend": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "divisor": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.multiply 1`] = `
+{
+  "multiplicand": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "multiplier": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.percentage 1`] = `
+{
+  "total": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.pow 1`] = `
+{
+  "base": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "exponent": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.random 1`] = `
+{
+  "max": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "min": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.round 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.sign 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.subtract 1`] = `
+{
+  "minuend": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "subtrahend": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.sum 1`] = `
+{
+  "array": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > math.toFixed 1`] = `
+{
+  "digits": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > math.trunc 1`] = `
+{
+  "number": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > network.checkTlsCertificate 1`] = `
+{
+  "host": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "port": {
+    "default": 443,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > network.lookup 1`] = `
+{
+  "hostname": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > network.ping 1`] = `
+{
+  "host": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > network.resolveDNS 1`] = `
+{
+  "host": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "type": {
+    "input": "select",
+    "options": [
+      "A",
+      "AAAA",
+      "MX",
+      "NS",
+      "CNAME",
+      "TXT",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > network.reverseDNS 1`] = `
+{
+  "ip": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > network.waitPort 1`] = `
+{
+  "host": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "port": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "timeout": {
+    "default": 60000,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > object.clone 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > object.deleteProperty 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "property": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > object.entries 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > object.getProperty 1`] = `
+{
+  "defaultValue": {
+    "input": "textarea",
+    "required": false,
+    "type": "ZodAny",
+  },
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "property": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > object.hasProperty 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "property": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > object.keys 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > object.merge 1`] = `
+{
+  "objects": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > object.omit 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "properties": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > object.parse 1`] = `
+{
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > object.pick 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "properties": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+}
+`;
+
+exports[`step editor fields > object.setProperty 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "property": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > object.values 1`] = `
+{
+  "object": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > ocr.recognize 1`] = `
+{
+  "language": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "source": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > pdf.extractImage 1`] = `
+{
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > pdf.extractText 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > pdf.getPageCount 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > pdf.merge 1`] = `
+{
+  "input": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > pdf.splitPages 1`] = `
+{
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "prefix": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > qrcode.generate 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > qrcode.read 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > script.runScript 1`] = `
+{
+  "code": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "context": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.addSheet 1`] = `
+{
+  "name": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.appendRow 1`] = `
+{
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "values": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodAny",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.clearCell 1`] = `
+{
+  "col": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "row": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.clearRange 1`] = `
+{
+  "endCell": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "startCell": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.create 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.delete 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.deleteSheet 1`] = `
+{
+  "name": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.getCellAddress 1`] = `
+{
+  "col": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "row": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.getRowCount 1`] = `
+{
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.getSheetNames 1`] = `
+{
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.getSpreadsheetInfo 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.getUsedRange 1`] = `
+{
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.open 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.readCell 1`] = `
+{
+  "col": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "row": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.readCellByRef 1`] = `
+{
+  "cellRef": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.readRange 1`] = `
+{
+  "endCell": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "startCell": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.renameSheet 1`] = `
+{
+  "name": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "newName": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.save 1`] = `
+{
+  "path": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.setCellFormula 1`] = `
+{
+  "cellRef": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "formula": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.toArray 1`] = `
+{
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.toJson 1`] = `
+{
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.writeCell 1`] = `
+{
+  "col": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "row": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > spreadsheet.writeRange 1`] = `
+{
+  "sheet": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "startCell": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "values": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodArray",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "workbook": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > ssh.close 1`] = `
+{
+  "connection": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > ssh.connect 1`] = `
+{
+  "config": {
+    "input": "record",
+    "required": true,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+}
+`;
+
+exports[`step editor fields > ssh.exec 1`] = `
+{
+  "command": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "connection": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.camelCase 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.capitalize 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.containsRegex 1`] = `
+{
+  "pattern": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.decodeHTMLEntities 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.decodeURIComponent 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.encodeHTMLEntities 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.encodeURIComponent 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.endsWith 1`] = `
+{
+  "position": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "search": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.format 1`] = `
+{
+  "template": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "values": {
+    "input": "record",
+    "required": true,
+    "type": "ZodRecord",
+    "values": "text",
+  },
+}
+`;
+
+exports[`step editor fields > string.includes 1`] = `
+{
+  "position": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "search": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.indexOf 1`] = `
+{
+  "position": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "search": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.kebabCase 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.len 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.lowerFirst 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.match 1`] = `
+{
+  "flag": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "pattern": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.parseQueryString 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.renderTemplate 1`] = `
+{
+  "data": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+  "template": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.replace 1`] = `
+{
+  "pattern": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "replacement": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.replaceAll 1`] = `
+{
+  "pattern": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "replacement": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.search 1`] = `
+{
+  "pattern": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.slice 1`] = `
+{
+  "end": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "start": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.slugify 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.snakeCase 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.split 1`] = `
+{
+  "limit": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "separator": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.startCase 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.startsWith 1`] = `
+{
+  "position": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "target": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.stringify 1`] = `
+{
+  "indent": {
+    "default": 2,
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "pretty": {
+    "default": false,
+    "input": "checkbox",
+    "required": true,
+    "type": "ZodBoolean",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > string.stringifyQueryObject 1`] = `
+{
+  "object": {
+    "input": "record",
+    "required": true,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+}
+`;
+
+exports[`step editor fields > string.substring 1`] = `
+{
+  "end": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "start": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.template 1`] = `
+{
+  "content": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "format": {
+    "default": "plain",
+    "input": "select",
+    "options": [
+      "plain",
+      "html",
+      "markdown",
+      "css",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > string.toLowerCase 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.toUpperCase 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.trim 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.trimEnd 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.trimStart 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.upperFirst 1`] = `
+{
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > string.words 1`] = `
+{
+  "pattern": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "string": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > subtask.exec 1`] = `
+{
+  "async": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
+  },
+  "identifier": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "outputs": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "text",
+  },
+  "path": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "props": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "any",
+  },
+}
+`;
+
+exports[`step editor fields > system.deleteEnvVariable 1`] = `
+{
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > system.getEnvVariable 1`] = `
+{
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > system.message 1`] = `
+{
+  "text": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > system.runApplication 1`] = `
+{
+  "args": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": false,
+    "type": "ZodArray",
+  },
+  "command": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "env": {
+    "input": "record",
+    "required": false,
+    "type": "ZodRecord",
+    "values": "text",
+  },
+  "options": {
+    "fields": {
+      "shell": {
+        "input": "checkbox",
+        "required": false,
+        "type": "ZodBoolean",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+}
+`;
+
+exports[`step editor fields > system.setEnvVariable 1`] = `
+{
+  "key": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > system.terminateProcess 1`] = `
+{
+  "pid": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "signal": {
+    "input": "select",
+    "options": [
+      "SIGTERM",
+      "SIGKILL",
+      "SIGINT",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+}
+`;
+
+exports[`step editor fields > variable.set 1`] = `
+{
+  "name": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "value": {
+    "input": "textarea",
+    "required": true,
+    "type": "ZodAny",
+  },
+}
+`;
+
+exports[`step editor fields > video.addBackgroundMusic 1`] = `
+{
+  "music": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "musicVolume": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.addOverlay 1`] = `
+{
+  "height": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "overlay": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "width": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "x": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "y": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > video.addSubtitles 1`] = `
+{
+  "subtitle": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.addWatermark 1`] = `
+{
+  "height": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "image": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "width": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "x": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "y": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > video.blurRegion 1`] = `
+{
+  "regions": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodObject",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.changeFramerate 1`] = `
+{
+  "fps": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.changeResolution 1`] = `
+{
+  "height": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "width": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > video.changeVolume 1`] = `
+{
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "volume": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > video.compress 1`] = `
+{
+  "crf": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "preset": {
+    "input": "select",
+    "options": [
+      "ultrafast",
+      "superfast",
+      "veryfast",
+      "faster",
+      "fast",
+      "medium",
+      "slow",
+      "slower",
+      "veryslow",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.concatenateVideos 1`] = `
+{
+  "inputs": {
+    "input": "array",
+    "item": {
+      "options": undefined,
+      "type": "ZodString",
+    },
+    "required": true,
+    "type": "ZodArray",
+  },
+  "resolution": {
+    "fields": {
+      "height": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+      "width": {
+        "input": "number",
+        "required": true,
+        "type": "ZodNumber",
+      },
+    },
+    "input": "object",
+    "required": false,
+    "type": "ZodObject",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.convertFormat 1`] = `
+{
+  "format": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.crop 1`] = `
+{
+  "height": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "width": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "x": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "y": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > video.export 1`] = `
+{
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.extractAudio 1`] = `
+{
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.extractFrames 1`] = `
+{
+  "end": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "format": {
+    "input": "select",
+    "options": [
+      "png",
+      "jpg",
+      "bmp",
+    ],
+    "required": false,
+    "type": "ZodEnum",
+  },
+  "fps": {
+    "input": "number",
+    "required": true,
+    "type": "ZodNumber",
+  },
+  "outputDir": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "start": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.generateGif 1`] = `
+{
+  "duration": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "fps": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "start": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "width": {
+    "input": "number",
+    "required": false,
+    "type": "ZodNumber",
+  },
+}
+`;
+
+exports[`step editor fields > video.getDuration 1`] = `
+{
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.getInfo 1`] = `
+{
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.getThumbnail 1`] = `
+{
+  "output": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "timestamp": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.load 1`] = `
+{
+  "input": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.mute 1`] = `
+{
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.replaceAudio 1`] = `
+{
+  "audio": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.rotate 1`] = `
+{
+  "transpose": {
+    "input": "select",
+    "options": [
+      "0",
+      "1",
+      "2",
+      "3",
+    ],
+    "required": true,
+    "type": "ZodEnum",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > video.trim 1`] = `
+{
+  "duration": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "start": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+  "video": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > xml.parse 1`] = `
+{
+  "ignoreAttributes": {
+    "default": false,
+    "input": "checkbox",
+    "required": true,
+    "type": "ZodBoolean",
+  },
+  "xml": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;
+
+exports[`step editor fields > xml.parseFeed 1`] = `
+{
+  "xml": {
+    "input": "string",
+    "required": true,
+    "type": "ZodString",
+  },
+}
+`;

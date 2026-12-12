@@ -611,6 +611,47 @@ describe('DebugStepInspector', () => {
     });
     expect(wrapper.find('[data-status="notRun"]').exists()).toBe(true);
   });
+
+  it('says where the output goes before the step runs, and what that variable holds now', () => {
+    const wrapper = mountWith({
+      action: { identifier: 's', group: 'http', name: 'request', status: 'pending', next: true, params: {}, nextParams: {} },
+      ended: false,
+      canOpenRun: true,
+      destination: 'orders',
+      destinationVariable: { value: [1, 2, 3], type: 'list' },
+    });
+    expect(wrapper.find('[data-testid="debug-step-destination"]').text()).toContain('orders');
+    expect(wrapper.find('[data-testid="debug-step-destination-now"]').text()).toBe('[ 3 items ]');
+  });
+
+  it('masks a secret destination and says when it is empty', () => {
+    const base = { group: 'http', name: 'request', status: 'pending', next: true, params: {}, nextParams: {} };
+    const secret = mountWith({ action: { identifier: 's', ...base }, ended: false, canOpenRun: true, destination: 'token', destinationVariable: { value: 'abc', type: 'secret' } });
+    expect(secret.find('[data-testid="debug-step-destination-now"]').text()).not.toContain('abc');
+    const empty = mountWith({ action: { identifier: 's', ...base }, ended: false, canOpenRun: true, destination: 'x', destinationVariable: { value: null } });
+    expect(empty.find('[data-testid="debug-step-destination-now"]').text()).toBe('empty');
+  });
+
+  it('shows the destination once in the header after the step ran, not by the output too', () => {
+    const wrapper = mountWith({
+      action: { identifier: 's', group: 'http', name: 'request', status: 'completed', result: { ok: true }, destination: 'orders', params: {} },
+      ended: true,
+      canOpenRun: true,
+      destinationVariable: { value: { ok: true } },
+    });
+    expect(wrapper.find('[data-testid="debug-step-destination"]').text()).toContain('orders');
+    expect(wrapper.find('[data-testid="debug-step-destination-now"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('saved to orders');
+  });
+
+  it('shows nothing for a step without a destination', () => {
+    const wrapper = mountWith({
+      action: { identifier: 's', group: 'file', name: 'write', status: 'pending', params: {} },
+      ended: false,
+      canOpenRun: true,
+    });
+    expect(wrapper.find('[data-testid="debug-step-destination"]').exists()).toBe(false);
+  });
 });
 
 describe('useDebugTimeline: sub-workflows in the step list', () => {

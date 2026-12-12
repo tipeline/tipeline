@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyValue } from '../anyValue';
 import { createValidationPair } from './../createValidation';
 import { variableNameSchema } from '../Var';
 
@@ -22,11 +23,11 @@ export const validations = {
     {
       runtime: z.object({
         name: variableSetNameSchema,
-        value: z.any(),
+        value: anyValue(),
       }),
       creation: z.object({
         name: variableSetNameSchema,
-        value: z.any(),
+        value: anyValue(),
       }),
     },
     {
