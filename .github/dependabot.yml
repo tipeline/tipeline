@@ -25,3 +25,8 @@ updates:
     groups:
       docker:
         patterns: ['*']
+    # Only digest and minor updates: the images stay on the Node line in .nvmrc (an LTS) and on their
+    # Ubuntu LTS. Moving to the next Node or Ubuntu major is done by hand, with .nvmrc and CI.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
