@@ -11,7 +11,7 @@ Everything ships on one version: Desktop 0.4.0 contains Core 0.4.0, and CLI 0.4.
 3. Publish it, one of two ways:
    - **GitHub Actions:** run the **Release** workflow from the Actions tab. It tests, builds the Apple Silicon and Intel installers and creates a draft release. Tick **Also publish the packages to npm** if this release includes them. Free, since the repo is public.
    - **By hand:** `npm run build`, then `npm run publish:npm` (add `-- --dry-run` to see what would go out), then `npm -w apps/desktop run build -- --publish always` on your Mac. That signs, notarizes and uploads the installers to a draft release named `v<version>` (see [Mac signing](#mac-signing)). It only builds for the kind of Mac it runs on: an Apple Silicon Mac makes an Apple Silicon installer. Installers also land in `apps/desktop/release/<version>/`.
-4. Check the draft on GitHub, and publish it.
+4. Check the draft on GitHub, and publish it. Before publishing, make sure its `latest-mac.yml` has `minimumSystemVersion: 22.0.0` (see [Minimum macOS](#minimum-macos)), and that there's only one draft, tagged `v<version>`: electron-builder's parallel uploads have made a second draft with a stray file and an `untagged-…` tag.
 5. Merge `main` back into `dev`, so `dev` has the version commit.
 
 Use a regular merge into `main`, not a squash, or `dev` and `main` stop sharing history and the next merge conflicts.
@@ -51,6 +51,21 @@ The build log should say `notarization successful`, and `spctl -a -t exec -vv <p
 | `APPLE_TEAM_ID` | `F97738449T` |
 
 **Every build you hand to someone needs a new version number,** even a test build. Desktop only replaces a running Core that reports an older version, and it compares just the three numbers, so `0.1.2-test.1` and `0.1.2-test.2` count as the same.
+
+## Minimum macOS
+
+Desktop needs macOS 13 or later (Electron 44 dropped macOS 12). `minimumSystemVersion: "13.0"` in
+`apps/desktop/electron-builder.json5` makes macOS refuse to open the app on older versions with a
+clear message. Auto-update needs one more step that electron-builder doesn't do: add
+
+```yaml
+minimumSystemVersion: 22.0.0
+```
+
+to the release's `latest-mac.yml` (download it from the draft, edit, upload it again). The
+updater compares that against the **Darwin** version (`os.release()`), not the macOS one: macOS 13
+is Darwin 22. A Mac below it is then not offered the update, instead of installing an app that
+can't start. Raise both numbers together when the minimum changes (macOS 14 = Darwin 23).
 
 ## Before the first Windows or Linux build
 
