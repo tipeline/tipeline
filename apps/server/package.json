@@ -37,11 +37,12 @@
   },
   "dependencies": {
     "@tipeline/agent": "0.4.0",
+    "@tipeline/utils": "0.4.0",
     "knex": "^3.1.0",
+    "node-ipc": "14.0.0",
     "objection": "^3.1.5",
     "otplib": "^12.0.1",
     "pg": "^8.13.3",
-    "node-ipc": "^12.0.0",
     "ws": "^8.20.0"
   },
   "devDependencies": {

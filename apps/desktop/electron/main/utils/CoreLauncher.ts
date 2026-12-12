@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { app } from 'electron';
 import { generateIdentifier, isOlderVersion } from '@tipeline/utils';
 import { newerDatabaseMarker, runningCorePid } from '@tipeline/utils/coreProcess';
+import { connectableCoreSocketPath } from '@tipeline/utils/coreSocket';
 import {
   coreServiceIsDesktop,
   coreServiceMatches,
@@ -20,11 +21,6 @@ import {
 import { CoreService } from './CoreService';
 import { CORE } from './ipc-channels';
 
-const SOCKET_PATH =
-  process.platform === 'win32'
-    ? '\\\\.\\pipe\\app.tipeline_core'
-    : `${process.env.TIPELINE_IPC_SOCKET_ROOT || '/tmp/'}app.tipeline_core`;
-
 const POLL_INTERVAL_MS = 500;
 const WAIT_TIMEOUT_MS = 25_000;
 const EXIT_TIMEOUT_MS = 15_000;
@@ -33,7 +29,7 @@ const AUTO_START_MARKER = path.join(homedir(), '.tipeline', '.auto-start-decided
 
 function probeSocket(): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = net.connect(SOCKET_PATH);
+    const socket = net.connect(connectableCoreSocketPath());
     socket.once('connect', () => { socket.destroy(); resolve(true); });
     socket.once('error', () => resolve(false));
     socket.setTimeout(2000, () => { socket.destroy(); resolve(false); });

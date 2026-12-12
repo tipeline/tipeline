@@ -7,6 +7,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import ipc from 'node-ipc';
+import {
+  CORE_IPC_ID,
+  coreSocketRoot,
+  linkLegacyCoreSocket,
+  prepareCoreSocketRoot,
+  unlinkLegacyCoreSocket,
+} from '@tipeline/utils/coreSocket';
 import { initializeDatabase } from '@database/initDatabase';
 import { SettingsService } from '@database/services/SettingsService';
 import { IpcTransport } from '@engine/IpcTransport';
@@ -148,11 +155,10 @@ process.on('uncaughtException', (err: Error, origin: string) => {
     // -----------------------------------------------------------------------
     const wsTransport = new WebSocketTransport(WS_PORT, token, BIND_HOST);
 
-    ipc.config.id = 'tipeline_core';
+    ipc.config.id = CORE_IPC_ID;
     ipc.config.silent = true;
-    if (process.env.TIPELINE_IPC_SOCKET_ROOT) {
-      ipc.config.socketRoot = process.env.TIPELINE_IPC_SOCKET_ROOT;
-    }
+    ipc.config.socketRoot = coreSocketRoot();
+    prepareCoreSocketRoot();
     const ipcTransport = new IpcTransport(ipc, token);
 
     const allTransports: ITransport[] = [ipcTransport, wsTransport];
@@ -187,6 +193,7 @@ process.on('uncaughtException', (err: Error, origin: string) => {
         t.stop();
       }
       mcpServer.stop();
+      unlinkLegacyCoreSocket();
       await Core.stop();
       process.exit(0);
     }
@@ -203,6 +210,8 @@ process.on('uncaughtException', (err: Error, origin: string) => {
     });
 
     ipc.server.start();
+    // Until 0.6: a CLI from before 0.5 looks for Core at /tmp/app.tipeline_core.
+    linkLegacyCoreSocket();
     console.log('Tipeline Core started');
 
     // A signal can't wait for an answer, and the system may follow it with a hard kill.

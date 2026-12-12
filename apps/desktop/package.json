@@ -58,7 +58,7 @@
     "vite-plugin-vue-devtools": "^8.2.1",
     "vitest": "^4.1.10",
     "vue": "^3.4.21",
-    "vue-tsc": "^2.0.6"
+    "vue-tsc": "^3.4.1"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.2",
@@ -111,7 +111,7 @@
     "leaflet": "^1.9.4",
     "liquidjs": "^10.25.7",
     "marked": "^18.1.0",
-    "node-ipc": "^12.0.0",
+    "node-ipc": "14.0.0",
     "or": "^0.2.0",
     "paneforge": "^1.0.2",
     "pdfjs-dist": "^6.5.438",

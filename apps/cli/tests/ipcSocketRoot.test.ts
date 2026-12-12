@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { homedir } from 'node:os';
+import { join, sep } from 'node:path';
 
 const ipcConfig: Record<string, unknown> = {};
 
@@ -26,9 +28,9 @@ describe('IPC socket root', () => {
     expect(ipcConfig.socketRoot).toBe('/tmp/tipeline/');
   });
 
-  it('keeps the node-ipc default when it is not set', async () => {
+  it('uses ~/.tipeline/ipc/ when it is not set', async () => {
     vi.stubEnv('TIPELINE_IPC_SOCKET_ROOT', '');
     await import('../src/CommandService');
-    expect(ipcConfig.socketRoot).toBeUndefined();
+    expect(ipcConfig.socketRoot).toBe(join(homedir(), '.tipeline', 'ipc') + sep);
   });
 });

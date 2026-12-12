@@ -1,5 +1,6 @@
 import { describePluginPermissions, permissionItemText, type PluginPermissions } from '@tipeline/utils';
 import ipc from 'node-ipc';
+import { connectableCoreSocketRoot, coreSocketRoot, ipcPayload } from '@tipeline/utils/coreSocket';
 import { execSync } from 'child_process';
 import fs from 'node:fs';
 import nodePath from 'node:path';
@@ -45,9 +46,7 @@ ipc.config.id = 'tipeline_client';
 ipc.config.retry = 300;
 ipc.config.maxRetries = 3;
 ipc.config.silent = true;
-if (process.env.TIPELINE_IPC_SOCKET_ROOT) {
-  ipc.config.socketRoot = process.env.TIPELINE_IPC_SOCKET_ROOT;
-}
+ipc.config.socketRoot = coreSocketRoot();
 
 // Core answers `unauthorized` to every event after a bad token and sends nothing else, so
 // without this the command would wait forever.
@@ -117,13 +116,14 @@ export default class CommandService {
     listeners: Record<string, (data: IpcResponse) => void>,
     onDestroy?: () => void
   ) {
+    ipc.config.socketRoot = connectableCoreSocketRoot();
     ipc.connectTo('tipeline_core', () => {
       const socket = ipc.of.tipeline_core as any;
       exitOnUnauthorized(socket);
 
       socket.on('connect', () => {
         socket.emit('authenticate', { token: readCoreToken() });
-        socket.emit(eventToSend, payload);
+        socket.emit(eventToSend, ipcPayload(payload));
       });
 
       socket.on('destroy', () => {
@@ -153,6 +153,7 @@ export default class CommandService {
     const lookupId = generateIdentifier();
     let switchingToRemote = false;
 
+    ipc.config.socketRoot = connectableCoreSocketRoot();
     ipc.connectTo('tipeline_core', () => {
       const socket = ipc.of.tipeline_core as any;
       exitOnUnauthorized(socket);
@@ -184,7 +185,7 @@ export default class CommandService {
           const versionWarning = coreVersionWarning(CLI_VERSION, response.data?.coreVersion);
           if (versionWarning) console.error(`[version] ${versionWarning}`);
           // Stay on local IPC, send the actual command
-          socket.emit(eventToSend, payload);
+          socket.emit(eventToSend, ipcPayload(payload));
           Object.entries(listeners).forEach(([event, handler]) => {
             socket.on(event, handler);
           });
