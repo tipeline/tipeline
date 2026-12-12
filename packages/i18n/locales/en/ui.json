@@ -1427,6 +1427,7 @@
   },
   "settings": {
     "title": "Settings",
+    "moreTabs": "More",
     "language": "Language",
     "timezone": "Timezone",
     "theme": "Theme",

@@ -1427,6 +1427,7 @@
   },
   "settings": {
     "title": "Configuración",
+    "moreTabs": "Más",
     "language": "Idioma",
     "timezone": "Zona horaria",
     "theme": "Tema",
