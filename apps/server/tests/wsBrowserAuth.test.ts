@@ -43,6 +43,11 @@ class FakeCore {
   }
 }
 
+// The gateway logs "Client disconnected" when a socket closes, which can land after this file's
+// last test (the tests don't wait for the close). Vitest then fails the run with "Closing rpc
+// while onUserConsoleLog was pending". Its logs aren't what's tested here.
+vi.spyOn(console, 'log').mockImplementation(() => {});
+
 let server: http.Server;
 let port: number;
 
