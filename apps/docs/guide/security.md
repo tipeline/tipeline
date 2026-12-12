@@ -113,6 +113,11 @@ Details: [organization policy](/guide/organization-policy).
   CodeQL checks the code.
 - **Signed app:** Mac installers are signed with Tipeline's Developer ID and notarized by Apple,
   so macOS verifies them before opening them, and updates install only when they're signed too.
+- **Verifiable releases:** releases on GitHub are immutable once published (their files and tag
+  can't change), and GitHub attaches an attestation you can check with
+  `gh release verify <tag> --repo tipeline/tipeline`. Releases up to 0.5.0 instead carry a
+  Sigstore signature next to each file (`<file>.sigstore.json`); see `.github/workflows/sign-release.yml`
+  for the command that verifies one.
 
 ## What isn't covered yet
 

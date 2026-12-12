@@ -52,6 +52,18 @@ The build log should say `notarization successful`, and `spctl -a -t exec -vv <p
 
 **Every build you hand to someone needs a new version number,** even a test build. Desktop only replaces a running Core that reports an older version, and it compares just the three numbers, so `0.1.2-test.1` and `0.1.2-test.2` count as the same.
 
+## Immutable releases
+
+Release immutability is on for this repository (Settings → General → Releases). Once a release
+is published, its files and tag can't change, and GitHub attaches an attestation people can check
+with `gh release verify`. Everything above happens while the release is still a draft, so it
+fits: finish the draft (files, `latest-mac.yml`, notes, tag) **before** publishing. A mistake found
+after publishing means a new version.
+
+Releases from before immutability (0.5.0 and older) were signed afterwards with the **Sign
+release** workflow (Actions tab, give it the tag), which adds a Sigstore signature next to each
+file. It can't add files to an immutable release, so new releases don't need it.
+
 ## Minimum macOS
 
 Desktop needs macOS 13 or later (Electron 44 dropped macOS 12). `minimumSystemVersion: "13.0"` in
