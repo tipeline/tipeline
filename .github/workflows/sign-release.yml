@@ -1,0 +1,58 @@
+# Signs every file of a GitHub release with Sigstore (cosign, keyless) and uploads each signature
+# next to its file as <file>.sigstore.json. The signer is this workflow's own GitHub identity, so
+# there's no key to keep: anyone can check that a file is exactly what tipeline/tipeline released.
+#
+# Run it from the Actions tab with the release's tag, on a release that is not immutable (new
+# releases are immutable and come with GitHub's own attestation instead; see RELEASING.md).
+# Already signed files are skipped, so running it twice is harmless.
+#
+# Verify a file:
+#   cosign verify-blob --bundle <file>.sigstore.json \
+#     --certificate-identity-regexp '^https://github.com/tipeline/tipeline/\.github/workflows/sign-release\.yml@' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com <file>
+
+name: Sign release
+
+'on':
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to sign, e.g. v0.5.0'
+        required: true
+
+permissions: {}
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the signatures to the release
+      id-token: write # the GitHub identity Sigstore signs with
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+
+      - name: Sign the release's files
+        run: |
+          set -euo pipefail
+          mkdir assets && cd assets
+          gh release view "$TAG" --json assets --jq '.assets[].name' > names.txt
+          signed=0
+          while read -r name; do
+            case "$name" in *.sigstore.json) continue ;; esac
+            if grep -qxF "$name.sigstore.json" names.txt; then
+              echo "already signed: $name"
+              continue
+            fi
+            gh release download "$TAG" --pattern "$name" --clobber
+            cosign sign-blob --yes --bundle "$name.sigstore.json" "$name"
+            gh release upload "$TAG" "$name.sigstore.json"
+            rm "$name"
+            signed=$((signed + 1))
+          done < names.txt
+          echo "Signed $signed files of $TAG."
