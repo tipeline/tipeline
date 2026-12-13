@@ -1,6 +1,7 @@
 import { Model } from 'objection';
 import { isSealed, seal, unseal } from '@utils/secretBox';
-import { containsSecretText, redactSecretTexts, secretStringsOf } from '@utils/secretText';
+import { containsSecretText, envKeysIn, envSecretValues, envValuesFromTemplate, redactSecretTexts, secretStringsOf } from '@utils/secretText';
+import { resolveEnvValue } from '@/cache/WorkflowCache';
 
 /**
  * Once, for run history written before a step's record kept only what's shown: each step's
@@ -12,6 +13,7 @@ import { containsSecretText, redactSecretTexts, secretStringsOf } from '@utils/s
  */
 
 const DONE_KEY = 'run_history_secrets_masked_v1';
+const ENV_DONE_KEY = 'run_history_env_masked_v1';
 const BATCH = 500;
 
 const parseJson = (text: string | null | undefined): unknown => {
@@ -43,6 +45,18 @@ export async function maskSecretsInRunHistory(): Promise<{ secrets: number; chan
   }
   const secrets = secretStringsOf(known);
 
+  const changed = await maskTexts(secrets);
+
+  await knex('settings').insert({ key: DONE_KEY, value: '1' }).onConflict('key').merge();
+  return { secrets: secrets.length, changed };
+}
+
+/**
+ * Replaces the given texts everywhere run history keeps them: step records, run messages,
+ * variable rows (sealed instead) and cached results (dropped). Returns how many rows changed.
+ */
+async function maskTexts(secrets: string[]): Promise<number> {
+  const knex = Model.knex();
   let changed = 0;
   if (secrets.length) {
     await knex.transaction(async (trx) => {
@@ -88,11 +102,73 @@ export async function maskSecretsInRunHistory(): Promise<{ secrets: number; chan
     });
   }
 
-  await knex('settings').insert({ key: DONE_KEY, value: '1' }).onConflict('key').merge();
   // Overwritten rows stay readable in the file's free pages and write-ahead log until both are rewritten.
   if (changed) {
     await knex.raw('VACUUM');
     await knex.raw('PRAGMA wal_checkpoint(TRUNCATE)');
   }
+  return changed;
+}
+
+/** Every step in a workflow source, by identifier, with its params as written (templates). */
+function stepTemplates(source: unknown, found = new Map<string, unknown>()): Map<string, unknown> {
+  if (Array.isArray(source)) {
+    for (const item of source) stepTemplates(item, found);
+  } else if (source && typeof source === 'object') {
+    const step = source as Record<string, unknown>;
+    if (typeof step.identifier === 'string' && step.params && typeof step.params === 'object') {
+      found.set(step.identifier, step.params);
+    }
+    for (const value of Object.values(step)) stepTemplates(value, found);
+  }
+  return found;
+}
+
+/** The `_env` values in a stored step input, read back against its params as written. */
+function envValuesIn(template: unknown, stored: unknown, out: string[]) {
+  if (typeof template === 'string') {
+    if (typeof stored === 'string') out.push(...envValuesFromTemplate(template, stored));
+  } else if (Array.isArray(template)) {
+    if (Array.isArray(stored)) template.forEach((item, i) => envValuesIn(item, stored[i], out));
+  } else if (template && typeof template === 'object' && stored && typeof stored === 'object') {
+    for (const [key, value] of Object.entries(template)) envValuesIn(value, (stored as Record<string, unknown>)[key], out);
+  }
+}
+
+/**
+ * Once, for run history written before environment values were hidden: each step's stored
+ * input held the real `{{ _env.NAME }}` values, and its result or error could too. They're
+ * found two ways: the current value of every `_env` key a run's workflow uses, and the value
+ * each step was actually given, read back from its stored input against its template (so a
+ * token changed in .env since then is still found). Each is replaced as maskSecretsInRunHistory
+ * does; values shorter than MIN_ENV_SECRET_LENGTH are left.
+ */
+export async function maskEnvValuesInRunHistory(): Promise<{ secrets: number; changed: number }> {
+  const knex = Model.knex();
+  if (await knex('settings').where({ key: ENV_DONE_KEY }).first()) return { secrets: 0, changed: 0 };
+
+  const values: string[] = [];
+  const keys = new Set<string>();
+  for (let lastId = 0; ; ) {
+    const runs = await knex('pipeline').where('id', '>', lastId).orderBy('id').limit(BATCH).select('id', 'source');
+    if (runs.length === 0) break;
+    lastId = runs[runs.length - 1].id;
+    for (const run of runs) {
+      if (!run.source || !String(run.source).includes('_env.')) continue;
+      const source = parseJson(run.source);
+      for (const key of envKeysIn(source)) keys.add(key);
+      const templates = stepTemplates(source);
+      const steps = await knex('pipeline_action').where({ pipeline_id: run.id }).select('identifier', 'params');
+      for (const step of steps) {
+        const template = templates.get(step.identifier);
+        if (template && step.params != null) envValuesIn(template, parseJson(step.params), values);
+      }
+    }
+  }
+  const current = [...keys].map((key) => resolveEnvValue(key));
+  const secrets = secretStringsOf(envSecretValues([...values, ...current]));
+
+  const changed = secrets.length ? await maskTexts(secrets) : 0;
+  await knex('settings').insert({ key: ENV_DONE_KEY, value: '1' }).onConflict('key').merge();
   return { secrets: secrets.length, changed };
 }

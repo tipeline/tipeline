@@ -60,3 +60,55 @@ export function containsSecretText(value: unknown, secrets: string[]): boolean {
   if (text === undefined) return false;
   return secrets.some((secret) => text.includes(JSON.stringify(secret).slice(1, -1)));
 }
+
+/**
+ * Shortest `_env` value treated as a secret. Every value a workflow reads from the environment
+ * is hidden (a token and a channel ID look alike from here), but shorter ones ("1", "dev",
+ * "true") are too common: hiding them would blank out unrelated text everywhere.
+ */
+export const MIN_ENV_SECRET_LENGTH = 8;
+
+/** The `_env.KEY` names used anywhere in `source` (a step's params, a workflow), as parseParams reads them. */
+export function envKeysIn(source: unknown): string[] {
+  const text = typeof source === 'string' ? source : JSON.stringify(source ?? '');
+  if (!text) return [];
+  return [...new Set([...text.matchAll(/_env\.(\w+)/g)].map((match) => match[1]))];
+}
+
+/** The environment values among `values` long enough to hide (see MIN_ENV_SECRET_LENGTH). */
+export function envSecretValues(values: unknown[]): string[] {
+  return values.filter((value): value is string => typeof value === 'string' && value.length >= MIN_ENV_SECRET_LENGTH);
+}
+
+const TEMPLATE_TAG = /\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|\{=[\s\S]*?=\}/g;
+const ENV_TAG = /^\{(?:\{\s*_env\.\w+\s*\}|=\s*_env\.\w+\s*=)\}$/;
+
+/**
+ * The `_env` values a filled-in text was made with, read back by matching it against its
+ * template: "Bot {{ _env.TOKEN }}" filled as "Bot abc123" gives ["abc123"]. For run history
+ * written before environment values were hidden; it finds a value even after it was changed
+ * in .env. Gives nothing when the text doesn't fit the template (a {% if %} that changed it).
+ */
+export function envValuesFromTemplate(template: string, filled: string): string[] {
+  if (!template.includes('_env.')) return [];
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let pattern = '^';
+  let last = 0;
+  let groups = 0;
+  for (const match of template.matchAll(TEMPLATE_TAG)) {
+    pattern += escape(template.slice(last, match.index));
+    if (ENV_TAG.test(match[0])) {
+      pattern += '([\\s\\S]*?)';
+      groups++;
+    } else {
+      pattern += '[\\s\\S]*?';
+    }
+    last = match.index! + match[0].length;
+  }
+  if (groups === 0) return [];
+  pattern += `${escape(template.slice(last))}$`;
+  const found = new RegExp(pattern).exec(filled);
+  if (!found) return [];
+  // A text that was stored unfilled (a flow step's nested steps) gives back its own tags.
+  return found.slice(1).filter((value) => !/\{\{|\{=|\[REDACTED\]/.test(value));
+}

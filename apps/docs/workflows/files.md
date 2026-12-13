@@ -372,8 +372,10 @@ Things to know:
 - Values are always text. Inside other text, `{{ _env.KEY }}` gives an empty string when
   the key isn't set; `{= _env.KEY =}` on its own leaves the `{= _env.KEY =}` text unchanged.
   Neither stops the run, so a misspelled key shows up later as a failed step.
-- Tipeline doesn't know an `_env` value is a secret, so it isn't hidden like a secret
-  variable. Use a secret variable for passwords and keys.
+- Every `_env` value a run reads, 8 characters or longer, shows as `[REDACTED]` in run
+  output, since Tipeline can't tell a secret from a setting. Use a workflow or global variable
+  for a value you want to see in runs. The `.env` file is plain text, so a secret variable is
+  still the safest place for passwords and keys.
 - On a [Tipeline Server](/server), the environment is the one on the machine Core runs on,
   not yours.
 

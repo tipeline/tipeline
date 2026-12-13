@@ -16,7 +16,7 @@ vi.mock('node:os', async (original) => {
   return { ...mocked, default: mocked };
 });
 
-import { maskSecretsInRunHistory } from '@database/services/RunHistorySecrets';
+import { maskEnvValuesInRunHistory, maskSecretsInRunHistory } from '@database/services/RunHistorySecrets';
 import { isSealed, seal, unseal } from '@utils/secretBox';
 
 // Real (in-memory) SQLite holding run history from before step records were masked.
@@ -86,5 +86,60 @@ describe('masking secrets in run history', () => {
     await maskSecretsInRunHistory();
     await knex('pipeline_action').where({ identifier: 'a3' }).update({ params: JSON.stringify({ x: 'sk-global-123' }) });
     expect(await maskSecretsInRunHistory()).toEqual({ secrets: 0, changed: 0 });
+  });
+});
+
+describe('masking environment values in run history', () => {
+  const nested = [{ group: 'http', name: 'get', identifier: 'e3', params: { url: 'https://x.test/hook/{{ _env.HOOK_ID }}' } }];
+  const source = {
+    name: 'W',
+    pipeline: {
+      variables: [],
+      actions: [
+        { group: 'discord', name: 'sendMessage', identifier: 'e1', params: { botToken: '{{ _env.OLD_BOT_TOKEN }}', text: 'hi {{ name }}' } },
+        { group: 'flow', name: 'ifConditional', identifier: 'e2', params: { actions: nested } },
+      ],
+    },
+  };
+
+  beforeEach(async () => {
+    // The token was changed in .env since: only the stored input still has the old value.
+    process.env.OLD_BOT_TOKEN = 'new-token-0000';
+    delete process.env.HOOK_ID;
+    const task = await knex('task').first();
+    await knex('pipeline').insert({ id: 2, task_id: task.id, identifier: 'p2', status: 'completed', source: JSON.stringify(source) });
+    await knex('pipeline_block').insert({ id: 2, pipeline_id: 2 });
+    await knex('pipeline_action').insert([
+      {
+        pipeline_id: 2, block_id: 2, position: 0, identifier: 'e1', status: 'completed',
+        params: JSON.stringify({ botToken: 'old-token-1234', text: 'hi Ana' }),
+        result: JSON.stringify({ auth: 'Bot old-token-1234' }),
+      },
+      { pipeline_id: 2, block_id: 2, position: 1, identifier: 'e2', status: 'completed', params: JSON.stringify({ actions: nested }) },
+      {
+        pipeline_id: 2, block_id: 2, position: 2, identifier: 'e3', status: 'failed',
+        params: JSON.stringify({ url: 'https://x.test/hook/hook-secret-99' }),
+        error: 'GET https://x.test/hook/hook-secret-99 failed',
+      },
+    ]);
+  });
+
+  it('finds the values steps were given, even changed ones, and replaces them everywhere', async () => {
+    const { secrets, changed } = await maskEnvValuesInRunHistory();
+    expect(secrets).toBe(3); // old-token-1234 and hook-secret-99 from the inputs, new-token-0000 from the environment
+    expect(changed).toBeGreaterThan(0);
+    const rows = await knex('pipeline_action').where({ pipeline_id: 2 }).orderBy('position').select('params', 'result', 'error');
+    expect(JSON.parse(rows[0].params)).toEqual({ botToken: '[REDACTED]', text: 'hi Ana' });
+    expect(JSON.parse(rows[0].result)).toEqual({ auth: 'Bot [REDACTED]' });
+    expect(JSON.parse(rows[1].params).actions[0].params.url).toBe('https://x.test/hook/{{ _env.HOOK_ID }}');
+    expect(JSON.parse(rows[2].params)).toEqual({ url: 'https://x.test/hook/[REDACTED]' });
+    expect(rows[2].error).toBe('GET https://x.test/hook/[REDACTED] failed');
+    // Other runs' rows without those values are left alone.
+    expect((await knex('pipeline_action').where({ identifier: 'a3' }).first()).params).toBe(JSON.stringify({ city: 'Lima' }));
+  });
+
+  it('runs once', async () => {
+    await maskEnvValuesInRunHistory();
+    expect(await maskEnvValuesInRunHistory()).toEqual({ secrets: 0, changed: 0 });
   });
 });
