@@ -9,7 +9,7 @@ import { coreEvents } from '@engine/CoreEvents';
 import { DebugController } from '@engine/DebugController';
 import { coreInfo } from '@utils/runInfo';
 import { isNonSerializableVariableType } from '@utils/nonSerializableTypes';
-import { containsSecretText, secretStringsOf } from '@utils/secretText';
+import { MIN_ENV_SECRET_LENGTH, containsSecretText, envKeysIn, envSecretValues, secretStringsOf } from '@utils/secretText';
 import { GlobalVariableService } from '@database/services/GlobalVariableService';
 import {
   ApprovalPendingSignal,
@@ -83,16 +83,39 @@ export class Pipeline {
     this.setSecretGlobals(records.filter((r: any) => r.secret).map((r: any) => r.value));
   }
 
+  // The values of the `_env.KEY`s this run's steps read ({{ _env.NAME }}): Core can't tell a
+  // token from a channel ID, so each one is kept out of what's shown and stored. See secretTexts.
+  private envValues = new Set<string>();
+
+  /** Takes the values of the `_env.KEY`s in a step's params (Block calls it before filling them in). */
+  public noteEnvReferences(params: unknown) {
+    for (const key of envKeysIn(params)) {
+      const value = process.env[key];
+      if (typeof value === 'string' && value.length >= MIN_ENV_SECRET_LENGTH) this.envValues.add(value);
+    }
+  }
+
   /**
-   * The texts this run must never show or store in the clear: its secret variables' values
-   * and the global secrets', longest first.
+   * The environment values this run must not show or store in the clear: the `_env.KEY`s its
+   * steps read and its variables that take their value from the environment, longest first.
+   */
+  public envTexts(): string[] {
+    const fromEnv = this.variables
+      .filter((variable) => !variable.isSecret() && variable.getScope() === 'env')
+      .map((variable) => variable.getValue());
+    return secretStringsOf(envSecretValues([...fromEnv, ...this.envValues]));
+  }
+
+  /**
+   * The texts this run must never show or store in the clear: its secret variables' values,
+   * the global secrets' and the environment values it reads (see envTexts), longest first.
    */
   public secretTexts(): string[] {
     const own = this.variables.filter((variable) => variable.isSecret()).map((variable) => variable.getValue());
-    return secretStringsOf([...own, ...this.secretGlobalValues]);
+    return secretStringsOf([...own, ...this.secretGlobalValues, ...this.envTexts()]);
   }
 
-  /** Whether a value holds a secret's value (a variable's or a global's), even inside longer text. */
+  /** Whether a value holds a secret's value (a variable's, a global's or an environment value), even inside longer text. */
   public containsSecret(value: unknown): boolean {
     return containsSecretText(value, this.secretTexts());
   }

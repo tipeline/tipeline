@@ -121,9 +121,11 @@ from the workflow:
 - **Workflow files run from a folder.** A `.env` next to `report.yaml` goes with that folder,
   so a staging copy and a production copy can sit side by side.
 
-Environment values are plain text and aren't hidden in run output, so passwords and API keys
-still belong in a secret global variable, unless the environment is the only way to get them to
-a server.
+Environment values are hidden in run output: every `_env` value a run reads, 8 characters or
+longer, shows as `[REDACTED]`, because Core can't tell a token from a channel ID. For a value you
+want to see in runs, use a workflow variable or a global variable that isn't secret. The `.env`
+file itself is still plain text, so passwords and API keys are safest in a secret global
+variable, unless the environment is the only way to get them to a server.
 
 ## Environment files
 
@@ -146,8 +148,9 @@ API_URL=https://staging.example.com
   workspace they're left out, since runs there read the server's environment.
 - The files are read again for every run, so an edit applies from the next run on. You don't
   need to restart Core.
-- The file is **plain text** and `_env` values aren't hidden in run output. Keep it readable by
-  your account only (`chmod 600 ~/.tipeline/.env`, or **Make private** in Settings →
+- `_env` values are **hidden in run output** (8 characters or longer; see
+  [Where secret values are kept](#where-secret-values-are-kept)), but the file is **plain text**.
+  Keep it readable by your account only (`chmod 600 ~/.tipeline/.env`, or **Make private** in Settings →
   Environment). For passwords and API keys, prefer a secret global variable with
   `valueFromGlobal` (below).
 - `_env` reads the whole environment Core runs with, not only these files, so `{{ _env.HOME }}`
@@ -173,9 +176,14 @@ A value passed in when the run starts (a run form, `--var`, an app) wins over th
   encrypted; a run that completes erases them.
 - **Run history** keeps each step's input, result and error with secrets replaced by
   `[REDACTED]`: a secret variable's value, and a global secret's, also one a step reads
-  straight with `{{ _global.NAME }}`. The run page, apps, the CLI and Server viewers see the
-  same. History saved before this was masked once, the first time Core started with it, for
-  every secret it still knew; a secret changed since then can't be recognised.
+  straight with `{{ _global.NAME }}`. Environment values a step reads (`{{ _env.NAME }}`, and
+  variables with `valueFromEnv`) are replaced too, when they're 8 characters or longer: shorter
+  ones ("dev", "1") would hide common text everywhere. Since this goes by value, other text that
+  happens to equal one is hidden as well. The run page, apps, the CLI and Server viewers see the
+  same; the steps themselves still get the real values. History saved before this was masked
+  once, the first time Core started with it, for every secret it still knew; a secret changed
+  since then can't be recognised. For environment values, that pass also reads back the value
+  each step was given from its stored input, so an `.env` token changed since is still found.
 - **Assistant API keys, hub tokens and remote tokens** are encrypted in the database the same way.
 - **A value written into a workflow** (`value:` on a secret variable) is encrypted in the
   database, in the workflow and its saved versions; the workflow uses it as usual.
