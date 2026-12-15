@@ -465,6 +465,7 @@ function onClose() {
 
   <Dialog
     v-model="isEditVariableFormDialogOpen"
+    @open-auto-focus="(e: Event) => editVariableFormRef?.focusValue(e)"
     :title="t('tasks.builder.variablesPanel.editVariable')"
     :description="t('tasks.builder.variablesPanel.editVariableDescription')"
   >

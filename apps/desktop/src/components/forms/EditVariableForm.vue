@@ -150,7 +150,33 @@ function triggerSubmit() {
   submitButtonRef.value?.click();
 }
 
-defineExpose({ submit: triggerSubmit });
+// Editing usually means changing the value, so the dialog opens with the value
+// field focused (or the env/global name for externally-sourced variables)
+// instead of the first enabled field, Label.
+const valueFieldRef = ref<HTMLElement | null>(null);
+
+function focusValue(event?: Event) {
+  const root = valueFieldRef.value;
+  if (!root) return;
+  const el =
+    root.querySelector<HTMLElement>(
+      'textarea, input:not([type="hidden"]):not([type="checkbox"]), [contenteditable="true"]'
+    ) ??
+    root.querySelector<HTMLElement>('input, button, [tabindex]:not([tabindex="-1"])');
+  if (!el) return;
+  event?.preventDefault();
+  el.focus();
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    try {
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    } catch {
+      // number/email inputs don't support selection ranges
+    }
+  }
+}
+
+defineExpose({ submit: triggerSubmit, focusValue });
 </script>
 
 <template>
@@ -204,9 +230,11 @@ defineExpose({ submit: triggerSubmit });
             <LockIcon class="w-3 h-3 text-muted-foreground" />
             {{ isFromEnv ? 'Environment variable name' : 'Global variable name' }}
           </FormLabel>
-          <FormControl>
-            <Input type="text" v-model="sourceKeyName" required />
-          </FormControl>
+          <div ref="valueFieldRef">
+            <FormControl>
+              <Input type="text" v-model="sourceKeyName" required />
+            </FormControl>
+          </div>
         </FormItem>
       </FormField>
 
@@ -222,25 +250,27 @@ defineExpose({ submit: triggerSubmit });
 
         <FormItem v-else>
           <FormLabel>{{ t('variable.form.value') }}</FormLabel>
-          <FormControl>
-            <div v-if="selectedType === 'boolean'" class="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                :checked="booleanValue"
-                class="h-4 w-4 cursor-pointer"
-                @change="(e) => { booleanValue = (e.target as HTMLInputElement).checked; }"
-              />
-              <span class="text-sm">{{ t('variable.form.trueLabel') }}</span>
-            </div>
-            <ScrollFade v-else>
-              <VariableComponent
-                :type="selectedType"
-                :model-value="fieldValue"
-                :secret="isSecret"
-                @update:model-value="(v) => setFieldValue('value', v)"
-              />
-            </ScrollFade>
-          </FormControl>
+          <div ref="valueFieldRef">
+            <FormControl>
+              <div v-if="selectedType === 'boolean'" class="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  :checked="booleanValue"
+                  class="h-4 w-4 cursor-pointer"
+                  @change="(e) => { booleanValue = (e.target as HTMLInputElement).checked; }"
+                />
+                <span class="text-sm">{{ t('variable.form.trueLabel') }}</span>
+              </div>
+              <ScrollFade v-else>
+                <VariableComponent
+                  :type="selectedType"
+                  :model-value="fieldValue"
+                  :secret="isSecret"
+                  @update:model-value="(v) => setFieldValue('value', v)"
+                />
+              </ScrollFade>
+            </FormControl>
+          </div>
           <FormMessage />
         </FormItem>
       </FormField>
