@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import Dialog from '@/components/Dialog.vue';
 import { Button } from '@/components/ui/button';
 import VariableForm from '@/components/variable/VariableForm.vue';
+import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 
 // Creates or edits a global variable from inside the workflow builder: the same form
 // as the Variables page, saved straight to the core. `initialData` in create mode
@@ -26,6 +27,18 @@ const emit = defineEmits<{ saved: [record: any] }>();
 
 const { t } = useI18n();
 const formRef = ref<InstanceType<typeof VariableForm> | null>(null);
+
+// Cmd/Ctrl+S saves, same as the Create / Save button. Exclusive: this dialog can
+// open on top of a step's edit dialog, whose own Cmd+S must not fire too.
+useKeyboardShortcuts([
+  {
+    key: 's',
+    meta: true,
+    exclusive: true,
+    enabled: () => open.value,
+    handler: () => formRef.value?.submit(),
+  },
+]);
 
 // The form reads its values once when it mounts; a new key per opening keeps a
 // previous variable's values from showing up in the next one.
