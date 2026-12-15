@@ -12,6 +12,7 @@ import EditVariableForm from '@/components/forms/EditVariableForm.vue';
 import GlobalVariableDialog from '@/components/variable/GlobalVariableDialog.vue';
 import { Button } from '@/components/ui/button';
 import { useIcon } from '@/composables/useIcon';
+import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 const { getIconComponent } = useIcon();
 import {
   DropdownMenu,
@@ -193,6 +194,23 @@ const isNewVariableFormDialogOpen = computed({
 });
 
 const isEditVariableFormDialogOpen = ref(false);
+
+// Cmd/Ctrl+S submits whichever variable dialog is open, same as its Create /
+// Save button. Not skipWhenEditable: it should work while a field has focus.
+useKeyboardShortcuts([
+  {
+    key: 's',
+    meta: true,
+    enabled: () => isNewVariableFormDialogOpen.value,
+    handler: () => newVariableFormRef.value?.submit(),
+  },
+  {
+    key: 's',
+    meta: true,
+    enabled: () => isEditVariableFormDialogOpen.value,
+    handler: () => editVariableFormRef.value?.submit(),
+  },
+]);
 
 function openEditVariableFormDialog(variable: any) {
   console.log('openEditVariableFormDialog', variable);
