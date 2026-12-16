@@ -151,6 +151,20 @@ describe('pluginUpdateProblems', () => {
       delete PluginReturnsRegistry.drupal;
     }
   });
+  it('checks steps pinned to the plugin key against the plain group the package exports', async () => {
+    vi.mocked(TaskService.getAllWithSource).mockResolvedValue([
+      {
+        identifier: 'backup',
+        name: 'Backup',
+        source: JSON.stringify({ pipeline: { actions: [{ group: 'localhub/drush', name: 'download', params: {} }] } }),
+      },
+    ]);
+    expect(await pluginUpdateProblems('localhub/drush', plugin({ group: 'drush', actions: { download: {} } }))).toEqual([]);
+    // A renamed group still leaves the steps without their action.
+    expect(
+      (await pluginUpdateProblems('localhub/drush', plugin({ group: 'drush2', actions: { download: {} } }))).map((p) => p.kind)
+    ).toEqual(['action_removed']);
+  });
 });
 
 describe('pluginUsage', () => {
