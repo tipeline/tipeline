@@ -9,7 +9,7 @@ import { coreEvents } from '@engine/CoreEvents';
 import { DebugController } from '@engine/DebugController';
 import { coreInfo } from '@utils/runInfo';
 import { isNonSerializableVariableType } from '@utils/nonSerializableTypes';
-import { MIN_ENV_SECRET_LENGTH, containsSecretText, envKeysIn, envSecretValues, secretStringsOf } from '@utils/secretText';
+import { containsSecretText, envKeysIn, envSecretValues, isEnvSecretValue, secretFieldValues, secretStringsOf } from '@utils/secretText';
 import { GlobalVariableService } from '@database/services/GlobalVariableService';
 import {
   ApprovalPendingSignal,
@@ -91,19 +91,39 @@ export class Pipeline {
   public noteEnvReferences(params: unknown) {
     for (const key of envKeysIn(params)) {
       const value = process.env[key];
-      if (typeof value === 'string' && value.length >= MIN_ENV_SECRET_LENGTH) this.envValues.add(value);
+      if (isEnvSecretValue(key, value)) this.envValues.add(value);
     }
   }
 
+  // Credentials a step was given under a passphrase/password/privateKey key (an SSH connection's
+  // config), however they were filled in: kept out of everything this run shows and stores.
+  private fieldSecrets = new Set<string>();
+
   /**
-   * The environment values this run must not show or store in the clear: the `_env.KEY`s its
-   * steps read and its variables that take their value from the environment, longest first.
+   * Takes the credentials in a step's filled-in params (Block calls it once they're filled in).
+   * Returns the ones it didn't know yet.
+   */
+  public noteSecretFields(params: unknown): string[] {
+    const added: string[] = [];
+    for (const value of secretFieldValues(params)) {
+      if (this.fieldSecrets.has(value)) continue;
+      this.fieldSecrets.add(value);
+      added.push(value);
+    }
+    return added;
+  }
+
+  /**
+   * The values this run must not show or store in the clear that no secret variable holds: the
+   * `_env.KEY`s its steps read, its variables that take their value from the environment, and
+   * the credentials its steps were given (noteSecretFields), longest first. Replaced by value.
    */
   public envTexts(): string[] {
     const fromEnv = this.variables
       .filter((variable) => !variable.isSecret() && variable.getScope() === 'env')
-      .map((variable) => variable.getValue());
-    return secretStringsOf(envSecretValues([...fromEnv, ...this.envValues]));
+      .map((variable) => ({ name: variable.getEnvKey() ?? variable.getName(), value: variable.getValue() }));
+    const noted = [...this.envValues, ...this.fieldSecrets].map((value) => ({ name: 'SECRET', value }));
+    return secretStringsOf(envSecretValues([...fromEnv, ...noted]));
   }
 
   /**

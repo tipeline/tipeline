@@ -22,7 +22,7 @@ import { parseTtl } from '@tipeline/schemas';
 import { stepCacheKey, canonicalJson } from '@/cache/CacheKey';
 import { CacheService } from '@database/services/CacheService';
 import { PipelineService } from '@database/services/PipelineService';
-import { REDACTED, redactSecretTexts } from '@utils/secretText';
+import { REDACTED, containsSecretText, redactSecretFields, redactSecretTexts } from '@utils/secretText';
 
 // Failures a debugger run already paused at (and let fail): the blocks around the step
 // see the same error on its way out and must not pause at it again.
@@ -550,7 +550,22 @@ export class Block {
     this.pipeline.noteEnvReferences(fresh);
     const getGlobalVar = await this.buildGlobalVarLookup(fresh, action);
     parseStepParams(action.group, fresh, this.variables, getGlobalVar, this.lastResult, this.task.getRunContext());
+    // A passphrase/password/private key it was given is a secret for the rest of the run,
+    // however it got here (typed in, a plain variable, an object, the environment).
+    const added = this.pipeline.noteSecretFields(Action.paramsToPlain(fresh));
+    if (added.length > 0) await this.sealVariablesHolding(added);
     action.setParams(fresh);
+  }
+
+  // The run's variables were saved when it started: a plain one holding a credential a step was
+  // just given (an SSH config object, a password variable) gets its saved rows sealed now.
+  private async sealVariablesHolding(credentials: string[]) {
+    if (!this.shouldSave) return;
+    for (const variable of this.variables) {
+      if (variable.isSecret() || isNonSerializableVariableType(variable.getType())) continue;
+      if (!containsSecretText(variable.getValue(), credentials)) continue;
+      await PipelineVariableService.sealHolding(this.pipeline.getId(), variable.getName(), variable.getValue(), credentials);
+    }
   }
 
   // Re-renders the action's raw (unresolved) params with secret variables
@@ -565,7 +580,7 @@ export class Block {
   // updateActionParams has noted them before the step's params were first filled in.
   private async buildDisplayParams(action: Action): Promise<any> {
     if (this.pipeline.secretTexts().length === 0) {
-      return action.getParamsPlain();
+      return redactSecretFields(action.getParamsPlain());
     }
 
     const fresh = safeClone(action.getRawParams());
@@ -580,7 +595,9 @@ export class Block {
     // The re-render resolves {= connection =} back to the live object (an SSH or
     // database connection, a browser): make it plain like getParamsPlain, or the
     // event can't be posted from a worker run (structured clone).
-    return redactSecretTexts(Action.paramsToPlain(fresh), this.pipeline.envTexts());
+    // Credential keys (an SSH config's passphrase…) by key too: a value that came from an
+    // object variable re-renders as itself.
+    return redactSecretFields(redactSecretTexts(Action.paramsToPlain(fresh), this.pipeline.envTexts()));
   }
 
   // Some actions (e.g. system.message) return one of their own resolved

@@ -122,7 +122,12 @@ from the workflow:
   so a staging copy and a production copy can sit side by side.
 
 Environment values are hidden in run output: every `_env` value a run reads, 8 characters or
-longer, shows as `[REDACTED]`, because Core can't tell a token from a channel ID. For a value you
+longer, shows as `[REDACTED]`, because Core can't tell a token from a channel ID. One whose name
+contains PASS, SECRET, TOKEN or KEY (any case, so `DRUSH_SSH_PASSPHRASE` or `db_password`) is
+hidden at any length; other short values, such as a port `22` or a user `root`, stay readable.
+Variables the operating system sets, such as `HOME`, `USERPROFILE`, `USER`, `PATH` or `TMPDIR`,
+are never hidden: they aren't secrets, and hiding `HOME` would hide every path in your home
+folder. For a value you
 want to see in runs, use a workflow variable or a global variable that isn't secret. The `.env`
 file itself is still plain text, so passwords and API keys are safest in a secret global
 variable, unless the environment is the only way to get them to a server.
@@ -148,7 +153,8 @@ API_URL=https://staging.example.com
   workspace they're left out, since runs there read the server's environment.
 - The files are read again for every run, so an edit applies from the next run on. You don't
   need to restart Core.
-- `_env` values are **hidden in run output** (8 characters or longer; see
+- `_env` values are **hidden in run output** (8 characters or longer, or any length when the name
+  contains PASS, SECRET, TOKEN or KEY; never the system's own, like `HOME`; see
   [Where secret values are kept](#where-secret-values-are-kept)), but the file is **plain text**.
   Keep it readable by your account only (`chmod 600 ~/.tipeline/.env`, or **Make private** in Settings →
   Environment). For passwords and API keys, prefer a secret global variable with
@@ -178,12 +184,18 @@ A value passed in when the run starts (a run form, `--var`, an app) wins over th
   `[REDACTED]`: a secret variable's value, and a global secret's, also one a step reads
   straight with `{{ _global.NAME }}`. Environment values a step reads (`{{ _env.NAME }}`, and
   variables with `valueFromEnv`) are replaced too, when they're 8 characters or longer: shorter
-  ones ("dev", "1") would hide common text everywhere. Since this goes by value, other text that
-  happens to equal one is hidden as well. The run page, apps, the CLI and Server viewers see the
+  ones ("dev", "1") would hide common text everywhere. A name with PASS, SECRET, TOKEN or KEY in
+  it (any case) hides its value at any length. The operating system's own variables (`HOME`,
+  `USERPROFILE`, `USER`, `PATH`, `TMPDIR`…) are never hidden. A step's `passphrase`, `password` or `privateKey`
+  (an SSH connection's settings) is always hidden, however it was given: typed in, from a plain
+  variable or an object, or from the environment. Since this goes by value, other text that
+  happens to equal one is hidden as well, so a very short passphrase can blank out the same
+  letters elsewhere in that run. The run page, apps, the CLI and Server viewers see the
   same; the steps themselves still get the real values. History saved before this was masked
   once, the first time Core started with it, for every secret it still knew; a secret changed
   since then can't be recognised. For environment values, that pass also reads back the value
-  each step was given from its stored input, so an `.env` token changed since is still found.
+  each step was given from its stored input, so an `.env` token changed since is still found;
+  it ran again once for the secret-looking names and stored passphrases.
 - **Assistant API keys, hub tokens and remote tokens** are encrypted in the database the same way.
 - **A value written into a workflow** (`value:` on a secret variable) is encrypted in the
   database, in the workflow and its saved versions; the workflow uses it as usual.
