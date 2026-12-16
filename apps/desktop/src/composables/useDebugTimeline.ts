@@ -7,8 +7,8 @@
 // breakpoint can be set in it. The step inspector and the variables column read from it.
 import { computed, reactive, ref, watch, type Ref } from 'vue';
 import type { StreamEvent } from '@/store/stream';
-import { updateTimelineWithEvents } from '@/composables/useTimelineUpdater';
-import { firstFailed, flattenSteps, isSubWorkflowStep, passCount, runWindow, stepStatus } from '@/utils/runSteps';
+import { runEndEvent, updateTimelineWithEvents } from '@/composables/useTimelineUpdater';
+import { currentStepKeys, firstFailed, flattenSteps, isSubWorkflowStep, passCount, runWindow, stepStatus } from '@/utils/runSteps';
 
 export const MAIN_TRACK = 'parent';
 
@@ -212,7 +212,6 @@ function failContainers(actions: any[]): boolean {
   return failed;
 }
 
-const isEnd = (e: StreamEvent) => e.type === 'end' || e.type === 'end_all' || e.type === 'error';
 
 /** Copies of sub-workflows as saved, one per step that would run them. */
 const previewCopies = new WeakMap<object, { from: WorkflowPreview; actions: any[] }>();
@@ -248,6 +247,12 @@ export function useDebugTimeline(options: {
   // Closed by hand during this run: pausing doesn't reopen it (a failure still does).
   let closedByHand = false;
   let seen = 0;
+  // The step the last pause was at (track|identifier), until a step finishes.
+  let pausedAt: string | null = null;
+  // A row clicked during the run: the selection stops following the run until it pauses.
+  let pickedByHand = false;
+  // A step failed: it stays picked (the run is over, or waits at it).
+  let failedAt: string | null = null;
 
   const start = computed(() => events.value.find((e) => e.type === 'start'));
   const lastPause = computed(() => {
@@ -374,6 +379,18 @@ export function useDebugTimeline(options: {
     inspectorOpen.value = false;
     closedByHand = false;
     seen = 0;
+    pausedAt = null;
+    pickedByHand = false;
+    failedAt = null;
+  }
+
+  /** Picks the row the run is on (the last one, when several are), if there is one. */
+  function followRun() {
+    const keys = currentStepKeys(rows.value);
+    const key = [...keys].pop();
+    const row = key ? rowByKey.value.get(key) : null;
+    if (!row?.track || !row.action.identifier) return;
+    selected.value = { track: row.track, identifier: row.action.identifier };
   }
 
   function apply() {
@@ -410,7 +427,7 @@ export function useDebugTimeline(options: {
         const step = findStep(track.actions, event.data.identifier);
         if (step) step.destination = event.data.destination;
       }
-      const end = own.find(isEnd);
+      const end = runEndEvent(own);
       track.ended = !!end;
       if (end) failContainers(track.actions);
       else {
@@ -429,34 +446,36 @@ export function useDebugTimeline(options: {
       );
     }
 
-    // Follow the run: the step that just finished, or the one that failed.
+    // Follow the run: the blue row is where the run is (the step running, or the one it
+    // paused before), or the step that failed, so it never trails a step behind the
+    // spinner. A row picked by hand stays picked until the run pauses or fails again.
+    // Changing a value while paused sends another pause at the same step: not a new one.
     for (const event of events.value.slice(seen)) {
       const key = keyOfPipeline(event.pipelineIdentifier);
       const identifier = event.data?.identifier;
       if (!key || !identifier) continue;
-      if (event.type === 'action') selected.value = { track: key, identifier };
+      if (event.type === 'action') {
+        pausedAt = null;
+        failedAt = null;
+      }
       if (event.type === 'action_error') {
         selected.value = { track: key, identifier };
         inspectorOpen.value = true;
+        pickedByHand = false;
+        failedAt = `${key}|${identifier}`;
+        pausedAt = null;
+      }
+      if (event.type === 'paused' && pausedAt !== `${key}|${identifier}`) {
+        pausedAt = `${key}|${identifier}`;
+        pickedByHand = false;
       }
     }
     seen = events.value.length;
-    if (isPaused.value && selected.value && !closedByHand) inspectorOpen.value = true;
     attach();
+    if (!pickedByHand && !failedAt) followRun();
+    if (isPaused.value && selected.value && !closedByHand) inspectorOpen.value = true;
   }
 
-  // Events are pushed onto the same array (and the array replaced for a new run).
-  watch(
-    () => [
-      events.value.length,
-      isPaused.value,
-      source.value,
-      subtasks.value.map((t) => [t.actions, t.name, t.parent]),
-      previewsLoaded.value,
-    ],
-    apply,
-    { immediate: true }
-  );
 
   /** Every value each variable of a run took, oldest first (not its starting value). */
   function historyOf(track: DebugTrack | undefined, pipelineId: string | null) {
@@ -546,6 +565,19 @@ export function useDebugTimeline(options: {
     return list;
   });
   const rowByKey = computed(() => new Map(rows.value.map((row) => [row.key, row])));
+
+  // Events are pushed onto the same array (and the array replaced for a new run).
+  watch(
+    () => [
+      events.value.length,
+      isPaused.value,
+      source.value,
+      subtasks.value.map((t) => [t.actions, t.name, t.parent]),
+      previewsLoaded.value,
+    ],
+    apply,
+    { immediate: true }
+  );
 
   /** The breakpoint for a row: the workflow's own steps by identifier, a sub-workflow's
    *  as `workflow:step` (Core takes both). */
@@ -642,6 +674,7 @@ export function useDebugTimeline(options: {
     if (!list || !findStep(list.actions, identifier)) return;
     selected.value = { track, identifier };
     inspectorOpen.value = true;
+    pickedByHand = true;
   }
 
   /** Picks a row of the Steps list: a step of a run, or of a sub-workflow that hasn't run yet. */
@@ -654,6 +687,7 @@ export function useDebugTimeline(options: {
     }
     selected.value = { track: '', identifier: row.action.identifier ?? '', key };
     inspectorOpen.value = true;
+    pickedByHand = true;
   }
 
   function openInspector() {

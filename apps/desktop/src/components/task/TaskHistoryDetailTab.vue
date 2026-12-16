@@ -179,11 +179,11 @@ watch(events, (newEvents: any[]) => {
   }
 });
 
-// Once the run ends, reload it from the database: the saved statuses are the source of
-// truth, and the run status (Live label, cancel button) is only read from there.
-watch(hasEnded, (ended) => {
-  if (ended) refetch();
-});
+// Once the run ends (or pauses for an approval, or goes on after one), reload it from the
+// database: the saved statuses are the source of truth, and the run status (Live label,
+// cancel button) is only read from there.
+// Approved after waiting: the run goes on (a new start), and is live again.
+watch(hasEnded, () => refetch());
 
 function getDisplayParams(params: any) {
   if (!params) return {};

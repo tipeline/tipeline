@@ -132,6 +132,26 @@ export function flattenSteps(
   return rows;
 }
 
+/**
+ * Where a live run is, among the listed rows: the deepest step that's running, next
+ * (the debugger paused before it) or waiting (failed, the debugger waits). A loop or a
+ * sub-workflow step is only the place while none of its listed steps is (folded, it is).
+ */
+export function currentStepKeys(rows: Pick<StepRow, 'action' | 'key' | 'depth'>[]): Set<string> {
+  const active = (row: { action: any }) =>
+    !!row.action.next || !!row.action.waiting || stepStatus(row.action) === 'running';
+  const keys = new Set<string>();
+  rows.forEach((row, i) => {
+    if (!active(row)) return;
+    // Its steps are the rows right after it, deeper than it.
+    for (let j = i + 1; j < rows.length && rows[j].depth > row.depth; j++) {
+      if (active(rows[j])) return;
+    }
+    keys.add(row.key);
+  });
+  return keys;
+}
+
 export interface StepCounts {
   total: number;
   completed: number;

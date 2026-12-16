@@ -11,6 +11,7 @@ import RunStepDetail from '@/components/run/RunStepDetail.vue';
 import { useOpenRun } from '@/composables/useOpenRun';
 import {
   averageIteration,
+  currentStepKeys,
   flattenSteps,
   formatStepDuration,
   hasIterations,
@@ -45,6 +46,8 @@ const autoOpened = new Set<string>();
 const rows = computed<StepRow[]>(() =>
   flattenSteps(props.actions, (key, action) => !action.childSteps || open.has(key))
 );
+// The step a live run is on: highlighted, so it's clear which row is running.
+const current = computed(() => currentStepKeys(rows.value));
 
 watch(
   () =>
@@ -178,7 +181,9 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
         :class="[
           stepStatus(row.action) === 'failed' ? 'bg-destructive/5' : '',
           row.key === focus ? 'ring-1 ring-inset ring-violet-500/60' : '',
+          current.has(row.key) ? 'overflow-hidden rounded-md bg-blue-500/10 shadow-[inset_3px_0_0_var(--color-blue-500)]' : '',
         ]"
+        :data-current="current.has(row.key) || undefined"
         data-testid="run-step-row"
         :data-step="row.key"
       >

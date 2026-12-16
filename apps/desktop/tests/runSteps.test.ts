@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  currentStepKeys,
   axisTicks,
   countSteps,
   firstFailed,
@@ -114,5 +115,30 @@ describe('runSteps', () => {
   it('picks round axis ticks', () => {
     expect(axisTicks(18000)).toEqual([0, 5000, 10000, 15000]);
     expect(axisTicks(900)).toEqual([0, 200, 400, 600, 800]);
+  });
+});
+
+describe('currentStepKeys', () => {
+  const rows = (actions: any[]) => flattenSteps(actions);
+  it('is the deepest step running, next or waiting', () => {
+    const actions = [
+      { identifier: 'a', status: 'completed' },
+      { identifier: 'loop', status: 'running', params: { actions: [{ identifier: 'b', status: 'completed' }, { identifier: 'c', status: 'running' }] } },
+      { identifier: 'd', status: 'pending' },
+    ];
+    expect([...currentStepKeys(rows(actions))]).toEqual(['c']);
+  });
+  it('is the loop itself before any of its steps is', () => {
+    const actions = [{ identifier: 'loop', status: 'running', params: { actions: [{ identifier: 'b', status: 'pending' }] } }];
+    expect([...currentStepKeys(rows(actions))]).toEqual(['loop']);
+  });
+  it('is the step the debugger paused before, inside held steps', () => {
+    const actions = [
+      { identifier: 'if', status: 'running', held: true, params: { actions: [{ identifier: 'b', status: 'pending', next: true }] } },
+    ];
+    expect([...currentStepKeys(rows(actions))]).toEqual(['b']);
+  });
+  it('is nothing once the run is over', () => {
+    expect(currentStepKeys(rows([{ identifier: 'a', status: 'completed' }])).size).toBe(0);
   });
 });

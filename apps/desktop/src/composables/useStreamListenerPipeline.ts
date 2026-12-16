@@ -1,5 +1,6 @@
 import { computed } from 'vue';
 import { useStreamStore, type StreamEvent } from '@/store/stream';
+import { runEndEvent } from '@/composables/useTimelineUpdater';
 
 /**
  * Returns a filtered view of stream events for a specific pipeline execution.
@@ -17,9 +18,9 @@ export function useStreamListenerPipeline(pipelineIdentifier: string) {
   // broadcasts a bare string as its data payload, so it never carries a
   // pipelineIdentifier and would never match the filter above on its own —
   // still checked here in case that's fixed, or for paths where it does.
-  const hasEnded = computed(() =>
-    events.value.some((e) => e.type === 'end' || e.type === 'end_all' || e.type === 'error')
-  );
+  // Waiting for an approval ends with a paused 'end', and the run starts again once
+  // someone decides: that's not the end (see runEndEvent).
+  const hasEnded = computed(() => !!runEndEvent(events.value));
 
   return { events, hasEnded };
 }
