@@ -52,6 +52,7 @@ export class IpcTransport implements ITransport {
         this.authenticated.add(socket);
         this.ipc.server.emit(socket, 'authenticated', { ok: true });
       } else {
+        console.warn('[IPC] A client sent the wrong token (core.token): its requests will be refused');
         this.ipc.server.emit(socket, 'unauthorized', { ok: false });
       }
     });
@@ -60,7 +61,11 @@ export class IpcTransport implements ITransport {
   on(event: string, handler: (message: any, client: any) => void): void {
     this.ipc.server.on(event, (message: any, client: any) => {
       if (!this.authenticated.has(client)) {
-        this.ipc.server.emit(client, 'unauthorized', { ok: false, event });
+        // Named by its correlationId, so the client can fail that request instead of waiting
+        // for an answer that never comes (a run that "did nothing").
+        const correlationId = typeof message?.correlationId === 'string' ? message.correlationId : undefined;
+        console.warn(`[IPC] Refused "${event}" (${correlationId ?? 'no correlationId'}): the client hasn't authenticated`);
+        this.ipc.server.emit(client, 'unauthorized', { ok: false, event, ...(correlationId ? { correlationId } : {}) });
         return;
       }
       runHandler(event, handler, ipcPayload(message), client);

@@ -1,5 +1,6 @@
 import { IpcClient } from './IpcClient';
 import type { WsClient } from './WsClient';
+import type { SendOutcome } from './runRequests';
 
 export interface ICoreClient {
   init(
@@ -7,7 +8,8 @@ export interface ICoreClient {
     onDisconnect?: () => void,
     onReconnect?: () => void
   ): Promise<void>;
-  send(event: string, payload: any): void;
+  /** 'queued' when not connected: the message goes out once it is. */
+  send(event: string, payload: any): SendOutcome;
 }
 
 // Wraps the static IpcClient in the ICoreClient interface
@@ -20,8 +22,8 @@ let active: ICoreClient = localClient;
 let activeWsClient: WsClient | null = null;
 
 export const CoreClientProxy = {
-  send(event: string, payload: any): void {
-    active.send(event, payload);
+  send(event: string, payload: any): SendOutcome {
+    return active.send(event, payload);
   },
 
   /** True while the Desktop works against a remote Core or Server (the local IPC

@@ -152,8 +152,12 @@ function handleRunTask(cache?: 'bypass' | 'refresh') {
   runCacheMode.value = cache;
   if (visibleFormFields.value.length === 0) {
     executeTask(props.task.identifier as string, {}, false, false, cache);
+  } else if (variableFormRef.value) {
+    variableFormRef.value.submit();
   } else {
-    variableFormRef.value?.submit();
+    // Not expected, but it was a silent way for Run to do nothing.
+    console.error('[TaskOverviewTab] Run clicked with no input form to submit');
+    toast.error(t('tasks.runFormMissing'));
   }
 }
 
@@ -238,6 +242,7 @@ const updateAvailable = computed(
                 <Button
                   v-if="!isRunning"
                   :disabled="hasOrderingErrors"
+                  :title="hasOrderingErrors ? t('tasks.overview.runBlocked') : undefined"
                   @click="handleRunTask()"
                 >
                   <PlayIcon class="w-4 h-4" />
@@ -258,6 +263,13 @@ const updateAvailable = computed(
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                <span
+                  v-if="!isRunning && hasOrderingErrors"
+                  class="self-center text-xs text-destructive"
+                  data-testid="run-blocked"
+                >
+                  {{ t('tasks.overview.runBlocked') }}
+                </span>
                 <Button v-if="isRunning" variant="outline" @click="goToHistory">
                   <Loader2Icon class="w-4 h-4 animate-spin" />
                   {{ t('tasks.overview.viewRunning') }}

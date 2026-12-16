@@ -91,8 +91,19 @@ const onSubmit = handleSubmit(
   (data) => {
     emit('submit', data);
   },
-  () => {
-    toast.error(t('common.fixFormErrors'));
+  ({ errors }) => {
+    // Named, so a field that isn't on the form (private, protected, or not editable here)
+    // and still fails can be found: otherwise Run just seems to do nothing.
+    const shown = new Set(visibleFields.value.map((f) => f.name));
+    const names = Object.keys(errors).map((name) => {
+      const field = props.fields.find((f) => f.name === name);
+      const label = field?.label || name;
+      return shown.has(name) ? label : t('common.notOnForm', { name: label });
+    });
+    console.warn('[VariableForm] Not submitted, invalid fields:', errors);
+    toast.error(t('common.fixFormErrors'), {
+      description: names.length ? t('common.invalidFields', { fields: names.join(', ') }) : undefined,
+    });
   }
 );
 

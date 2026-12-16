@@ -95,13 +95,14 @@ export class WsClient {
     }, this.RECONNECT_DELAY_MS);
   }
 
-  send(event: string, payload: any): void {
+  send(event: string, payload: any): 'sent' | 'queued' {
     const msg = JSON.stringify({ event, ...payload });
     if (this.isConnected && this.ws) {
       this.ws.send(msg);
-    } else {
-      this.messageQueue.push({ event, payload });
+      return 'sent';
     }
+    this.messageQueue.push({ event, payload });
+    return 'queued';
   }
 
   private flushQueue(): void {

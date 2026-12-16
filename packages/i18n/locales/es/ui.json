@@ -58,6 +58,8 @@
     "noResults": "Sin resultados.",
     "unknownError": "Ocurrió un error desconocido",
     "fixFormErrors": "Por favor corrige los errores del formulario antes de ejecutar el flujo de trabajo.",
+    "invalidFields": "Revisa: {fields}",
+    "notOnForm": "{name} (no está en este formulario: edita el flujo de trabajo)",
     "back": "Atrás",
     "next": "Siguiente",
     "finish": "Finalizar",
@@ -352,6 +354,10 @@
     "deleteFailed": "Error al eliminar",
     "duplicateFailed": "Error al duplicar",
     "taskFailed": "El flujo de trabajo falló",
+    "runQueued": "Core no está conectado. La ejecución empezará cuando se reconecte.",
+    "runNoAnswer": "Core no ha respondido a la solicitud de ejecución",
+    "runNoAnswerHint": "No ha empezado ninguna ejecución después de {seconds} segundos. Aún puede empezar: revisa Ejecuciones antes de volver a intentarlo. Solicitud {id}.",
+    "runFormMissing": "El formulario de ejecución no está listo. Vuelve a abrir el flujo de trabajo e inténtalo de nuevo.",
     "resumeFailed": "Error al reanudar",
     "searchPlaceholder": "Buscar flujos de trabajo...",
     "allSources": "Todos los orígenes",
@@ -500,6 +506,7 @@
       }
     },
     "overview": {
+      "runBlocked": "Corrige los errores en el editor antes de ejecutar",
       "runTask": "Ejecutar Flujo de Trabajo",
       "noInputTitle": "Nada que configurar",
       "noInput": "Este flujo de trabajo se ejecuta sin variables. Solo pulsa Ejecutar.",
