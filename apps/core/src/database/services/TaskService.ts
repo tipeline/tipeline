@@ -10,6 +10,7 @@ import { ProjectMembership, parseProjects, projectsSubquery } from '@/database/s
 import { AlertService } from '@/database/services/AlertService';
 import { sourceHash } from '@utils/workflowFingerprint';
 import { openSourceSecrets } from '@utils/secretBox';
+import { keepInputValues } from '@/hub/keepInputValues';
 
 const TASK_TAGS_SUBQUERY = `(
   SELECT COALESCE(json_group_array(tag.label), '[]')
@@ -388,7 +389,15 @@ export class TaskService {
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
 
-    const parsed = JSON.parse(source);
+    // The values saved in the workflow's inputs stay (see keepInputValues).
+    let previous: any = null;
+    try {
+      previous = record.source ? JSON.parse(record.source) : null;
+    } catch {
+      // An unreadable old source has nothing to keep.
+    }
+    const parsed = keepInputValues(previous, JSON.parse(source)).source;
+    source = JSON.stringify(parsed);
     await TaskModel.query().findOne({ identifier }).patch({
       source,
       name: parsed.name,
