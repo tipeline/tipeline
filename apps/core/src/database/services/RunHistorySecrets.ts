@@ -1,6 +1,14 @@
 import { Model } from 'objection';
 import { isSealed, seal, unseal } from '@utils/secretBox';
-import { containsSecretText, envKeysIn, envSecretValues, envValuesFromTemplate, redactSecretTexts, secretStringsOf } from '@utils/secretText';
+import {
+  containsSecretText,
+  envEntriesFromTemplate,
+  envKeysIn,
+  envSecretValues,
+  redactSecretTexts,
+  secretFieldValues,
+  secretStringsOf,
+} from '@utils/secretText';
 import { resolveEnvValue } from '@/cache/WorkflowCache';
 
 /**
@@ -13,7 +21,9 @@ import { resolveEnvValue } from '@/cache/WorkflowCache';
  */
 
 const DONE_KEY = 'run_history_secrets_masked_v1';
-const ENV_DONE_KEY = 'run_history_env_masked_v1';
+// v2: also values whose name says they're secret, at any length (a short DRUSH_SSH_PASSPHRASE
+// stayed in the clear under v1's 8-character rule), and stored credential fields (a passphrase).
+const ENV_DONE_KEY = 'run_history_env_masked_v2';
 const BATCH = 500;
 
 const parseJson = (text: string | null | undefined): unknown => {
@@ -124,10 +134,12 @@ function stepTemplates(source: unknown, found = new Map<string, unknown>()): Map
   return found;
 }
 
-/** The `_env` values in a stored step input, read back against its params as written. */
-function envValuesIn(template: unknown, stored: unknown, out: string[]) {
+/** The `_env` values in a stored step input, read back against its params as written, with their keys. */
+function envValuesIn(template: unknown, stored: unknown, out: Array<{ name: string; value: unknown }>) {
   if (typeof template === 'string') {
-    if (typeof stored === 'string') out.push(...envValuesFromTemplate(template, stored));
+    if (typeof stored === 'string') {
+      for (const { key, value } of envEntriesFromTemplate(template, stored)) out.push({ name: key, value });
+    }
   } else if (Array.isArray(template)) {
     if (Array.isArray(stored)) template.forEach((item, i) => envValuesIn(item, stored[i], out));
   } else if (template && typeof template === 'object' && stored && typeof stored === 'object') {
@@ -140,15 +152,18 @@ function envValuesIn(template: unknown, stored: unknown, out: string[]) {
  * input held the real `{{ _env.NAME }}` values, and its result or error could too. They're
  * found two ways: the current value of every `_env` key a run's workflow uses, and the value
  * each step was actually given, read back from its stored input against its template (so a
- * token changed in .env since then is still found). Each is replaced as maskSecretsInRunHistory
- * does; values shorter than MIN_ENV_SECRET_LENGTH are left.
+ * token changed in .env since then is still found). Credentials stored under a passphrase,
+ * password or privateKey key are found too. Each is replaced as maskSecretsInRunHistory does;
+ * values shorter than MIN_ENV_SECRET_LENGTH are left unless their name says they're secret.
  */
 export async function maskEnvValuesInRunHistory(): Promise<{ secrets: number; changed: number }> {
   const knex = Model.knex();
   if (await knex('settings').where({ key: ENV_DONE_KEY }).first()) return { secrets: 0, changed: 0 };
 
-  const values: string[] = [];
+  const values: Array<{ name: string; value: unknown }> = [];
   const keys = new Set<string>();
+  // Credentials stored in a step's input (an SSH config's passphrase…), however they were given.
+  const fields: string[] = [];
   for (let lastId = 0; ; ) {
     const runs = await knex('pipeline').where('id', '>', lastId).orderBy('id').limit(BATCH).select('id', 'source');
     if (runs.length === 0) break;
@@ -165,8 +180,19 @@ export async function maskEnvValuesInRunHistory(): Promise<{ secrets: number; ch
       }
     }
   }
-  const current = [...keys].map((key) => resolveEnvValue(key));
-  const secrets = secretStringsOf(envSecretValues([...values, ...current]));
+  for (let lastId = 0; ; ) {
+    const steps = await knex('pipeline_action').where('id', '>', lastId).orderBy('id').limit(BATCH).select('id', 'params');
+    if (steps.length === 0) break;
+    lastId = steps[steps.length - 1].id;
+    for (const step of steps) {
+      if (step.params != null && /passphrase|password|privatekey/i.test(step.params)) {
+        fields.push(...secretFieldValues(parseJson(step.params)).filter((value) => value !== '[REDACTED]'));
+      }
+    }
+  }
+  const current = [...keys].map((key) => ({ name: key, value: resolveEnvValue(key) }));
+  const noted = fields.map((value) => ({ name: 'SECRET', value }));
+  const secrets = secretStringsOf(envSecretValues([...values, ...current, ...noted]));
 
   const changed = secrets.length ? await maskTexts(secrets) : 0;
   await knex('settings').insert({ key: ENV_DONE_KEY, value: '1' }).onConflict('key').merge();
