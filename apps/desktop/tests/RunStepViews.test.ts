@@ -122,3 +122,35 @@ describe('RunSummaryBar', () => {
     expect(text).toContain('1 not run');
   });
 });
+
+// A run waiting at an approval step: that step reads as paused, not as one still to come.
+describe('a run waiting for an approval', () => {
+  const waiting = () => [
+    { identifier: 'wait', group: 'flow', name: 'wait', status: 'completed', started_at: at(0), finished_at: at(6000), params: {} },
+    { identifier: 'ask', group: 'approval', name: 'request', status: 'paused', started_at: at(6000), params: { title: 'Ship it?' } },
+    { identifier: 'tell', group: 'system', name: 'message', status: 'pending', params: { text: 'done' } },
+  ];
+  const pipeline = { status: 'paused', started_at: at(0), metadata: { approval: { title: 'Ship it?' } } };
+
+  it('counts the step as awaiting approval in the summary', () => {
+    const text = mountWith(RunSummaryBar, { pipeline, actions: waiting(), window, now: T0 + 7000 }).text();
+    expect(text).toContain('Awaiting approval');
+    expect(text).toContain('1 completed');
+    expect(text).toContain('1 awaiting approval');
+    expect(text).toContain('1 waiting');
+  });
+
+  it('draws the step paused, and says so when it is opened', async () => {
+    const wrapper = mountWith(RunStepList, { actions: waiting(), window, now: T0 + 7000, ended: false });
+    expect(wrapper.find('[data-step="ask"] [data-status]').attributes('data-status')).toBe('paused');
+    expect(wrapper.find('[data-step="tell"] [data-status]').attributes('data-status')).toBe('pending');
+    await wrapper.find('[data-step="ask"] button').trigger('click');
+    expect(wrapper.find('[data-step="ask"]').text()).toContain('Waiting for someone to approve or reject it');
+  });
+
+  it('labels the step in the timing view', () => {
+    const wrapper = mountWith(RunWaterfall, { actions: waiting(), window: { start: T0, end: T0 + 7000 }, now: T0 + 7000, ended: false });
+    expect(wrapper.text()).toContain('Awaiting approval');
+    expect(wrapper.text()).toContain('waiting'); // the step after it
+  });
+});

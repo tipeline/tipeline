@@ -3035,7 +3035,9 @@
       "next": "Runs next",
       "pending": "Waiting",
       "notRun": "Not run",
-      "skipped": "Skipped"
+      "skipped": "Skipped",
+      "paused": "Awaiting approval",
+      "canceled": "Canceled"
     },
     "pickStep": "Click a step to see its input and output.",
     "copyStep": "Copy step",
@@ -3331,6 +3333,7 @@
     },
     "notRunNote": "Not run: the run ended before this step.",
     "waitingNote": "Waiting to run.",
+    "pausedNote": "Waiting for someone to approve or reject it, on the Approvals page.",
     "notRun": "not run",
     "waiting": "waiting",
     "totalOverIterations": "{duration} over {count} iterations",
@@ -3352,7 +3355,9 @@
       "failed": "{count} failed | {count} failed",
       "running": "{count} running | {count} running",
       "notRun": "{count} not run | {count} not run",
-      "waiting": "{count} waiting | {count} waiting"
+      "waiting": "{count} waiting | {count} waiting",
+      "paused": "{count} awaiting approval | {count} awaiting approval",
+      "canceled": "{count} canceled | {count} canceled"
     },
     "next": "next",
     "skipped": "skipped",

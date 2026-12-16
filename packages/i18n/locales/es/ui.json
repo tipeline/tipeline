@@ -3035,7 +3035,9 @@
       "next": "Va después",
       "pending": "En espera",
       "notRun": "No se ejecutó",
-      "skipped": "Omitido"
+      "skipped": "Omitido",
+      "paused": "Esperando aprobación",
+      "canceled": "Cancelado"
     },
     "pickStep": "Haz clic en un paso para ver su entrada y su salida.",
     "copyStep": "Copiar paso",
@@ -3331,6 +3333,7 @@
     },
     "notRunNote": "No se ejecutó: la ejecución terminó antes de este paso.",
     "waitingNote": "Esperando para ejecutarse.",
+    "pausedNote": "Esperando a que alguien lo apruebe o lo rechace, en la página Aprobaciones.",
     "notRun": "no se ejecutó",
     "waiting": "en espera",
     "totalOverIterations": "{duration} en {count} iteraciones",
@@ -3352,7 +3355,9 @@
       "failed": "{count} fallido | {count} fallidos",
       "running": "{count} en curso | {count} en curso",
       "notRun": "{count} sin ejecutar | {count} sin ejecutar",
-      "waiting": "{count} en espera | {count} en espera"
+      "waiting": "{count} en espera | {count} en espera",
+      "paused": "{count} esperando aprobación | {count} esperando aprobación",
+      "canceled": "{count} cancelado | {count} cancelados"
     },
     "next": "siguiente",
     "skipped": "omitido",
