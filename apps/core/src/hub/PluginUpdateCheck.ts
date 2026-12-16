@@ -1,4 +1,5 @@
 import { buildPluginSchema, getValidation } from '@tipeline/schemas';
+import { plainGroup } from '@tipeline/utils';
 import type { PluginParamDef } from '@tipeline/types';
 import { TaskService } from '@database/services/TaskService';
 import { WorkflowUsageService } from '@database/services/WorkflowUsageService';
@@ -149,11 +150,12 @@ export function stepProblems(
 
 /**
  * Checks every saved workflow step that uses `group` against a new version of the plugin,
- * before it replaces the installed one. `group` is the installed plugin's: a new version
- * that renamed its group leaves every one of those steps without an action.
+ * before it replaces the installed one. `group` is the installed plugin's key (`hub/drush`),
+ * which saved steps are pinned to; the package exports the plain group (`drush`). A new
+ * version that renamed its group leaves every one of those steps without an action.
  */
 export async function pluginUpdateProblems(group: string, next: PluginDefinition): Promise<PluginStepProblem[]> {
-  const definition = next.group === group ? next : { ...next, actions: {} };
+  const definition = next.group === plainGroup(group) ? next : { ...next, actions: {} };
   const previousReturns = PluginReturnsRegistry[group];
   const problems: PluginStepProblem[] = [];
   for (const workflow of await workflowsUsing(group)) {
