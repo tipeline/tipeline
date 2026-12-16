@@ -390,14 +390,8 @@ export class TaskService {
     if (!record) return null;
 
     // The values saved in the workflow's inputs stay (see keepInputValues).
-    let previous: any = null;
-    try {
-      previous = record.source ? JSON.parse(record.source) : null;
-    } catch {
-      // An unreadable old source has nothing to keep.
-    }
-    const parsed = keepInputValues(previous, JSON.parse(source)).source;
-    source = JSON.stringify(parsed);
+    source = keepSavedInputs(record.source, source);
+    const parsed = JSON.parse(source);
     await TaskModel.query().findOne({ identifier }).patch({
       source,
       name: parsed.name,
@@ -555,7 +549,8 @@ export class TaskService {
     const before = await TaskModel.query().findOne({ identifier });
     if (!before) return null;
     const link = await TaskHubLink.query().findOne({ task_id: before.id });
-    data = { ...data, source: await pinPlugins(data.source, link?.hub_id) };
+    // A new version of the file, like a hub update: the values saved in its inputs stay.
+    data = { ...data, source: await pinPlugins(keepSavedInputs(before.source, data.source), link?.hub_id) };
     const metadata = data.fileFingerprint
       ? { ...((before.metadata as any) ?? {}), fileFingerprint: data.fileFingerprint, installedSourceHash: sourceHash(data.source) }
       : before.metadata;
@@ -577,4 +572,18 @@ export class TaskService {
     }
     return TaskModel.query().findOne({ identifier });
   }
+}
+
+/**
+ * `next` (a workflow's new source) with the values saved in `current`'s inputs carried over
+ * (see keepInputValues). An unreadable old source has nothing to keep.
+ */
+function keepSavedInputs(current: string | null | undefined, next: string): string {
+  let previous: any = null;
+  try {
+    previous = current ? JSON.parse(current) : null;
+  } catch {
+    previous = null;
+  }
+  return JSON.stringify(keepInputValues(previous, JSON.parse(next)).source);
 }

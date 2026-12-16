@@ -121,6 +121,34 @@ describe('Replace (reload from the file)', () => {
     expect(origins).toEqual(['reload', 'edit', 'created']);
   });
 
+  // Values typed into the workflow's inputs on its Overview stay, as on a hub update:
+  // a reload used to put every input back to the file's default.
+  it('keeps the values saved in its inputs, and gives a new input its default', async () => {
+    const inputs = (extra = '') => `name: Inputs
+description: Test
+pipeline:
+  variables:
+    - { type: string, name: files, visibility: public, value: sample.txt }
+    - { type: number, name: count, visibility: public, value: 1 }${extra}
+  actions:
+    - group: string
+      name: trim
+      params:
+        string: x
+`;
+    const installed = await Core.taskInstallFromContent(inputs(), dir);
+    const source = JSON.parse((await TaskService.getByIdentifier(installed.identifier)).source);
+    source.pipeline.variables[0].value = '/Users/someone/report.txt';
+    await TaskService.updateSource(installed.identifier, JSON.stringify(source));
+
+    await Core.taskReloadContent(installed.identifier, inputs('\n    - { type: string, name: region, visibility: public, value: eu }'), dir);
+
+    const values = Object.fromEntries(
+      JSON.parse((await TaskService.getByIdentifier(installed.identifier)).source).pipeline.variables.map((v: any) => [v.name, v.value])
+    );
+    expect(values).toEqual({ files: '/Users/someone/report.txt', count: 1, region: 'eu' });
+  });
+
   it('without a folder (from elsewhere) still refuses files beside it', async () => {
     const installed = await Core.taskInstallFromContent(workflowYaml('Parent'), dir);
     const withChild = `name: Parent
