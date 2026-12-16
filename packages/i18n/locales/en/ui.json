@@ -58,6 +58,8 @@
     "noResults": "No results.",
     "unknownError": "An unknown error occurred",
     "fixFormErrors": "Please fix the form errors before running the workflow.",
+    "invalidFields": "Check: {fields}",
+    "notOnForm": "{name} (not on this form: edit the workflow)",
     "back": "Back",
     "next": "Next",
     "finish": "Finish",
@@ -352,6 +354,10 @@
     "deleteFailed": "Delete failed",
     "duplicateFailed": "Duplicate failed",
     "taskFailed": "Workflow failed",
+    "runQueued": "Core isn't connected. The run starts once it reconnects.",
+    "runNoAnswer": "Core hasn't answered the run request",
+    "runNoAnswerHint": "No run has started after {seconds} seconds. It may still start: check Runs before trying again. Request {id}.",
+    "runFormMissing": "The run form isn't ready. Reopen the workflow and try again.",
     "resumeFailed": "Resume failed",
     "searchPlaceholder": "Search workflows...",
     "allSources": "All sources",
@@ -500,6 +506,7 @@
       }
     },
     "overview": {
+      "runBlocked": "Fix the errors in the builder before running",
       "runTask": "Run Workflow",
       "noInputTitle": "Nothing to configure",
       "noInput": "This workflow runs without variables. Just press Run.",

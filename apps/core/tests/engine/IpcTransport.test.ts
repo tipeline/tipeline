@@ -73,4 +73,39 @@ describe('IpcTransport with bad messages', () => {
     await send(authenticate, { type: 'throws' }, { type: 'rejects' });
     expect(fatal).not.toHaveBeenCalled();
   });
+
+  /** Like send, but returns the frames Core wrote back. */
+  async function exchange(...messages: object[]) {
+    const socket = net.connect(socketPath);
+    let received = '';
+    socket.on('data', (chunk) => (received += chunk.toString()));
+    await new Promise((resolve) => socket.once('connect', resolve));
+    socket.write(messages.map((m) => `${JSON.stringify(m)}\f`).join(''));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    socket.destroy();
+    return received.split('\f').filter(Boolean).map((frame) => JSON.parse(frame));
+  }
+
+  // A refused request used to be answered with only the event name, which the Desktop
+  // ignored, and nothing was logged: a run asked for then just never happened.
+  it('refuses a request before authentication by name and correlationId, and logs it', async () => {
+    handled.mockClear();
+    const warn = vi.mocked(console.warn);
+    warn.mockClear();
+    const replies = await exchange({ type: 'ping', data: { correlationId: 'corr-x' } });
+    expect(handled).not.toHaveBeenCalled();
+    expect(replies).toContainEqual({
+      type: 'unauthorized',
+      data: expect.objectContaining({ ok: false, event: 'ping', correlationId: 'corr-x' }),
+    });
+    expect(warn.mock.calls.map((c) => c.join(' ')).join('\n')).toMatch(/refused "ping".*corr-x/i);
+  });
+
+  it('logs a wrong token', async () => {
+    const warn = vi.mocked(console.warn);
+    warn.mockClear();
+    const replies = await exchange({ type: 'authenticate', data: { token: 'nope' } });
+    expect(replies).toContainEqual({ type: 'unauthorized', data: expect.objectContaining({ ok: false }) });
+    expect(warn.mock.calls.map((c) => c.join(' ')).join('\n')).toMatch(/token/i);
+  });
 });

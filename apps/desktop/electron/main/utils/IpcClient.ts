@@ -78,6 +78,9 @@ export class IpcClient {
         conn.on('error', (err: Error) => {
           console.error('[IpcClient] Socket error:', err.message);
         });
+
+        // Attached once, here: node-ipc keeps it across reconnects (see attachedEvents).
+        conn.on('unauthorized', (data: any) => this.onUnauthorized(data));
       });
     });
   }
@@ -98,12 +101,35 @@ export class IpcClient {
     }
   }
 
-  static send(event: string, payload: any) {
+  static send(event: string, payload: any): 'sent' | 'queued' {
     if (!this.conn || !this.isConnected) {
       // Buffer messages while disconnected; flushed on reconnect
       this.messageQueue.push({ event, payload });
-      return;
+      return 'queued';
     }
     this.conn.emit(event, ipcPayload(payload));
+    return 'sent';
+  }
+
+  private static lastReauth = 0;
+
+  /**
+   * Core refused something: the token (no event named), or a request sent on a connection
+   * it doesn't count as signed in (the event and its correlationId). It used to be ignored,
+   * so the request was simply lost. Logged here, failed by the `unauthorized` listener the
+   * caller passes (MessageManager), and the connection signs in again with the token as it
+   * is on disk now, at most every few seconds.
+   */
+  private static onUnauthorized(data: any) {
+    if (data?.event) {
+      console.error(`[IpcClient] Core refused "${data.event}" (${data.correlationId ?? 'no correlationId'}): not authenticated`);
+    } else {
+      console.error('[IpcClient] Core refused the token in ~/.tipeline/.database/core.token');
+    }
+    const now = Date.now();
+    if (this.conn && this.isConnected && now - this.lastReauth > 3000) {
+      this.lastReauth = now;
+      this.conn.emit('authenticate', { token: readCoreToken() });
+    }
   }
 }

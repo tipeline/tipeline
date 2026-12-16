@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@engine/Core', () => ({
   default: {
@@ -579,6 +579,60 @@ describe('taskHandlers', () => {
 
       expect(Core.taskUninstall).not.toHaveBeenCalled();
       expect(transport.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  // A run request that's refused or lost must leave a line in Core's log: once a run that
+  // "did nothing" left no pipeline, no log line and no toast, and there was no telling where.
+  describe('exec and run requests in the log', () => {
+    let log: ReturnType<typeof vi.spyOn>;
+    let error: ReturnType<typeof vi.spyOn>;
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      log.mockRestore();
+      error.mockRestore();
+      warn.mockRestore();
+    });
+    const logged = (spy: any) => spy.mock.calls.map((c: any[]) => c.join(' ')).join('\n');
+
+    it('notes each request as it arrives', async () => {
+      vi.mocked(Core.exec).mockResolvedValue(undefined as any);
+      await transport.handlers.get('exec')!({ payload: { identifier: 'wf-1' }, correlationId: 'corr-a' }, client);
+      expect(logged(log)).toMatch(/\[exec\] corr-a.*wf-1/);
+    });
+
+    it('says a request was refused before it started, and why', async () => {
+      vi.mocked(Core.exec).mockRejectedValue(new Error('Workflow not found: wf-1'));
+      await transport.handlers.get('exec')!({ payload: { identifier: 'wf-1' }, correlationId: 'corr-b' }, client);
+      expect(logged(error)).toMatch(/\[exec\] corr-b.*wf-1.*refused.*Workflow not found: wf-1/);
+    });
+
+    it('says a run failed (not refused) once it had started', async () => {
+      vi.mocked(Core.exec).mockImplementation(async (_id: string, correlationId: string) => {
+        coreEvents.emit(`taskStart:${correlationId}`, { pipelineIdentifier: 'p-1' });
+        throw new Error('step broke');
+      });
+      await transport.handlers.get('exec')!({ payload: { identifier: 'wf-1' }, correlationId: 'corr-c' }, client);
+      expect(logged(error)).toMatch(/\[exec\] corr-c.*wf-1.*failed.*step broke/);
+      expect(logged(error)).not.toMatch(/refused/);
+    });
+
+    it('says when a request had no client to answer', async () => {
+      await transport.handlers.get('exec')!({ payload: { identifier: 'wf-1' }, correlationId: 'corr-d' }, null);
+      expect(logged(warn)).toMatch(/\[exec\] corr-d.*no client/);
+      expect(Core.exec).not.toHaveBeenCalled();
+    });
+
+    it('logs refused file runs too', async () => {
+      vi.mocked(Core.run).mockRejectedValue(new Error('bad file'));
+      await transport.handlers.get('run')!({ payload: { source: {} }, correlationId: 'corr-e' }, client);
+      expect(logged(log)).toMatch(/\[run\] corr-e/);
+      expect(logged(error)).toMatch(/\[run\] corr-e.*refused.*bad file/);
     });
   });
 
