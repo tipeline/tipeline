@@ -81,7 +81,7 @@ describe('useDebugTimeline', () => {
     expect(step('close').finished).toBeUndefined();
   });
 
-  it('fills in each step from its events and follows the last one', async () => {
+  it('fills in each step from its events and follows the step the run is on', async () => {
     const { events, main, step, selected } = setup();
     events.value.push(event('start'));
     events.value.push(event('action', { identifier: 'fetch', params: { url: 'https://x.test' }, result: { status: 200, data: [] } }));
@@ -90,7 +90,8 @@ describe('useDebugTimeline', () => {
     expect(main().pipelineId).toBe(PIPE);
     expect(step('fetch').status).toBe('completed');
     expect(step('fetch').params.url).toBe('https://x.test');
-    expect(selected.value).toEqual({ track: MAIN_TRACK, identifier: 'fetch' });
+    // The blue row is the step running now, not the one behind it.
+    expect(selected.value).toEqual({ track: MAIN_TRACK, identifier: 'loop' });
     expect(step('loop').status).toBe('running');
   });
 
@@ -179,7 +180,8 @@ describe('useDebugTimeline', () => {
     expect(step('fetch', 'sub-pipe').result).toBe('sub');
     // The workflow's own step of the same name is untouched.
     expect(step('fetch').result).toBeUndefined();
-    expect(selected.value).toEqual({ track: 'sub-pipe', identifier: 'fetch' });
+    // Not under any step of the list (no parent): the workflow's own step stays picked.
+    expect(selected.value).toEqual({ track: MAIN_TRACK, identifier: 'fetch' });
   });
 
   it('a run ended by a stop step: the steps after it stay not run, the run finished', async () => {
@@ -221,6 +223,27 @@ describe('useDebugTimeline', () => {
     await nextTick();
     expect(step('loop').status).toBe('running');
     expect(step('loop').next).toBeUndefined();
+  });
+
+  it('picks the step it pauses before, not the one that just finished', async () => {
+    const { events, isPaused, selectedKey, selectKey } = setup();
+    events.value.push(event('start'));
+    events.value.push(event('action', { identifier: 'fetch', result: 1 }));
+    await nextTick();
+    // Running: the step after it.
+    expect(selectedKey.value).toBe('loop');
+
+    events.value.push(event('paused', { identifier: 'loop', params: {} }));
+    isPaused.value = true;
+    await nextTick();
+    expect(selectedKey.value).toBe('loop');
+
+    // Picked by hand, then a value changed while paused (another pause at the same step):
+    // the picked row stays.
+    selectKey('fetch');
+    events.value.push(event('paused', { identifier: 'loop', params: {}, changedVariables: [{ name: 'who', value: 'Ana' }] }));
+    await nextTick();
+    expect(selectedKey.value).toBe('fetch');
   });
 
   it('stays closed on pause once closed by hand, but a failure opens it', async () => {
@@ -440,6 +463,24 @@ describe('DebugStepList', () => {
     expect(wrapper.emitted('select')).toEqual([['b']]);
     // No breakpoints given (a sub-workflow's list): no dots to click.
     expect(wrapper.find('[data-testid="debug-breakpoint"]').exists()).toBe(false);
+  });
+
+  it('marks where the run is apart from the picked row', () => {
+    const actions = [
+      { identifier: 'a', group: 'http', name: 'request', status: 'completed', params: {} },
+      {
+        identifier: 'loop',
+        group: 'flow',
+        name: 'forEachLoop',
+        status: 'running',
+        params: { actions: [{ identifier: 'in', group: 'system', name: 'message', status: 'running', params: {} }] },
+      },
+    ];
+    const wrapper = mountList({ actions, selectedKey: 'a' });
+    // The step inside the loop is the place, not the loop around it.
+    expect(wrapper.find('[data-step="in"]').attributes('data-current')).toBe('true');
+    expect(wrapper.find('[data-step="loop"]').attributes('data-current')).toBeUndefined();
+    expect(wrapper.find('[data-step="a"]').attributes('data-current')).toBeUndefined();
   });
 
   it('toggles a breakpoint without picking the row', async () => {
@@ -737,9 +778,9 @@ describe('useDebugTimeline: sub-workflows in the step list', () => {
     const row = ctx.rowByKey.value.get('call>lookup')!;
     expect(row.track).toBe('sub-pipe');
     expect(row.action.result).toEqual({ id: 7 });
-    // Followed into the sub-workflow; the picked row is its row in the one list.
-    expect(ctx.selected.value).toEqual({ track: 'sub-pipe', identifier: 'lookup' });
-    expect(ctx.selectedKey.value).toBe('call>lookup');
+    // Followed into the sub-workflow, to the step it runs next; one list, one row.
+    expect(ctx.selected.value).toEqual({ track: 'sub-pipe', identifier: 'post' });
+    expect(ctx.selectedKey.value).toBe('call>post');
     // Its variables: as saved, the values it started with, then what changed.
     const vars = ctx.subVariables('sub-pipe')!;
     expect(vars.name).toBe('Enrich customer');

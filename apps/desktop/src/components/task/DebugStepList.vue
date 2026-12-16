@@ -13,6 +13,7 @@ import { useActionT } from '@/composables/useActionT';
 import { subWorkflowName } from '@/composables/useDebugTimeline';
 import {
   averageIteration,
+  currentStepKeys,
   flattenSteps,
   isSubWorkflowStep,
   formatStepDuration,
@@ -50,6 +51,9 @@ function toggleFold(key: string, action: any) {
 const rows = computed<StepRow[]>(() =>
   flattenSteps(props.actions, (key, action) => !action.childSteps || !isFolded(key, action))
 );
+// Where the run is (running, or next when paused): blue, as on the run page. A row picked
+// by hand (the step shown below, when it isn't where the run is) is gray, outlined.
+const current = computed(() => currentStepKeys(rows.value));
 /** Rows of a sub-workflow that hasn't run yet: dimmed. */
 const isPreview = (key: string): boolean => {
   const cut = key.lastIndexOf('>');
@@ -113,11 +117,16 @@ const COLUMNS = '14px 24px 18px minmax(0, 1fr) auto 72px';
         :key="row.key"
         class="group/row relative grid w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/70"
         :class="[
-          selectedKey === row.key ? 'bg-blue-500/10 shadow-[inset_3px_0_0_var(--color-blue-500)] hover:bg-blue-500/15' : '',
+          current.has(row.key)
+            ? 'bg-blue-500/10 shadow-[inset_3px_0_0_var(--color-blue-500)] hover:bg-blue-500/15'
+            : selectedKey === row.key
+              ? 'bg-muted ring-1 ring-inset ring-border hover:bg-muted'
+              : '',
           stepStatus(row.action) === 'failed' && selectedKey !== row.key ? 'bg-destructive/5' : '',
           stepStatus(row.action) === 'skipped' || isPreview(row.key) ? 'opacity-50' : '',
         ]"
         :style="{ gridTemplateColumns: COLUMNS }"
+        :data-current="current.has(row.key) || undefined"
         data-testid="debug-step-row"
         :data-step="row.key"
       >

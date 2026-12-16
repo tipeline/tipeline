@@ -11,6 +11,23 @@ function cloneEventData(value: any): any {
   return structuredClone(toRaw(value));
 }
 
+/**
+ * The event that ended the run for good, or null while it can still go on. A run that
+ * waits for an approval ends its job with an `end` (status paused), and starts again
+ * (another `start`) once someone decides: only an end after the last start counts, and
+ * a paused one doesn't.
+ */
+export function runEndEvent<T extends { type: string; data?: any }>(events: T[]): T | null {
+  let end: T | null = null;
+  for (const event of events) {
+    if (event.type === 'start') end = null;
+    else if (event.type === 'end' || event.type === 'end_all' || event.type === 'error') {
+      end = event.type === 'end' && event.data?.status === 'paused' ? null : event;
+    }
+  }
+  return end;
+}
+
 // A run in one of these can still send events; any other status has ended.
 const ACTIVE_RUN_STATUSES = ['pending', 'running', 'paused'];
 
@@ -57,6 +74,10 @@ export function updateTimelineWithEvents(
     }
   });
 
+  // When the last step finished: a step taken as running started then.
+  const lastEvent = Array.from(eventMap.values()).sort((a, b) => b.timestamp - a.timestamp)[0];
+  const lastEventTime = lastEvent ? new Date(lastEvent.timestamp).toISOString() : null;
+
   // Helper function to find and mark the next pending action as running
   function markNextActionAsRunning(
     actions: any[],
@@ -80,15 +101,9 @@ export function updateTimelineWithEvents(
         return true; // Found and marked one, stop searching
       }
 
-      // If this action is completed and has nested actions, check them
-      if (
-        action.status === 'completed' &&
-        action.params?.actions &&
-        Array.isArray(action.params.actions)
-      ) {
-        const marked = markNextActionAsRunning(action.params.actions, true);
-        if (marked) return true; // If we found one in nested actions, stop
-      }
+      // A finished loop or branch isn't looked into: its steps are done, or never ran (an
+      // If whose condition was false), and none of them is running. Steps inside one
+      // still going are marked by markRunningInside.
 
       // If this action is not completed yet, don't check further actions
       if (action.status !== 'completed') {
@@ -96,6 +111,35 @@ export function updateTimelineWithEvents(
       }
     }
     return false;
+  }
+
+  /**
+   * Inside a loop or branch that has started (one of its steps ran), the step it's on:
+   * the first one not done yet, marked running like a top-level step. Without this only
+   * top-level steps ever showed as running, and a loop body's steps just turned green
+   * one after another.
+   */
+  function markRunningInside(actions: any[]) {
+    for (const action of actions) {
+      const children: any[] = Array.isArray(action.params?.actions) ? action.params.actions : [];
+      if (!children.length) continue;
+      const started = children.some((c) => c.status !== 'pending' && c.status !== 'skipped');
+      const inProgress = started || (Array.isArray(action.iterations) && action.iterations.length > 0);
+      if (!inProgress) continue;
+      // A loop inside a loop is running once one of its steps ran this pass.
+      if (action.status === 'pending') {
+        action.status = 'running';
+        if (!action.started_at && lastEventTime) action.started_at = lastEventTime;
+      }
+      if (action.status !== 'running') continue;
+      const child = children.find((c) => !['completed', 'failed', 'skipped'].includes(c.status));
+      if (!child) continue;
+      if (child.status === 'pending') {
+        child.status = 'running';
+        if (lastEventTime) child.started_at = lastEventTime;
+      }
+      markRunningInside([child]);
+    }
   }
 
   // Recursive function to update actions with event data
@@ -200,14 +244,18 @@ export function updateTimelineWithEvents(
 
   // Check if pipeline has ended (see useStreamListenerPipeline for why both
   // 'end' and 'end_all' are checked)
-  const hasEndEvent = events.some((e) => e.type === 'end' || e.type === 'end_all' || e.type === 'error');
+  const endEvent = runEndEvent(events);
+  const hasEndEvent = !!endEvent;
   // A flow.stop step ended the run early (core flags its event, and those of the steps
   // around it): the steps after it never run.
   const stoppedEarly = events.some((e) => e.type === 'action' && e.data?.stopped);
 
   if (!hasEndEvent) {
     // Pipeline is still running, mark only the next pending action as running
-    if (!stoppedEarly) markNextActionAsRunning(timelineActions);
+    if (!stoppedEarly) {
+      markNextActionAsRunning(timelineActions);
+      markRunningInside(timelineActions);
+    }
   } else {
     // Pipeline has ended, mark any remaining 'running' actions as completed
     function finalizeActions(actions: any[]) {
@@ -219,10 +267,7 @@ export function updateTimelineWithEvents(
         }
         if (action.status === 'running') {
           action.status = 'completed';
-          if (!action.finished_at) {
-            const endEvent = events.find((e) => e.type === 'end' || e.type === 'end_all' || e.type === 'error');
-            action.finished_at = new Date(endEvent.timestamp).toISOString();
-          }
+          if (!action.finished_at) action.finished_at = new Date(endEvent!.timestamp).toISOString();
         }
         if (action.params?.actions) {
           finalizeActions(action.params.actions);
