@@ -239,6 +239,9 @@ const runDotClass = (status: string) =>
     <p v-else-if="status === 'skipped'" class="text-muted-foreground self-start">
       {{ t('runDetail.skippedNote') }}
     </p>
+    <p v-else-if="status === 'paused'" class="text-muted-foreground self-start">
+      {{ t('runDetail.pausedNote') }}
+    </p>
     <p v-else-if="status === 'pending'" class="text-muted-foreground self-start">
       {{ ended ? t('runDetail.notRunNote') : t('runDetail.waitingNote') }}
     </p>

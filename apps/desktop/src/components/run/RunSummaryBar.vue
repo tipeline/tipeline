@@ -105,6 +105,8 @@ const core = computed<{ id: string; host: string; platform: string; version: str
       <span v-if="counts.cached" class="inline-flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-violet-500" />{{ t('runDetail.counts.cached', { count: counts.cached }, counts.cached) }}</span>
       <span v-if="counts.failed" class="inline-flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-destructive" />{{ t('runDetail.counts.failed', { count: counts.failed }, counts.failed) }}</span>
       <span v-if="counts.running" class="inline-flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-primary" />{{ t('runDetail.counts.running', { count: counts.running }, counts.running) }}</span>
+      <span v-if="counts.paused" class="inline-flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-amber-500" />{{ t('runDetail.counts.paused', { count: counts.paused }, counts.paused) }}</span>
+      <span v-if="counts.canceled" class="inline-flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] bg-muted-foreground/50" />{{ t('runDetail.counts.canceled', { count: counts.canceled }, counts.canceled) }}</span>
       <span v-if="counts.pending" class="inline-flex items-center gap-1.5"><i class="inline-block size-2 rounded-[2px] border-[1.5px] border-dashed border-muted-foreground/50" />{{ now === null ? t('runDetail.counts.notRun', { count: counts.pending }, counts.pending) : t('runDetail.counts.waiting', { count: counts.pending }, counts.pending) }}</span>
     </span>
   </div>

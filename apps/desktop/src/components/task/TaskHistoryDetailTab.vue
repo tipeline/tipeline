@@ -47,7 +47,7 @@ const timelineActions = ref([]);
 const { data: result, isLoading, refetch } = useQuery(SEND.PIPELINE_DETAIL, {
   pipelineIdentifier: pipelineId,
 });
-const { events, hasEnded } = useStreamListenerPipeline(pipelineId);
+const { events, hasEnded, lastStartOrEnd } = useStreamListenerPipeline(pipelineId);
 // The runs its sub-workflow steps started, listed under those steps.
 useChildRuns(pipelineId, result, timelineActions);
 const openRun = useOpenRun();
@@ -179,11 +179,13 @@ watch(events, (newEvents: any[]) => {
   }
 });
 
-// Once the run ends (or pauses for an approval, or goes on after one), reload it from the
-// database: the saved statuses are the source of truth, and the run status (Live label,
-// cancel button) is only read from there.
-// Approved after waiting: the run goes on (a new start), and is live again.
-watch(hasEnded, () => refetch());
+// Each time the run ends, pauses for an approval or goes on after one (approved here or
+// anywhere else), reload it from the database: the saved statuses are the source of truth,
+// and the run status (pill, Live label, cancel button) is only read from there. Watching
+// hasEnded alone missed the pause (it doesn't end the run) and an approval from elsewhere.
+watch(lastStartOrEnd, (event, previous) => {
+  if (event && event !== previous) refetch();
+});
 
 function getDisplayParams(params: any) {
   if (!params) return {};

@@ -5,7 +5,7 @@
 import { safeStringify } from '@/utils/truncateValue';
 
 // 'skipped': a disabled step, listed by the debugger so its list matches the workflow.
-export type StepStatus = 'completed' | 'failed' | 'running' | 'pending' | 'cached' | 'skipped';
+export type StepStatus = 'completed' | 'failed' | 'running' | 'pending' | 'cached' | 'skipped' | 'paused' | 'canceled';
 
 /** A step at least this long counts as slow (the "Over 1s" filter, bold durations). */
 export const SLOW_STEP_MS = 1000;
@@ -37,6 +37,9 @@ export function stepStatus(action: any): StepStatus {
   if (action.status === 'running') return 'running';
   if (action.status === 'skipped') return 'skipped';
   if (action.status === 'completed') return action.cached ? 'cached' : 'completed';
+  // Core's names for an approval step that waits for a decision, and one rejected or canceled.
+  if (action.status === 'paused') return 'paused';
+  if (action.status === 'canceled') return 'canceled';
   return 'pending';
 }
 
@@ -160,12 +163,14 @@ export interface StepCounts {
   running: number;
   pending: number;
   skipped: number;
+  paused: number;
+  canceled: number;
   slow: number;
 }
 
 /** Counts over every step, nested ones included, but not a sub-workflow's (they're its run's). */
 export function countSteps(actions: any[], now: number | null): StepCounts {
-  const counts: StepCounts = { total: 0, completed: 0, cached: 0, failed: 0, running: 0, pending: 0, skipped: 0, slow: 0 };
+  const counts: StepCounts = { total: 0, completed: 0, cached: 0, failed: 0, running: 0, pending: 0, skipped: 0, paused: 0, canceled: 0, slow: 0 };
   for (const { action } of flattenSteps(actions, (_key, step) => !step.childSteps)) {
     counts.total++;
     counts[stepStatus(action)]++;

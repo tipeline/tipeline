@@ -46,6 +46,15 @@ describe('runSteps', () => {
     expect(stepStatus({})).toBe('pending');
   });
 
+  // Core saves an approval step that waits as `paused`, and a rejected/canceled one as
+  // `canceled`: neither is a step still to come.
+  it('reads a step waiting for an approval as paused and a canceled one as canceled', () => {
+    expect(stepStatus({ status: 'paused' })).toBe('paused');
+    expect(stepStatus({ status: 'canceled', error: 'Rejected' })).toBe('canceled');
+    const counts = countSteps([step('w', 0, 10), step('ok', 10, null, { status: 'paused' }), step('n', null, null, { status: 'pending' })], null);
+    expect(counts).toMatchObject({ completed: 1, paused: 1, pending: 1 });
+  });
+
   it('times a running step up to now, and leaves a step without a start untimed', () => {
     expect(stepDuration(step('a', 0, 250), null)).toBe(250);
     expect(stepDuration(step('b', 1000, null, { status: 'running' }), T0 + 4000)).toBe(3000);

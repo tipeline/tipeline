@@ -4,7 +4,8 @@ import { runEndEvent } from '@/composables/useTimelineUpdater';
 
 /**
  * Returns a filtered view of stream events for a specific pipeline execution.
- * hasEnded becomes true when a terminal event (end or error) is received.
+ * hasEnded is true once the run has ended for good (see runEndEvent); lastStartOrEnd is
+ * the latest start, end or error event.
  */
 export function useStreamListenerPipeline(pipelineIdentifier: string) {
   const store = useStreamStore();
@@ -22,5 +23,18 @@ export function useStreamListenerPipeline(pipelineIdentifier: string) {
   // someone decides: that's not the end (see runEndEvent).
   const hasEnded = computed(() => !!runEndEvent(events.value));
 
-  return { events, hasEnded };
+  // The latest start, end or error: it changes each time the run starts, stops, waits for
+  // an approval or goes on after one. The run page reloads the saved run then, since the
+  // status it shows comes from Core (a paused end doesn't change hasEnded).
+  const lastStartOrEnd = computed<StreamEvent | null>(() => {
+    for (let i = events.value.length - 1; i >= 0; i--) {
+      const type = events.value[i].type;
+      if (type === 'start' || type === 'end' || type === 'end_all' || type === 'error') {
+        return events.value[i];
+      }
+    }
+    return null;
+  });
+
+  return { events, hasEnded, lastStartOrEnd };
 }

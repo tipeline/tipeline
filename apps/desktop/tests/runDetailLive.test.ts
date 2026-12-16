@@ -128,3 +128,70 @@ describe('run page, live', () => {
     expect(currentRows(wrapper)).toEqual(['loop']);
   });
 });
+
+// The run's status (pill, Live label, cancel button) comes from Core's saved run, so the page
+// reloads it each time the run stops, waits or goes on — not only the first time it stops.
+describe('run page status across an approval', () => {
+  let saved: any;
+  let detailCalls: number;
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    saved = { ...detail, status: 'running', metadata: {} };
+    detailCalls = 0;
+    (window as any).ipcRenderer = {
+      invoke: vi.fn(async (channel: string) => {
+        if (!channel.toLowerCase().includes('detail')) return null;
+        detailCalls++;
+        return structuredClone(saved);
+      }),
+      on: vi.fn(),
+      off: vi.fn(),
+    };
+  });
+
+  const pill = (wrapper: any) => wrapper.find('[data-testid="run-summary"] span').text();
+  const live = (wrapper: any) => wrapper.text().includes('(Live)');
+
+  it('shows the wait when the run pauses while the page is open', async () => {
+    const wrapper = await mountPage();
+    push('start');
+    await flushPromises();
+    expect(live(wrapper)).toBe(true);
+
+    // Core saves the pause, then ends the job with a paused end.
+    saved = { ...saved, status: 'paused', metadata: { approval: { key: 'k', title: 'Go?' } } };
+    const before = detailCalls;
+    push('end', { status: 'paused' });
+    await flushPromises();
+
+    expect(detailCalls).toBeGreaterThan(before);
+    expect(pill(wrapper)).toBe(i18n.global.t('taskHistory.awaitingApproval'));
+    expect(live(wrapper)).toBe(false);
+  });
+
+  it('goes live again when approved elsewhere, then shows the final status', async () => {
+    saved = { ...saved, status: 'paused', metadata: { approval: { key: 'k', title: 'Go?' } } };
+    const wrapper = await mountPage();
+    // What the stream had for this run before the page opened.
+    push('start');
+    push('action', { identifier: 'a1', result: null });
+    push('end', { status: 'paused' });
+    await flushPromises();
+    expect(pill(wrapper)).toBe(i18n.global.t('taskHistory.awaitingApproval'));
+
+    // Approved on the Approvals page (not this page's button): the run starts again.
+    saved = { ...saved, status: 'running', metadata: { approval: null } };
+    push('start');
+    await flushPromises();
+    expect(live(wrapper)).toBe(true);
+    expect(pill(wrapper)).toBe(i18n.global.t('taskHistory.running'));
+
+    // The last step finishes.
+    saved = { ...saved, status: 'completed', finished_at: new Date(9000).toISOString() };
+    push('end', {});
+    await flushPromises();
+    expect(live(wrapper)).toBe(false);
+    expect(pill(wrapper)).toBe(i18n.global.t('taskHistory.completed'));
+  });
+});
