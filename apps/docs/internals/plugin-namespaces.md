@@ -90,6 +90,11 @@ A plain group resolves to, in order:
    installed, so a plugin you're developing is used by your own workflows.
 2. `tipeline/gmail`, installed or offered by Tipeline Hub.
 3. The only installed plugin with that group, if there's exactly one.
+
+Among installed plugins, rules 2 and 3 look at the ones turned on first, and only at all of
+them when none is on. So with `tipeline/drush` off and `localhub/drush` on, a file installed
+from disk gets `localhub/drush`, not the plugin that's off. Rule 1 doesn't: the workflow's own
+hub's plugin (or `local/`) wins even while it's off, since a new plugin starts off.
 4. Otherwise it's ambiguous or missing: the install dialog lists every hub that offers a
    plugin with that group (the picker from `feat/org-hubs`), and the person picks.
 
