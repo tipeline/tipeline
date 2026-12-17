@@ -20,6 +20,7 @@ import { IpcTransport } from '@engine/IpcTransport';
 import { WebSocketTransport } from '@engine/WebSocketTransport';
 import { TipelineMcpServer } from '@engine/McpServer';
 import type { ITransport } from '@engine/ITransport';
+import { coreEvents } from '@engine/CoreEvents';
 import { registerTaskHandlers } from './handlers/taskHandlers';
 import { registerVariableHandlers } from './handlers/variableHandlers';
 import { registerTagHandlers } from './handlers/tagHandlers';
@@ -50,7 +51,7 @@ import { TrashPurger } from '@engine/TrashPurger';
 import { ApprovalTimeoutService } from '@engine/ApprovalTimeoutService';
 import Core from '@engine/Core';
 import { sealExistingSecrets } from '@database/services/SecretSweep';
-import { maskSecretsInRunHistory } from '@database/services/RunHistorySecrets';
+import { maskEnvValuesInRunHistory, maskSecretsInRunHistory } from '@database/services/RunHistorySecrets';
 
 const WS_PORT = parseInt(process.env.TIPELINE_WS_PORT ?? '4000', 10);
 const MCP_PORT = parseInt(process.env.TIPELINE_MCP_PORT ?? '4002', 10);
@@ -116,6 +117,11 @@ process.on('uncaughtException', (err: Error, origin: string) => {
         if (changed) logSync('LOG', `Masked ${secrets} known secret value(s) in ${changed} run history row(s)`);
       })
       .catch((err) => logSync('ERROR', 'Could not mask secrets in run history:', err));
+    await maskEnvValuesInRunHistory()
+      .then(({ secrets, changed }) => {
+        if (changed) logSync('LOG', `Masked ${secrets} environment value(s) in ${changed} run history row(s)`);
+      })
+      .catch((err) => logSync('ERROR', 'Could not mask environment values in run history:', err));
     await DatabaseManager.enableAutoVacuum();
     await Core.init();
     const tz = await SettingsService.get('timezone');
@@ -171,6 +177,8 @@ process.on('uncaughtException', (err: Error, origin: string) => {
 
     runner.setBroadcast?.(globalBroadcast);
     Core.setBroadcast(globalBroadcast);
+    // A workflow changed (TaskService): every client hears it, so a page showing it reloads.
+    coreEvents.on('task:changed', (change) => globalBroadcast('onTaskChanged', change));
 
     const mcpServer = new TipelineMcpServer(MCP_PORT, token, globalBroadcast, BIND_HOST);
 

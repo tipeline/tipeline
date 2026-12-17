@@ -23,6 +23,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void;
   (e: 'submit'): void;
   (e: 'close'): void;
+  /** The dialog is about to focus its first field; preventDefault() to focus another. */
+  (e: 'openAutoFocus', event: Event): void;
 }>();
 
 function onClose() {
@@ -35,7 +37,10 @@ function onClose() {
     :open="props.modelValue"
     @update:open="(v: boolean) => emit('update:modelValue', v)"
   >
-    <DialogContent :class="cn('sm:max-w-[700px] max-h-[90vh] flex flex-col', contentClass)">
+    <DialogContent
+      :class="cn('sm:max-w-[700px] max-h-[90vh] flex flex-col', contentClass)"
+      @open-auto-focus="(event: Event) => emit('openAutoFocus', event)"
+    >
       <DialogHeader class="shrink-0">
         <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription v-if="description">{{

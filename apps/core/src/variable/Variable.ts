@@ -19,6 +19,8 @@ export class Variable {
   private secret: boolean;
   private visibility: VariableVisibility;
   private output: boolean;
+  // The environment variable it was read from (valueFromEnv), for telling a passphrase from a port.
+  private envKey?: string;
 
   constructor(variableObject: VariableObject) {
     // Action 1: Set the value or default. A required one stays empty (null) rather than
@@ -52,6 +54,7 @@ export class Variable {
     this.secret = parsed.secret ?? false;
     this.visibility = parsed.visibility ?? 'private';
     this.output = parsed.output ?? false;
+    this.envKey = parsed.valueFromEnv ?? (variableObject as any).valueFromEnv;
     this.value = parsed.value;
   }
 
@@ -214,6 +217,11 @@ export class Variable {
 
   public getScope(): VariableScope {
     return this.scope;
+  }
+
+  /** The environment variable this one takes its value from (valueFromEnv), if any. */
+  public getEnvKey(): string | undefined {
+    return this.envKey;
   }
 
   public isSecret() {

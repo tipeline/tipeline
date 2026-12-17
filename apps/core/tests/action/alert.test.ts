@@ -181,6 +181,14 @@ describe('alert.raise', () => {
     expect(result).toEqual({ id: null, key: 'k', count: 1, isNew: true });
     expect(await AlertService.list({ includeClosed: true })).toEqual([]);
   });
+
+  // `tipeline workflow run <file>`: the workflow isn't installed and gets a new identifier
+  // each run, so an alert would link to no workflow, never group and never be resolved.
+  it("a run of a workflow that isn't installed (a file) doesn't save an alert", async () => {
+    const result = await GroupAlert.raise({ title: 'Deploy failed', key: 'deploy' }, run({ identifier: 'from-a-file' }));
+    expect(result).toEqual({ id: null, key: 'deploy', count: 1, isNew: true });
+    expect(await AlertService.list({ includeClosed: true })).toEqual([]);
+  });
 });
 
 describe('alert.resolve', () => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { WsClient } from './utils/WsClient';
 import { CoreService } from './utils/CoreService';
 import { CoreClientProxy } from './utils/CoreClientProxy';
+import { failRefusedRequest, forwardStreamRequest } from './utils/runRequests';
 import { SEND, CORE, CORE_RESP } from './utils/ipc-channels';
 
 /**
@@ -318,6 +319,20 @@ export class MessageManager {
       };
     }
 
+    // Core refused a request on a connection it doesn't count as signed in: fail it where
+    // it waits instead of leaving it unanswered (see runRequests).
+    handlers.unauthorized = (response: any) => {
+      failRefusedRequest(response, (id, data, error) => CoreService.settle(id, data, error), (channel, msg) =>
+        this.send(channel, msg)
+      );
+    };
+
+    // A workflow changed (an edit, a reload, a hub update, from any client): pages showing
+    // it reload it (useWorkflowChanged).
+    handlers.onTaskChanged = (change: any) => {
+      if (change?.identifier) this.send('task:changed', { identifier: change.identifier, origin: change.origin });
+    };
+
     for (const { resp, type } of STREAM_RESPONSES) {
       handlers[resp] = (response: any) => {
         console.log(`[MessageManager] core event: ${resp}, correlationId: ${response?.correlationId}`);
@@ -341,6 +356,11 @@ export class MessageManager {
     handlers: Record<string, (response: any) => void>
   ): Record<string, (response: any) => void> {
     const local = { ...handlers };
+    // The local Core's workflows aren't the ones shown while a Server is the workspace.
+    const forwardChange = handlers.onTaskChanged;
+    local.onTaskChanged = (change: any) => {
+      if (!CoreClientProxy.isRemote()) forwardChange(change);
+    };
     for (const { resp } of STREAM_RESPONSES) {
       const forward = handlers[resp];
       local[resp] = (response: any) => {
@@ -391,7 +411,9 @@ export class MessageManager {
     });
 
     for (const { send, core } of STREAM_OPS) {
-      ipcMain.on(send, (_, payload) => CoreClientProxy.send(core, payload));
+      ipcMain.on(send, (_, payload) =>
+        forwardStreamRequest((e, p) => CoreClientProxy.send(e, p), core, payload, (channel, msg) => this.send(channel, msg))
+      );
     }
   }
 

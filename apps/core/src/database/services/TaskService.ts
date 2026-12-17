@@ -10,6 +10,8 @@ import { ProjectMembership, parseProjects, projectsSubquery } from '@/database/s
 import { AlertService } from '@/database/services/AlertService';
 import { sourceHash } from '@utils/workflowFingerprint';
 import { openSourceSecrets } from '@utils/secretBox';
+import { keepInputValues } from '@/hub/keepInputValues';
+import { coreEvents } from '@engine/CoreEvents';
 
 const TASK_TAGS_SUBQUERY = `(
   SELECT COALESCE(json_group_array(tag.label), '[]')
@@ -196,6 +198,7 @@ export class TaskService {
     const count = await TaskModel.query().delete().where({ id: row.id });
     await ProjectMembership.forget('task', row.id);
     await AlertService.deleteForTask(identifier);
+    announceTaskChanged(identifier, 'uninstall');
     return count;
   }
 
@@ -388,6 +391,8 @@ export class TaskService {
     const record = await TaskModel.query().findOne({ identifier });
     if (!record) return null;
 
+    // The values saved in the workflow's inputs stay (see keepInputValues).
+    source = keepSavedInputs(record.source, source);
     const parsed = JSON.parse(source);
     await TaskModel.query().findOne({ identifier }).patch({
       source,
@@ -408,6 +413,7 @@ export class TaskService {
       await TagService.setTaskTags(record.id, tagIds);
     }
 
+    announceTaskChanged(identifier, 'hub');
     return TaskService.getByIdentifier(identifier);
   }
 
@@ -456,6 +462,7 @@ export class TaskService {
       await TaskRevisionService.record(record, next, 'edit');
     }
 
+    announceTaskChanged(identifier, 'edit');
     return TaskService.getByIdentifier(identifier);
   }
 
@@ -521,6 +528,7 @@ export class TaskService {
       await TagService.setTaskTags(record.id, tagIds);
     }
 
+    announceTaskChanged(identifier, origin);
     return TaskService.getByIdentifier(identifier);
   }
 
@@ -546,7 +554,8 @@ export class TaskService {
     const before = await TaskModel.query().findOne({ identifier });
     if (!before) return null;
     const link = await TaskHubLink.query().findOne({ task_id: before.id });
-    data = { ...data, source: await pinPlugins(data.source, link?.hub_id) };
+    // A new version of the file, like a hub update: the values saved in its inputs stay.
+    data = { ...data, source: await pinPlugins(keepSavedInputs(before.source, data.source), link?.hub_id) };
     const metadata = data.fileFingerprint
       ? { ...((before.metadata as any) ?? {}), fileFingerprint: data.fileFingerprint, installedSourceHash: sourceHash(data.source) }
       : before.metadata;
@@ -566,6 +575,30 @@ export class TaskService {
       const normalizedTags = TagService.normalizeLabels(data.tags);
       await TagService.setTaskTags(before.id, await TagService.findOrCreateIds(normalizedTags));
     }
+    announceTaskChanged(identifier, 'reload');
     return TaskModel.query().findOne({ identifier });
   }
+}
+
+/**
+ * `next` (a workflow's new source) with the values saved in `current`'s inputs carried over
+ * (see keepInputValues). An unreadable old source has nothing to keep.
+ */
+function keepSavedInputs(current: string | null | undefined, next: string): string {
+  let previous: any = null;
+  try {
+    previous = current ? JSON.parse(current) : null;
+  } catch {
+    previous = null;
+  }
+  return JSON.stringify(keepInputValues(previous, JSON.parse(next)).source);
+}
+
+/**
+ * Tells whoever listens that a workflow changed (`task:changed`): the Server passes it on to
+ * every client as `onTaskChanged`, so a page showing the workflow reloads it, whether the
+ * change came from that page, the CLI, a hub update or the Assistant.
+ */
+function announceTaskChanged(identifier: string, origin: string) {
+  coreEvents.emit('task:changed', { identifier, origin });
 }

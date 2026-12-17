@@ -108,7 +108,9 @@ function barLabel(action: any): { text: string; style: Record<string, string> } 
   } else {
     const s = stepSpan(action, props.now);
     if (!s) {
-      return stepStatus(action) === 'pending'
+      const status = stepStatus(action);
+      if (status === 'paused') return { text: t('taskHistory.awaitingApproval'), style: { left: '4px' } };
+      return status === 'pending'
         ? { text: props.ended ? t('runDetail.notRun') : t('runDetail.waiting'), style: { left: '4px' } }
         : null;
     }

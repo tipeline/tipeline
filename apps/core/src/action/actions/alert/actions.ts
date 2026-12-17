@@ -6,7 +6,7 @@ import { isDraft } from '@task/Draft';
 import type { Task } from '@task/Task';
 
 export interface AlertRaised {
-  /** The alert's identifier; null when nothing was saved (a draft's test run). */
+  /** The alert's identifier; null when nothing was saved (a draft's test run, a file that isn't installed). */
   id: string | null;
   key: string;
   count: number;
@@ -21,14 +21,18 @@ export interface RunAlertNote {
 }
 
 /**
- * A draft is a workflow the assistant wrote that nobody has checked yet. A person
- * testing it in the builder mustn't fill Needs you with real alerts.
+ * Runs that keep no alerts:
+ * - a draft (a workflow the assistant wrote that nobody has checked yet): a person testing
+ *   it in the builder mustn't fill Needs you with real alerts;
+ * - a workflow that isn't installed (`tipeline workflow run <file>`): it gets a new
+ *   identifier every run, so its alert would link to no workflow, never count up and never
+ *   be resolved.
  */
-async function isDraftRun(task: Task): Promise<boolean> {
+async function keepsNoAlerts(task: Task): Promise<boolean> {
   const identifier = task.getIdentifier();
-  if (!identifier) return false;
+  if (!identifier) return true;
   const record = await TaskModel.query().findOne({ identifier }).select('metadata');
-  return isDraft(record);
+  return !record || isDraft(record);
 }
 
 /** Notes the alert on the run, so its page can say it raised one. */
@@ -60,7 +64,7 @@ export class GroupAlert {
    * the key. Dismissing an alert acknowledges it: later raises keep it quiet until
    * `alert.resolve` closes it, unless one is louder than before (a dismissed warning
    * raised as critical), which puts it back in Needs you. Runs that aren't saved still raise it (with no run link);
-   * a draft's test run doesn't save one.
+   * a draft's test run, or a run of a workflow file that isn't installed, doesn't save one.
    *
    * @param params - The input parameters.
    * @returns `{ id, key, count, isNew }`.
@@ -96,7 +100,7 @@ export class GroupAlert {
     const parsed = validations.alert.raise.runtime.validate(params);
     const key = parsed.key?.trim() || parsed.title.trim();
 
-    if (await isDraftRun(task)) {
+    if (await keepsNoAlerts(task)) {
       return { id: null, key, count: 1, isNew: true };
     }
 
@@ -137,7 +141,7 @@ export class GroupAlert {
    */
   static async resolve(params: unknown, task: Task): Promise<{ resolved: boolean }> {
     const parsed = validations.alert.resolve.runtime.validate(params);
-    if (await isDraftRun(task)) return { resolved: false };
+    if (await keepsNoAlerts(task)) return { resolved: false };
     const resolved = await AlertService.resolve(
       task.getIdentifier(),
       parsed.key.trim(),

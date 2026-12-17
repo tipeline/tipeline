@@ -21,6 +21,7 @@ import Page from '@/components/Page.vue';
 import NotFoundState from '@/components/NotFoundState.vue';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQuery } from '@/composables/useQuery';
+import { useWorkflowChanged } from '@/composables/useWorkflowChanged';
 import { useTaskStore } from '@/store/task';
 import { useRecentItemsStore } from '@/store/recentItems';
 import StarButton from '@/components/StarButton.vue';
@@ -121,6 +122,13 @@ watch(
       refetch({ identifier: newTid });
     }
   }
+);
+
+// Changed elsewhere (the CLI, a hub update, the Assistant, another window): show the new
+// version. The run form keeps what was typed into inputs that are still the same.
+useWorkflowChanged(
+  computed(() => task.value?.identifier ?? (route.params.tid as string)),
+  () => refetch({ identifier: route.params.tid })
 );
 
 watch(task, (newTask) => {

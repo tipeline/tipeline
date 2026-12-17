@@ -1,6 +1,7 @@
 import { PipelineVariable as PipelineVariableModel } from '@/database/models/PipelineVariable';
 import type { VariableScope } from '@tipeline/types';
 import { REDACTED_JSON, isSealed, seal, unseal } from '@utils/secretBox';
+import { containsSecretText } from '@utils/secretText';
 
 export class PipelineVariableService {
   static async createMany(
@@ -61,6 +62,14 @@ export class PipelineVariableService {
     return rows;
   }
 
+  /**
+   * Current-value rows as stored, for showing a run: sealed values stay sealed (unlike
+   * getByPipelineId, which opens them so a run can resume).
+   */
+  static async getForDisplay(pipeline_id: number) {
+    return await PipelineVariableModel.query().where({ pipeline_id }).whereNull('block_id');
+  }
+
   static async getByPipelineIds(pipelineIds: number[], variableName?: string) {
     let query = PipelineVariableModel.query()
       .whereIn('pipeline_id', pipelineIds)
@@ -80,13 +89,35 @@ export class PipelineVariableService {
     return await query;
   }
 
-  /** Forgets a run's sealed values, for when nothing can read them again. */
+  /**
+   * Forgets a run's sealed values, for when nothing can read them again. They read as
+   * "[REDACTED]" from then on, not as an empty value.
+   */
   static async eraseSecrets(pipeline_id: number) {
     await PipelineVariableModel.query()
-      .patch({ value: 'null' })
+      .patch({ value: REDACTED_JSON })
       .where({ pipeline_id })
       .whereNull('block_id')
       .where('value', 'like', 'enc:v1:%');
+  }
+
+  /**
+   * A plain variable turned out to hold a credential (`secrets`): its current value is sealed
+   * from now on, and the history rows that show one of them say only that it changed.
+   */
+  static async sealHolding(pipeline_id: number, name: string, value: any, secrets: string[]) {
+    await PipelineVariableModel.query()
+      .patch({ value: seal(JSON.stringify(value)) })
+      .where({ pipeline_id, name })
+      .whereNull('block_id')
+      .whereNot('value', 'like', 'enc:v1:%');
+    const history = await PipelineVariableModel.query()
+      .where({ pipeline_id, name })
+      .whereNotNull('block_id');
+    for (const row of history) {
+      if (row.value === REDACTED_JSON || !containsSecretText(parseStored(row.value), secrets)) continue;
+      await PipelineVariableModel.query().patch({ value: REDACTED_JSON }).where({ id: row.id });
+    }
   }
 
   // `snapshot` additionally upserts a per-block audit row, giving loop bodies one history row per iteration.
@@ -124,5 +155,14 @@ export class PipelineVariableService {
         .onConflict(['block_id', 'name'])
         .merge(['value', 'type']);
     }
+  }
+}
+
+function parseStored(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
   }
 }

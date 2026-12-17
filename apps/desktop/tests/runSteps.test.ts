@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  currentStepKeys,
   axisTicks,
   countSteps,
   firstFailed,
@@ -43,6 +44,15 @@ describe('runSteps', () => {
     expect(stepStatus({ status: 'completed', cached: true })).toBe('cached');
     expect(stepStatus({ error: 'boom' })).toBe('failed');
     expect(stepStatus({})).toBe('pending');
+  });
+
+  // Core saves an approval step that waits as `paused`, and a rejected/canceled one as
+  // `canceled`: neither is a step still to come.
+  it('reads a step waiting for an approval as paused and a canceled one as canceled', () => {
+    expect(stepStatus({ status: 'paused' })).toBe('paused');
+    expect(stepStatus({ status: 'canceled', error: 'Rejected' })).toBe('canceled');
+    const counts = countSteps([step('w', 0, 10), step('ok', 10, null, { status: 'paused' }), step('n', null, null, { status: 'pending' })], null);
+    expect(counts).toMatchObject({ completed: 1, paused: 1, pending: 1 });
   });
 
   it('times a running step up to now, and leaves a step without a start untimed', () => {
@@ -114,5 +124,30 @@ describe('runSteps', () => {
   it('picks round axis ticks', () => {
     expect(axisTicks(18000)).toEqual([0, 5000, 10000, 15000]);
     expect(axisTicks(900)).toEqual([0, 200, 400, 600, 800]);
+  });
+});
+
+describe('currentStepKeys', () => {
+  const rows = (actions: any[]) => flattenSteps(actions);
+  it('is the deepest step running, next or waiting', () => {
+    const actions = [
+      { identifier: 'a', status: 'completed' },
+      { identifier: 'loop', status: 'running', params: { actions: [{ identifier: 'b', status: 'completed' }, { identifier: 'c', status: 'running' }] } },
+      { identifier: 'd', status: 'pending' },
+    ];
+    expect([...currentStepKeys(rows(actions))]).toEqual(['c']);
+  });
+  it('is the loop itself before any of its steps is', () => {
+    const actions = [{ identifier: 'loop', status: 'running', params: { actions: [{ identifier: 'b', status: 'pending' }] } }];
+    expect([...currentStepKeys(rows(actions))]).toEqual(['loop']);
+  });
+  it('is the step the debugger paused before, inside held steps', () => {
+    const actions = [
+      { identifier: 'if', status: 'running', held: true, params: { actions: [{ identifier: 'b', status: 'pending', next: true }] } },
+    ];
+    expect([...currentStepKeys(rows(actions))]).toEqual(['b']);
+  });
+  it('is nothing once the run is over', () => {
+    expect(currentStepKeys(rows([{ identifier: 'a', status: 'completed' }])).size).toBe(0);
   });
 });

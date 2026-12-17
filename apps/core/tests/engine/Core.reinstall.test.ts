@@ -7,6 +7,7 @@ import { Model } from 'objection';
 import Core from '@engine/Core';
 import { TaskService } from '@database/services/TaskService';
 import { AppService } from '@database/services/AppService';
+import { coreEvents } from '@engine/CoreEvents';
 
 // Installing a workflow file that is already installed, against a real database: what
 // counts as a match, what counts as edited, Replace, and the silent reuse apps and
@@ -119,6 +120,34 @@ describe('Replace (reload from the file)', () => {
 
     const origins = (await Core.taskRevisionList(installed.identifier)).map((r: any) => r.origin);
     expect(origins).toEqual(['reload', 'edit', 'created']);
+  });
+
+  // Values typed into the workflow's inputs on its Overview stay, as on a hub update:
+  // a reload used to put every input back to the file's default.
+  it('keeps the values saved in its inputs, and gives a new input its default', async () => {
+    const inputs = (extra = '') => `name: Inputs
+description: Test
+pipeline:
+  variables:
+    - { type: string, name: files, visibility: public, value: sample.txt }
+    - { type: number, name: count, visibility: public, value: 1 }${extra}
+  actions:
+    - group: string
+      name: trim
+      params:
+        string: x
+`;
+    const installed = await Core.taskInstallFromContent(inputs(), dir);
+    const source = JSON.parse((await TaskService.getByIdentifier(installed.identifier)).source);
+    source.pipeline.variables[0].value = '/Users/someone/report.txt';
+    await TaskService.updateSource(installed.identifier, JSON.stringify(source));
+
+    await Core.taskReloadContent(installed.identifier, inputs('\n    - { type: string, name: region, visibility: public, value: eu }'), dir);
+
+    const values = Object.fromEntries(
+      JSON.parse((await TaskService.getByIdentifier(installed.identifier)).source).pipeline.variables.map((v: any) => [v.name, v.value])
+    );
+    expect(values).toEqual({ files: '/Users/someone/report.txt', count: 1, region: 'eu' });
   });
 
   it('without a folder (from elsewhere) still refuses files beside it', async () => {
@@ -291,5 +320,31 @@ describe('app install check and choices', () => {
     ).rejects.toThrow('Workflow chosen for "listRecords" not found');
     expect(await workflowCount()).toBe(0);
     expect(await appCount()).toBe(0);
+  });
+});
+
+// Every change to a workflow is announced, so a page showing it (the desktop's Overview)
+// reloads it, also when the change came from the CLI, a hub update or the Assistant.
+describe('announcing a changed workflow', () => {
+  it('announces an edit, new details, a reload and an uninstall, by identifier', async () => {
+    const heard: Array<{ identifier: string; origin: string }> = [];
+    const listener = (change: { identifier: string; origin: string }) => heard.push(change);
+    coreEvents.on('task:changed', listener);
+    try {
+      const installed = await Core.taskInstallFromContent(workflowYaml('Announced'), dir);
+      const id = installed.identifier;
+      await editSource(id);
+      await TaskService.updateMeta(id, { name: 'Renamed' });
+      await Core.taskReloadContent(id, workflowYaml('Announced', 'v2'), dir);
+      await TaskService.uninstall(id);
+      expect(heard).toEqual([
+        { identifier: id, origin: 'edit' },
+        { identifier: id, origin: 'edit' },
+        { identifier: id, origin: 'reload' },
+        { identifier: id, origin: 'uninstall' },
+      ]);
+    } finally {
+      coreEvents.off('task:changed', listener);
+    }
   });
 });

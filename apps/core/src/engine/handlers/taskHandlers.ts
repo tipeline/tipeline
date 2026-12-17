@@ -271,7 +271,14 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
   });
 
   transport.on('exec', async (message: any, client: any) => {
-    if (!client) return;
+    const correlationId = message?.correlationId;
+    const identifier = message?.payload?.identifier;
+    if (!client) {
+      console.warn(`[exec] ${correlationId} run of "${identifier}" dropped: no client to answer`);
+      return;
+    }
+    console.log(`[exec] ${correlationId} run of "${identifier}" requested`);
+    const outcome = watchStart(correlationId);
     const listener = new TaskStreamListener(message.correlationId, broadcast);
     listener.bind();
     try {
@@ -297,6 +304,7 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
       );
       broadcast('onTaskEndAll', IPCMessage.success('Workflow finished successfully', message.correlationId));
     } catch (error: any) {
+      outcome.report('exec', `run of "${identifier}"`, error);
       broadcast(
         'onTaskError',
         IPCMessage.failure(
@@ -305,6 +313,7 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
         )
       );
     } finally {
+      outcome.stop();
       listener.unbind();
       DebugController.cleanup(message.correlationId);
     }
@@ -334,7 +343,13 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
   });
 
   transport.on('run', async (message: any, client: any) => {
-    if (!client) return;
+    const correlationId = message?.correlationId;
+    if (!client) {
+      console.warn(`[run] ${correlationId} run of a workflow file dropped: no client to answer`);
+      return;
+    }
+    console.log(`[run] ${correlationId} run of a workflow file requested`);
+    const outcome = watchStart(correlationId);
     const listener = new TaskStreamListener(message.correlationId, broadcast);
     listener.bind();
     try {
@@ -347,6 +362,7 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
       await Core.run(message.payload, message.correlationId);
       broadcast('onTaskEndAll', IPCMessage.success('Workflow finished successfully', message.correlationId));
     } catch (error: any) {
+      outcome.report('run', 'run of a workflow file', error);
       broadcast(
         'onTaskError',
         IPCMessage.failure(
@@ -355,7 +371,30 @@ export const registerTaskHandlers = (transport: ITransport, broadcast: Broadcast
         )
       );
     } finally {
+      outcome.stop();
       listener.unbind();
     }
   });
 };
+
+/**
+ * Whether a run request got as far as starting (its taskStart), so the log can tell a
+ * request Core refused (workflow not found, plugins missing, bad inputs…) from a run that
+ * started and failed. Either way the client gets the error as onTaskError.
+ */
+function watchStart(correlationId: string) {
+  let started = false;
+  const onStart = () => {
+    started = true;
+  };
+  coreEvents.on(`taskStart:${correlationId}`, onStart);
+  return {
+    report(kind: string, what: string, error: any) {
+      const reason = error?.message ?? String(error);
+      console.error(`[${kind}] ${correlationId} ${what} ${started ? 'failed' : 'refused before it started'}: ${reason}`);
+    },
+    stop() {
+      coreEvents.off(`taskStart:${correlationId}`, onStart);
+    },
+  };
+}

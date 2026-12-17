@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useForm } from 'vee-validate';
 import { toTypedSchema } from '@/utils/zodTypedSchema';
 import { toast } from 'vue-sonner';
@@ -63,15 +63,29 @@ const visibleFields = computed(() =>
   )
 );
 
-const formSchema = createFormSchema(props.fields);
+const editableFields = () =>
+  props.fields.filter((f) => !(NON_EDITABLE_FIELD_TYPES as readonly string[]).includes(f.type));
+
+// Rebuilt when the fields change (a hub update or reload while the form is open), so a new
+// required field is checked and a retyped one is checked by its new type.
+const formSchema = computed(() => toTypedSchema(createFormSchema(props.fields)));
 
 const { handleSubmit, setFieldValue, values } = useForm({
-  validationSchema: toTypedSchema(formSchema),
-  initialValues: Object.fromEntries(
-    props.fields
-      .filter((f) => !(NON_EDITABLE_FIELD_TYPES as readonly string[]).includes(f.type))
-      .map((f) => [f.name, f.value ?? undefined])
-  ),
+  validationSchema: formSchema,
+  initialValues: Object.fromEntries(editableFields().map((f) => [f.name, f.value ?? undefined])),
+});
+
+// What each field is: when it changes, a value typed into a field that's still the same
+// (name and type) stays, a new or retyped field starts from its default, and a removed one
+// is left out of what's submitted.
+const fieldShape = computed(() => editableFields().map((f) => `${f.name}:${f.type}`).join('|'));
+watch(fieldShape, (_shape, previousShape) => {
+  const before = new Map((previousShape ?? '').split('|').map((entry) => entry.split(':') as [string, string]));
+  const now = new Set(editableFields().map((f) => f.name));
+  for (const field of editableFields()) {
+    if (before.get(field.name) !== field.type) setFieldValue(field.name, field.value ?? undefined);
+  }
+  for (const name of before.keys()) if (name && !now.has(name)) setFieldValue(name, undefined);
 });
 
 // Parse JSON strings back to native arrays/objects so Zod validation passes.
@@ -91,8 +105,19 @@ const onSubmit = handleSubmit(
   (data) => {
     emit('submit', data);
   },
-  () => {
-    toast.error(t('common.fixFormErrors'));
+  ({ errors }) => {
+    // Named, so a field that isn't on the form (private, protected, or not editable here)
+    // and still fails can be found: otherwise Run just seems to do nothing.
+    const shown = new Set(visibleFields.value.map((f) => f.name));
+    const names = Object.keys(errors).map((name) => {
+      const field = props.fields.find((f) => f.name === name);
+      const label = field?.label || name;
+      return shown.has(name) ? label : t('common.notOnForm', { name: label });
+    });
+    console.warn('[VariableForm] Not submitted, invalid fields:', errors);
+    toast.error(t('common.fixFormErrors'), {
+      description: names.length ? t('common.invalidFields', { fields: names.join(', ') }) : undefined,
+    });
   }
 );
 

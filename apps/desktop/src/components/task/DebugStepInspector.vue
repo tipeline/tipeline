@@ -130,7 +130,8 @@ async function copyStep() {
             'bg-violet-500/15 text-violet-700 dark:text-violet-300': status === 'cached',
             'bg-destructive/15 text-destructive': status === 'failed',
             'bg-blue-500/15 text-blue-700 dark:text-blue-300': status === 'running' || status === 'next',
-            'bg-muted text-muted-foreground': status === 'pending' || status === 'notRun' || status === 'skipped',
+            'bg-muted text-muted-foreground': status === 'pending' || status === 'notRun' || status === 'skipped' || status === 'canceled',
+            'bg-amber-500/15 text-amber-700 dark:text-amber-300': status === 'paused',
           }"
           :data-status="status"
         >

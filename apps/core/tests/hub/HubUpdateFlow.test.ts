@@ -154,6 +154,78 @@ describe('hub updates end to end', () => {
     expect((await TaskService.getByIdentifier(identifier) as any).source).toContain('"version":"2.0.0"');
   });
 
+  it('a workflow: an update keeps the values saved in its inputs, new inputs get their defaults', async () => {
+    const input = (name: string, type: string, value: any, extra = '') =>
+      `{ type: ${type}, name: ${name}, visibility: public, value: ${JSON.stringify(value)}${extra} }`;
+    publishWorkflow(
+      '1.0.0',
+      '1.0.0',
+      `[${[
+        input('siteUrl', 'string', ''),
+        input('port', 'number', 22),
+        input('retries', 'string', '3'),
+        input('dropped', 'string', ''),
+        '{ type: string, name: internal, value: "hub" }',
+      ].join(', ')}]`
+    );
+    const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+
+    // Saved by the user (Edit → the workflow's variables, shown on Overview).
+    const mine = JSON.parse((await TaskService.getByIdentifier(identifier) as any).source);
+    const setValue = (name: string, value: any) => (mine.pipeline.variables.find((v: any) => v.name === name).value = value);
+    setValue('siteUrl', 'https://dev.example.com');
+    setValue('port', 2222);
+    setValue('retries', '5');
+    setValue('internal', 'mine');
+    await TaskService.updateSource(identifier, JSON.stringify(mine));
+
+    publishWorkflow(
+      '1.1.0',
+      '1.1.0',
+      `[${[
+        input('siteUrl', 'string', '', ', label: Site URL'),
+        input('port', 'number', 22),
+        // Same name, another type: the saved "5" doesn't fit, the new default is used.
+        input('retries', 'number', 3),
+        input('emailTo', 'string', 'ops@example.com'),
+        '{ type: string, name: internal, value: "hub v2" }',
+      ].join(', ')}]`
+    );
+    await HubSyncService.checkHub(hubId);
+
+    const task: any = await TaskService.getByIdentifier(identifier);
+    expect(task.version).toBe('1.1.0');
+    const values = Object.fromEntries(JSON.parse(task.source).pipeline.variables.map((v: any) => [v.name, v.value]));
+    expect(values).toEqual({
+      siteUrl: 'https://dev.example.com',
+      port: 2222,
+      retries: 3,
+      emailTo: 'ops@example.com',
+      // Not an input (private): the workflow's own setting, the hub's version wins.
+      internal: 'hub v2',
+    });
+    // The rest of each input comes from the new version.
+    expect(JSON.parse(task.source).pipeline.variables[0].label).toBe('Site URL');
+  });
+
+  it('a workflow: a saved secret input stays saved, and sealed in the table, after an update', async () => {
+    const secretInput = '[{ type: string, name: passphrase, visibility: public, secret: true, value: "" }]';
+    publishWorkflow('1.0.0', '1.0.0', secretInput);
+    const { identifier } = await HubSyncService.installTask(hubId, 'hello');
+    const mine = JSON.parse((await TaskService.getByIdentifier(identifier) as any).source);
+    mine.pipeline.variables[0].value = 'hunter2-long-enough';
+    await TaskService.updateSource(identifier, JSON.stringify(mine));
+
+    publishWorkflow('1.1.0', '1.1.0', secretInput);
+    await HubSyncService.checkHub(hubId);
+
+    const task: any = await TaskService.getByIdentifier(identifier);
+    expect(task.version).toBe('1.1.0');
+    expect(JSON.parse(task.source).pipeline.variables[0].value).toBe('hunter2-long-enough');
+    const row = await knex('task').where({ identifier }).first();
+    expect(row.source).not.toContain('hunter2');
+  });
+
   it('a workflow: a newer listing with an older file changes nothing, and recovers', async () => {
     publishWorkflow('1.2.0');
     const { identifier } = await HubSyncService.installTask(hubId, 'hello');

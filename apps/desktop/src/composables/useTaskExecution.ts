@@ -4,10 +4,31 @@ import { useStream } from '@/composables/useStream';
 import { SEND } from '@/ipc-channels';
 import { toast } from '@/components/ui/sonner';
 
+/**
+ * How long a run request may go without any answer from Core (a start or an error) before
+ * the user hears it may be lost. A run normally starts within a few seconds (its worker
+ * thread loads first).
+ */
+export const RUN_ANSWER_TIMEOUT_MS = 20_000;
+
 export function useTaskExecution() {
   const { t } = useI18n();
-  const { execute, events, isRunning, stop, currentCorrelationId } = useStream();
+  const { execute, events, isRunning, stop, currentCorrelationId, queued, noAnswer } = useStream();
   const executionError = ref<string | null>(null);
+
+  // A run request that went nowhere is said so, instead of the Run button just doing nothing.
+  watch(queued, (isQueued) => {
+    if (isQueued) toast.info(t('tasks.runQueued'));
+  });
+  watch(noAnswer, (none) => {
+    if (!none) return;
+    toast.warning(t('tasks.runNoAnswer'), {
+      description: t('tasks.runNoAnswerHint', {
+        seconds: Math.round(RUN_ANSWER_TIMEOUT_MS / 1000),
+        id: currentCorrelationId.value ?? '',
+      }),
+    });
+  });
 
   let processedCount = 0;
   watch(events, (newEvents) => {
@@ -40,14 +61,19 @@ export function useTaskExecution() {
     breakpoints: string[] = []
   ) {
     executionError.value = null;
-    execute(SEND.TASK_EXEC, {
-      identifier,
-      variables,
-      stepMode,
-      debugMode,
-      ...(cache ? { cache } : {}),
-      ...(breakpoints.length ? { breakpoints } : {}),
-    });
+    console.info(`[run] asking Core to run "${identifier}"`);
+    execute(
+      SEND.TASK_EXEC,
+      {
+        identifier,
+        variables,
+        stepMode,
+        debugMode,
+        ...(cache ? { cache } : {}),
+        ...(breakpoints.length ? { breakpoints } : {}),
+      },
+      { answerTimeoutMs: RUN_ANSWER_TIMEOUT_MS }
+    );
   }
 
   function sendDebugNext() {
