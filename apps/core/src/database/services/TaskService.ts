@@ -11,6 +11,7 @@ import { AlertService } from '@/database/services/AlertService';
 import { sourceHash } from '@utils/workflowFingerprint';
 import { openSourceSecrets } from '@utils/secretBox';
 import { keepInputValues } from '@/hub/keepInputValues';
+import { coreEvents } from '@engine/CoreEvents';
 
 const TASK_TAGS_SUBQUERY = `(
   SELECT COALESCE(json_group_array(tag.label), '[]')
@@ -197,6 +198,7 @@ export class TaskService {
     const count = await TaskModel.query().delete().where({ id: row.id });
     await ProjectMembership.forget('task', row.id);
     await AlertService.deleteForTask(identifier);
+    announceTaskChanged(identifier, 'uninstall');
     return count;
   }
 
@@ -411,6 +413,7 @@ export class TaskService {
       await TagService.setTaskTags(record.id, tagIds);
     }
 
+    announceTaskChanged(identifier, 'hub');
     return TaskService.getByIdentifier(identifier);
   }
 
@@ -459,6 +462,7 @@ export class TaskService {
       await TaskRevisionService.record(record, next, 'edit');
     }
 
+    announceTaskChanged(identifier, 'edit');
     return TaskService.getByIdentifier(identifier);
   }
 
@@ -524,6 +528,7 @@ export class TaskService {
       await TagService.setTaskTags(record.id, tagIds);
     }
 
+    announceTaskChanged(identifier, origin);
     return TaskService.getByIdentifier(identifier);
   }
 
@@ -570,6 +575,7 @@ export class TaskService {
       const normalizedTags = TagService.normalizeLabels(data.tags);
       await TagService.setTaskTags(before.id, await TagService.findOrCreateIds(normalizedTags));
     }
+    announceTaskChanged(identifier, 'reload');
     return TaskModel.query().findOne({ identifier });
   }
 }
@@ -586,4 +592,13 @@ function keepSavedInputs(current: string | null | undefined, next: string): stri
     previous = null;
   }
   return JSON.stringify(keepInputValues(previous, JSON.parse(next)).source);
+}
+
+/**
+ * Tells whoever listens that a workflow changed (`task:changed`): the Server passes it on to
+ * every client as `onTaskChanged`, so a page showing the workflow reloads it, whether the
+ * change came from that page, the CLI, a hub update or the Assistant.
+ */
+function announceTaskChanged(identifier: string, origin: string) {
+  coreEvents.emit('task:changed', { identifier, origin });
 }

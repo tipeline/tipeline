@@ -7,6 +7,7 @@ import { Model } from 'objection';
 import Core from '@engine/Core';
 import { TaskService } from '@database/services/TaskService';
 import { AppService } from '@database/services/AppService';
+import { coreEvents } from '@engine/CoreEvents';
 
 // Installing a workflow file that is already installed, against a real database: what
 // counts as a match, what counts as edited, Replace, and the silent reuse apps and
@@ -319,5 +320,31 @@ describe('app install check and choices', () => {
     ).rejects.toThrow('Workflow chosen for "listRecords" not found');
     expect(await workflowCount()).toBe(0);
     expect(await appCount()).toBe(0);
+  });
+});
+
+// Every change to a workflow is announced, so a page showing it (the desktop's Overview)
+// reloads it, also when the change came from the CLI, a hub update or the Assistant.
+describe('announcing a changed workflow', () => {
+  it('announces an edit, new details, a reload and an uninstall, by identifier', async () => {
+    const heard: Array<{ identifier: string; origin: string }> = [];
+    const listener = (change: { identifier: string; origin: string }) => heard.push(change);
+    coreEvents.on('task:changed', listener);
+    try {
+      const installed = await Core.taskInstallFromContent(workflowYaml('Announced'), dir);
+      const id = installed.identifier;
+      await editSource(id);
+      await TaskService.updateMeta(id, { name: 'Renamed' });
+      await Core.taskReloadContent(id, workflowYaml('Announced', 'v2'), dir);
+      await TaskService.uninstall(id);
+      expect(heard).toEqual([
+        { identifier: id, origin: 'edit' },
+        { identifier: id, origin: 'edit' },
+        { identifier: id, origin: 'reload' },
+        { identifier: id, origin: 'uninstall' },
+      ]);
+    } finally {
+      coreEvents.off('task:changed', listener);
+    }
   });
 });

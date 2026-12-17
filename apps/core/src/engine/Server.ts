@@ -20,6 +20,7 @@ import { IpcTransport } from '@engine/IpcTransport';
 import { WebSocketTransport } from '@engine/WebSocketTransport';
 import { TipelineMcpServer } from '@engine/McpServer';
 import type { ITransport } from '@engine/ITransport';
+import { coreEvents } from '@engine/CoreEvents';
 import { registerTaskHandlers } from './handlers/taskHandlers';
 import { registerVariableHandlers } from './handlers/variableHandlers';
 import { registerTagHandlers } from './handlers/tagHandlers';
@@ -176,6 +177,8 @@ process.on('uncaughtException', (err: Error, origin: string) => {
 
     runner.setBroadcast?.(globalBroadcast);
     Core.setBroadcast(globalBroadcast);
+    // A workflow changed (TaskService): every client hears it, so a page showing it reloads.
+    coreEvents.on('task:changed', (change) => globalBroadcast('onTaskChanged', change));
 
     const mcpServer = new TipelineMcpServer(MCP_PORT, token, globalBroadcast, BIND_HOST);
 
