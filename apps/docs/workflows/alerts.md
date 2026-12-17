@@ -141,9 +141,13 @@ tipeline alert resolve <id...>
 
 ## Good to know
 
-- Runs that aren't saved (a file run, an app runnable with `persist: false`) still raise
-  the alert, without a run to link to.
-- Testing a draft the Assistant wrote doesn't create real alerts: `alert.raise` returns
-  `id: null` and nothing is saved until the draft is marked ready.
+- Runs that aren't saved (an app runnable with `persist: false`) still raise the alert,
+  without a run to link to.
+- Running a workflow file that isn't installed (`tipeline workflow run <file>`) doesn't
+  create alerts: `alert.raise` returns `id: null` and nothing is saved. Such a run gets a new
+  identifier every time, so its alert would link to no workflow, never count up and never be
+  resolved. Install the workflow to get its alerts.
+- Testing a draft the Assistant wrote doesn't create real alerts either, until the draft is
+  marked ready.
 - On a Tipeline Server, you see alerts from the workflows you can see. Dismissing is shared:
   it dismisses the alert for everyone, and it's recorded in the audit log as `alert.dismiss`.
