@@ -1,7 +1,7 @@
 import { HUB_CHECK_INTERVAL_SETTING, HUB_CHECK_INTERVALS, HubPoller, isHubCheckInterval } from '@engine/HubPoller';
 import { RUN_KEEP_DAYS_SETTING, RunHistoryPurger } from '@engine/RunHistoryPurger';
 import { assertNoLocalFiles } from '@utils/localFileReferences';
-import { redactSecretValues } from '@utils/secretBox';
+import { isHiddenStored, redactSecretValues } from '@utils/secretBox';
 import { assertRunVariables } from '@utils/assertPropsVisibility';
 import os from 'node:os';
 import nodePath from 'path';
@@ -1513,14 +1513,16 @@ export default class Core {
 
   /**
    * The values a run's variables ended with (the current-value rows, not the per-iteration
-   * snapshots). Secret variables and env-sourced ones keep their name but never their
-   * value — viewers can read run details too.
+   * snapshots). Secret variables, env-sourced ones and any value sealed because it held a
+   * secret keep their name but never their value — viewers can read run details too.
    */
   private static async pipelineVariableValues(pipeline: { id: number; source?: string | null }) {
     const hidden = (await Core.sensitiveVariableNamesByPipeline([pipeline])).get(pipeline.id);
-    const rows = await PipelineVariableService.getByPipelineId(pipeline.id);
+    const rows = await PipelineVariableService.getForDisplay(pipeline.id);
     return rows.map((row) => {
-      const isHidden = row.scope === 'env' || !!hidden?.has(row.name);
+      // A value sealed because it held a secret, or erased after the run, is hidden too.
+      const isHidden =
+        row.scope === 'env' || !!hidden?.has(row.name) || isHiddenStored(row.value);
       let value: unknown = null;
       if (!isHidden) {
         try {

@@ -62,6 +62,14 @@ export class PipelineVariableService {
     return rows;
   }
 
+  /**
+   * Current-value rows as stored, for showing a run: sealed values stay sealed (unlike
+   * getByPipelineId, which opens them so a run can resume).
+   */
+  static async getForDisplay(pipeline_id: number) {
+    return await PipelineVariableModel.query().where({ pipeline_id }).whereNull('block_id');
+  }
+
   static async getByPipelineIds(pipelineIds: number[], variableName?: string) {
     let query = PipelineVariableModel.query()
       .whereIn('pipeline_id', pipelineIds)
@@ -81,10 +89,13 @@ export class PipelineVariableService {
     return await query;
   }
 
-  /** Forgets a run's sealed values, for when nothing can read them again. */
+  /**
+   * Forgets a run's sealed values, for when nothing can read them again. They read as
+   * "[REDACTED]" from then on, not as an empty value.
+   */
   static async eraseSecrets(pipeline_id: number) {
     await PipelineVariableModel.query()
-      .patch({ value: 'null' })
+      .patch({ value: REDACTED_JSON })
       .where({ pipeline_id })
       .whereNull('block_id')
       .where('value', 'like', 'enc:v1:%');
