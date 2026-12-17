@@ -37,6 +37,7 @@ const LISTEN_CHANNELS = new Set<string>([
   'app:assistant', // main window: open the Assistant panel (from the tray)
   'tray:shown', // tray popover: it was just opened
   'data:changed', // another window changed something Needs you / Running show
+  'task:changed', // Core: a workflow changed (any client), so pages showing it reload it
 ])
 
 function isAllowedListenChannel(channel: string): boolean {

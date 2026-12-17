@@ -327,6 +327,12 @@ export class MessageManager {
       );
     };
 
+    // A workflow changed (an edit, a reload, a hub update, from any client): pages showing
+    // it reload it (useWorkflowChanged).
+    handlers.onTaskChanged = (change: any) => {
+      if (change?.identifier) this.send('task:changed', { identifier: change.identifier, origin: change.origin });
+    };
+
     for (const { resp, type } of STREAM_RESPONSES) {
       handlers[resp] = (response: any) => {
         console.log(`[MessageManager] core event: ${resp}, correlationId: ${response?.correlationId}`);
@@ -350,6 +356,11 @@ export class MessageManager {
     handlers: Record<string, (response: any) => void>
   ): Record<string, (response: any) => void> {
     const local = { ...handlers };
+    // The local Core's workflows aren't the ones shown while a Server is the workspace.
+    const forwardChange = handlers.onTaskChanged;
+    local.onTaskChanged = (change: any) => {
+      if (!CoreClientProxy.isRemote()) forwardChange(change);
+    };
     for (const { resp } of STREAM_RESPONSES) {
       const forward = handlers[resp];
       local[resp] = (response: any) => {
