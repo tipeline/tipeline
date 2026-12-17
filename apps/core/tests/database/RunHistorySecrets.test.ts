@@ -218,3 +218,13 @@ describe('sealing a variable that holds a credential', () => {
     expect((await knex('pipeline_variable').where({ name: 'city' }).first()).value).toBe(JSON.stringify('Lima'));
   });
 });
+
+// Once a run completes its sealed values are erased: they read as hidden, not as empty.
+describe('erasing a completed run\'s secrets', () => {
+  it('replaces sealed values with "[REDACTED]" and leaves the others', async () => {
+    await PipelineVariableService.eraseSecrets(1);
+    const rows = Object.fromEntries((await knex('pipeline_variable').where({ pipeline_id: 1 }).select('name', 'value')).map((r) => [r.name, r.value]));
+    expect(rows.pw).toBe('"[REDACTED]"');
+    expect(rows.city).toBe(JSON.stringify('Lima'));
+  });
+});

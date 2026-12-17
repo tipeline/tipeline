@@ -5,7 +5,7 @@ vi.mock('@database/services/PipelineService', () => ({
 }));
 
 vi.mock('@database/services/PipelineVariableService', () => ({
-  PipelineVariableService: { getByPipelineId: vi.fn() },
+  PipelineVariableService: { getForDisplay: vi.fn() },
 }));
 
 vi.mock('@database/services/GlobalVariableService', () => ({
@@ -41,10 +41,10 @@ describe('Core.pipelineDetail — variables', () => {
 
   it('returns null for an unknown run without reading variables', async () => {
     vi.mocked(PipelineService.getByIdentifierWithActions).mockResolvedValue(null as any);
-    vi.mocked(PipelineVariableService.getByPipelineId).mockReset();
+    vi.mocked(PipelineVariableService.getForDisplay).mockReset();
 
     expect(await Core.pipelineDetail('missing')).toBeNull();
-    expect(PipelineVariableService.getByPipelineId).not.toHaveBeenCalled();
+    expect(PipelineVariableService.getForDisplay).not.toHaveBeenCalled();
   });
 
   it('adds each variable with its parsed final value next to the steps', async () => {
@@ -54,14 +54,14 @@ describe('Core.pipelineDetail — variables', () => {
         { name: 'items', type: 'array' },
       ]) as any
     );
-    vi.mocked(PipelineVariableService.getByPipelineId).mockResolvedValue([
+    vi.mocked(PipelineVariableService.getForDisplay).mockResolvedValue([
       row('total', 42, 'task', 'number'),
       row('items', [{ id: 1 }], 'task', 'array'),
     ] as any);
 
     const result: any = await Core.pipelineDetail('pipe-7');
 
-    expect(PipelineVariableService.getByPipelineId).toHaveBeenCalledWith(7);
+    expect(PipelineVariableService.getForDisplay).toHaveBeenCalledWith(7);
     expect(result.actions).toEqual([{ identifier: 'a1' }]);
     expect(result.variables).toEqual([
       { name: 'total', value: 42, type: 'number', scope: 'task', hidden: false },
@@ -71,7 +71,7 @@ describe('Core.pipelineDetail — variables', () => {
 
   it('lists the runs its sub-workflow steps started', async () => {
     vi.mocked(PipelineService.getByIdentifierWithActions).mockResolvedValue(pipeline([]) as any);
-    vi.mocked(PipelineVariableService.getByPipelineId).mockResolvedValue([]);
+    vi.mocked(PipelineVariableService.getForDisplay).mockResolvedValue([]);
     const child = { identifier: 'child-1', status: 'failed', stepIdentifier: 'a1' };
     vi.mocked(PipelineService.getChildRuns).mockResolvedValueOnce([child] as any);
 
@@ -90,7 +90,7 @@ describe('Core.pipelineDetail — variables', () => {
         { name: 'dbUrl', type: 'string', valueFromEnv: 'DB_URL' },
       ]) as any
     );
-    vi.mocked(PipelineVariableService.getByPipelineId).mockResolvedValue([
+    vi.mocked(PipelineVariableService.getForDisplay).mockResolvedValue([
       row('password', 'hunter2'),
       row('token', 'sk-live-123', 'global'),
       row('company', 'Acme', 'global'),
@@ -107,9 +107,30 @@ describe('Core.pipelineDetail — variables', () => {
     expect(JSON.stringify(result.variables)).not.toMatch(/hunter2|sk-live|postgres/);
   });
 
+  // A value sealed because it held a secret (an _env value, an SSH passphrase in an object),
+  // and one erased once the run completed: hidden like a secret, never opened for the page.
+  it('hides a sealed or erased value, whatever the variable is', async () => {
+    vi.mocked(PipelineService.getByIdentifierWithActions).mockResolvedValue(
+      pipeline([{ name: 'site', type: 'object' }, { name: 'cfg', type: 'object' }, { name: 'empty', type: 'object' }]) as any
+    );
+    vi.mocked(PipelineVariableService.getForDisplay).mockResolvedValue([
+      { pipeline_id: 7, name: 'site', value: 'enc:v1:c2VhbGVk', type: 'object', scope: 'task' },
+      { pipeline_id: 7, name: 'cfg', value: JSON.stringify('[REDACTED]'), type: 'object', scope: 'task' },
+      row('empty', null, 'task', 'object'),
+    ] as any);
+
+    const result: any = await Core.pipelineDetail('pipe-7');
+    const byName = Object.fromEntries(result.variables.map((v: any) => [v.name, v]));
+
+    expect(byName.site).toMatchObject({ value: null, hidden: true });
+    expect(byName.cfg).toMatchObject({ value: null, hidden: true });
+    expect(byName.empty).toMatchObject({ value: null, hidden: false });
+    expect(JSON.stringify(result.variables)).not.toContain('enc:v1:');
+  });
+
   it('falls back to the raw text when a stored value is not JSON', async () => {
     vi.mocked(PipelineService.getByIdentifierWithActions).mockResolvedValue(pipeline([]) as any);
-    vi.mocked(PipelineVariableService.getByPipelineId).mockResolvedValue([
+    vi.mocked(PipelineVariableService.getForDisplay).mockResolvedValue([
       { pipeline_id: 7, name: 'legacy', value: 'not json', type: null, scope: 'task' },
     ] as any);
 

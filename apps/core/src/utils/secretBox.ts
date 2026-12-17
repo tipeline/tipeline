@@ -128,3 +128,8 @@ function mapSecretValues(source: string | null | undefined, map: (value: unknown
   });
   return changed ? JSON.stringify({ ...parsed, pipeline: { ...parsed.pipeline, variables: next } }) : source;
 }
+
+/** Whether a stored value is hidden: still sealed, or erased (REDACTED_JSON) once nothing needs it. */
+export function isHiddenStored(stored: unknown): boolean {
+  return stored === REDACTED_JSON || (typeof stored === 'string' && isSealed(stored));
+}
