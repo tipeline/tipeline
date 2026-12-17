@@ -151,7 +151,8 @@ Reading the file installs nothing. The drawer has its own **Install** button.
   `tipeline/gmail` (Tipeline Hub) or `acme/gmail` (a hub whose namespace is `acme`; see
   [Plugin namespaces](#plugin-namespaces)). A workflow file usually says just `gmail`. When it's
   installed, Tipeline pins each step to one installed plugin: the workflow's own hub's,
-  else Tipeline Hub's, else the only one installed. The install dialog lists the plugins it
+  else Tipeline Hub's, else the only one installed, looking at the plugins that are turned on
+  before those that are off. The install dialog lists the plugins it
   will use and where each came from. When none is installed, it lists every hub that offers
   one (version, author, and whether that hub signs its items) and you pick; when several
   are installed and none comes first, you pick which. The workflow keeps using that exact
