@@ -5,6 +5,12 @@ import { openCredential, sealCredential } from '@utils/secretBox';
 /** Settings that hold a credential: encrypted in the table, plain to everyone who asks here. */
 export const isCredentialSetting = (key: string) => /(_api_key|_token)$/.test(key);
 
+/**
+ * Settings that only their own service reads and writes: never in the settings list, and not
+ * settable through settingsSet. `secret_vaults` holds vault sign-in details (see VaultStore).
+ */
+export const PRIVATE_SETTINGS = ['api_token', 'secret_vaults'];
+
 export class SettingsService {
   static async get(key: string): Promise<string | null> {
     const row = await Settings.query().findById(key);
@@ -18,7 +24,7 @@ export class SettingsService {
   }
 
   static async getAll(): Promise<Record<string, string>> {
-    const rows = await Settings.query().whereNot('key', 'api_token');
+    const rows = await Settings.query().whereNotIn('key', PRIVATE_SETTINGS);
     return Object.fromEntries(
       rows.map((r) => [r.key, isCredentialSetting(r.key) ? (openCredential(r.value) ?? '') : r.value])
     );

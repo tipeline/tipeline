@@ -115,6 +115,7 @@ export default defineConfig({
           items: [
             { text: 'Workflow Files (YAML)', link: '/workflows/files' },
             { text: 'Variables & Templates', link: '/workflows/variables' },
+            { text: 'Secret Vaults', link: '/workflows/secret-vaults' },
             { text: 'Conditions', link: '/workflows/conditions' },
             { text: 'Approvals', link: '/workflows/approvals' },
             { text: 'Alerts', link: '/workflows/alerts' },

@@ -46,7 +46,7 @@ import {
   ArrowRightFromLine, // output
   TriangleAlert, // private output
 } from 'lucide-vue-next';
-import { isExternallySourced, coreValidations } from '@tipeline/schemas';
+import { isExternallySourced, coreValidations, secretRefLabel } from '@tipeline/schemas';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from '@/components/ui/sonner';
 import {
@@ -61,6 +61,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { buildVariableUsageIndex } from '@/utils/variableUsage';
 import { moveVariableToGlobal } from '@/utils/variableToGlobal';
+import { externalSourceText, withSource } from '@/utils/variableSource';
 
 type NewVariableFormInstance = InstanceType<typeof NewVariableForm>;
 type EditVariableFormInstance = InstanceType<typeof EditVariableForm>;
@@ -90,6 +91,7 @@ function getVariableTypeLabel(type: any): string {
 function variableSourceLabel(variable: any): string | null {
   if (variable.valueFromEnv) return t('tasks.builder.variablesPanel.tooltip.sourceEnv', { key: variable.valueFromEnv });
   if (variable.valueFromGlobal) return t('tasks.builder.variablesPanel.tooltip.sourceGlobal', { name: variable.valueFromGlobal });
+  if (variable.valueFromSecret) return t('tasks.builder.variablesPanel.tooltip.sourceVault', { ref: secretRefLabel(variable.valueFromSecret) });
   return null;
 }
 
@@ -133,9 +135,7 @@ function isPrivateOutput(variable: any): boolean {
 }
 
 function displayValue(variable: any) {
-  if (isExternallySourced(variable)) {
-    return variable.valueFromEnv ? `env: ${variable.valueFromEnv}` : `global: ${variable.valueFromGlobal}`;
-  }
+  if (isExternallySourced(variable)) return externalSourceText(variable);
   if (variable.secret && variable.value != null && variable.value !== '') return '••••••••';
   return variable.value;
 }
@@ -331,7 +331,7 @@ const handleSubmit = (payload: any) => {
   }
 
   const variablesCopy = [...props.modelValue];
-  const reactivePayload = reactive({ ...payload });
+  const reactivePayload = reactive(withSource({}, payload));
   const mergedVariables = [...variablesCopy, reactivePayload];
 
   // Updates the parent source model with the new set of variables
@@ -354,8 +354,9 @@ const handleSubmitEdit = (payload: any) => {
     const variablesCopy = [...props.modelValue];
     // Merge onto the existing variable — the edit dialog only knows about a
     // subset of fields, so a full replace would silently drop things like
-    // valueFromEnv/valueFromGlobal/secret/scope.
-    variablesCopy[entryIndex] = { ...variablesCopy[entryIndex], ...payload };
+    // scope. Fields it sets to undefined (an old source, or the value of one read
+    // from elsewhere) are removed.
+    variablesCopy[entryIndex] = withSource(variablesCopy[entryIndex], payload);
 
     // Updates the parent source model with the updated variables
     emit('update:modelValue', variablesCopy);

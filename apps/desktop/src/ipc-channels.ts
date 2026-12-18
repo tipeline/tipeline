@@ -129,6 +129,13 @@ export const SEND = {
   // Result cache
   CACHE_LIST: 'cacheList',
   CACHE_CLEAR: 'cacheClear',
+  // Secret vaults (Settings → Secret vaults, and the variable form's vault source)
+  SECRET_VAULT_LIST: 'secretVaultList',
+  SECRET_VAULT_SAVE: 'secretVaultSave',
+  SECRET_VAULT_REMOVE: 'secretVaultRemove',
+  SECRET_VAULT_TEST: 'secretVaultTest',
+  SECRET_VAULT_TEST_READ: 'secretVaultTestRead',
+  SECRET_VAULT_BROWSE: 'secretVaultBrowse',
   // Agent — stream: run by natural-language prompt, listen on `agent:<correlationId>`
   AGENT_PROMPT: 'agentPrompt',
   AGENT_RUN: 'agentRun',

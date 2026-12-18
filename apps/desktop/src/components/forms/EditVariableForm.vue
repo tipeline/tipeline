@@ -19,11 +19,13 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { coreValidations, isExternallySourced } from '@tipeline/schemas';
+import { coreValidations } from '@tipeline/schemas';
 import VariableComponent from '@/components/variable/VariableComponent.vue';
+import VariableSourceField from '@/components/variable/VariableSourceField.vue';
+import { sourceComplete, sourceFields, sourceOf, type VariableSource } from '@/utils/variableSource';
+import { toast } from '@/components/ui/sonner';
 import ScrollFade from '@/components/ui/ScrollFade.vue';
 import { parseArrayVariableText, parseLenientJsonObject } from '@/utils/lenientJson';
-import { LockIcon } from 'lucide-vue-next';
 
 const { typeOptions, createSchema } = coreValidations.varObject;
 type TypeOption = (typeof typeOptions)[number];
@@ -51,16 +53,13 @@ const isRequired = ref<boolean>(!!props.selectedVariable?.required);
 const isOutput = ref<boolean>(!!props.selectedVariable?.output);
 const visibility = ref<string>(props.selectedVariable?.visibility ?? 'private');
 
-// Variables sourced from env/global vars are resolved by the engine — their
-// value can't be set here, so the value field is dropped from validation.
-const isExternal = computed(() => isExternallySourced(props.selectedVariable ?? {}));
-
-// Which key to look up is still editable even though the resolved value
-// isn't — e.g. pointing an env-sourced variable at a different env var name.
-const isFromEnv = computed(() => !!props.selectedVariable?.valueFromEnv);
-const sourceKeyName = ref<string>(
-  props.selectedVariable?.valueFromEnv ?? props.selectedVariable?.valueFromGlobal ?? ''
-);
+// Where the value comes from: typed here, or read by the engine from the environment, a
+// global or a secret vault. Read from elsewhere, there's no value to type, so the value field
+// is dropped from validation.
+const source = ref<VariableSource>(sourceOf(props.selectedVariable));
+const isExternal = computed(() => source.value.kind !== 'value');
+// A vault value is always secret.
+const fromVault = computed(() => source.value.kind === 'vault');
 
 const formSchema = computed(() => {
   const schema = createSchema(selectedType.value);
@@ -93,12 +92,16 @@ const { handleSubmit, setFieldValue, setFieldError } = useForm({
 });
 
 const onSubmit = handleSubmit((values) => {
+  if (!sourceComplete(source.value)) {
+    toast.error(t('common.fixFormErrors'));
+    return;
+  }
   const payload: any = {
     name: values.name,
     type: values.type,
     label: values.label || undefined,
     description: values.description || undefined,
-    secret: isSecret.value,
+    secret: isSecret.value || fromVault.value,
     readonly: isReadonly.value,
     visibility: visibility.value,
     // undefined drops the key when the parent merges, so unticking clears it.
@@ -107,15 +110,11 @@ const onSubmit = handleSubmit((values) => {
     output: isOutput.value || undefined,
   };
 
-  // Externally-sourced variables have no editable value here — leave it
-  // untouched so the merge in the parent preserves the existing definition.
-  // The source key name (which env/global var to look up) is still editable.
+  // Every source field is sent, the unused ones as undefined, so the parent's merge clears an
+  // old source. A value read from elsewhere drops any written-in one, which would win over it.
+  Object.assign(payload, sourceFields(source.value, props.selectedVariable));
   if (isExternal.value) {
-    if (isFromEnv.value) {
-      payload.valueFromEnv = sourceKeyName.value;
-    } else {
-      payload.valueFromGlobal = sourceKeyName.value;
-    }
+    payload.value = undefined;
   } else {
     const rawValue = (values as any).value;
     const trimmedRaw = typeof rawValue === 'string' ? rawValue.trim() : rawValue;
@@ -151,12 +150,16 @@ function triggerSubmit() {
 }
 
 // Editing usually means changing the value, so the dialog opens with the value
-// field focused (or the env/global name for externally-sourced variables)
+// field focused (or the source's first field for a value read from elsewhere)
 // instead of the first enabled field, Label.
 const valueFieldRef = ref<HTMLElement | null>(null);
+const sourceFieldRef = ref<HTMLElement | null>(null);
 
 function focusValue(event?: Event) {
-  const root = valueFieldRef.value;
+  // Read from elsewhere: the source's own field (env/global name, or the vault path).
+  const root = isExternal.value
+    ? (sourceFieldRef.value?.querySelector<HTMLElement>('[data-source-focus]') ?? null)
+    : valueFieldRef.value;
   if (!root) return;
   const el =
     root.querySelector<HTMLElement>(
@@ -224,31 +227,13 @@ defineExpose({ submit: triggerSubmit, focusValue });
         </FormItem>
       </FormField>
 
-      <FormField v-if="isExternal" name="sourceKeyName">
+      <div ref="sourceFieldRef">
+        <VariableSourceField v-model="source" />
+      </div>
+
+      <!-- keep-value: the typed value survives a trip to another source and back. -->
+      <FormField v-if="!isExternal" v-slot="{ value: fieldValue }" name="value" keep-value>
         <FormItem>
-          <FormLabel class="flex items-center gap-1.5">
-            <LockIcon class="w-3 h-3 text-muted-foreground" />
-            {{ isFromEnv ? 'Environment variable name' : 'Global variable name' }}
-          </FormLabel>
-          <div ref="valueFieldRef">
-            <FormControl>
-              <Input type="text" v-model="sourceKeyName" required />
-            </FormControl>
-          </div>
-        </FormItem>
-      </FormField>
-
-      <FormField v-slot="{ value: fieldValue }" name="value">
-        <FormItem v-if="isExternal">
-          <FormLabel>{{ t('variable.form.value') }}</FormLabel>
-          <FormControl>
-            <div class="text-sm text-muted-foreground italic px-3 py-2 rounded-md border bg-muted/40">
-              {{ isSecret ? '•••••••• (configured elsewhere)' : 'Resolved automatically, not editable here' }}
-            </div>
-          </FormControl>
-        </FormItem>
-
-        <FormItem v-else>
           <FormLabel>{{ t('variable.form.value') }}</FormLabel>
           <div ref="valueFieldRef">
             <FormControl>
@@ -291,12 +276,15 @@ defineExpose({ submit: triggerSubmit, focusValue });
       <div class="flex items-center justify-between rounded-lg border p-3">
         <div>
           <label class="text-sm font-medium">{{ t('variable.form.secret') }}</label>
-          <p class="text-xs text-muted-foreground">{{ t('variable.form.secretDescription') }}</p>
+          <p class="text-xs text-muted-foreground">
+            {{ fromVault ? t('variable.source.alwaysSecret') : t('variable.form.secretDescription') }}
+          </p>
         </div>
         <input
           type="checkbox"
-          :checked="isSecret"
-          class="h-4 w-4 cursor-pointer"
+          :checked="isSecret || fromVault"
+          :disabled="fromVault"
+          class="h-4 w-4 cursor-pointer disabled:cursor-not-allowed"
           @change="(e) => { isSecret = (e.target as HTMLInputElement).checked; }"
         />
       </div>

@@ -39,6 +39,7 @@ const tabs = computed(() => [
   { value: 'SettingsAppearance', label: t('settings.appearance.title') },
   { value: 'SettingsDefaults', label: t('settings.defaults.title') },
   { value: 'SettingsEnvironment', label: t('settings.environment.title') },
+  { value: 'SettingsSecretVaults', label: t('settings.secretVaults.title') },
   { value: 'SettingsAgent', label: t('settings.agent.title') },
   { value: 'SettingsBackup', label: t('settings.backup.title') },
   { value: 'SettingsHubs', label: t('settings.hubs.title') },
@@ -49,7 +50,7 @@ const tabs = computed(() => [
   { value: 'SettingsAbout', label: t('settings.about.title') },
 ]);
 
-// All eleven tabs don't fit a narrow page (smallest window with the sidebar and the Assistant
+// All twelve tabs don't fit a narrow page (smallest window with the sidebar and the Assistant
 // open): the ones that don't fit go into a "More" menu at the end of the row. An invisible copy
 // of the row measures each tab, so the split follows the real label widths in every language.
 const TAB_CLASS =

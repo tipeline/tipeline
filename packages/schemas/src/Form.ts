@@ -30,15 +30,23 @@ export interface FormFieldConfig {
   valueFromEnv?: string;
   valueFromEnvFile?: string;
   valueFromGlobal?: string;
+  valueFromSecret?: { vault: string; path: string; key?: string };
 }
 
 /**
- * A field whose value is resolved by the engine from an environment variable
- * or a global variable — never editable from within a run/build form since
- * anything typed there would be silently discarded at execution time.
+ * A field whose value is resolved by the engine from an environment variable,
+ * a global variable or a secret vault — never editable from within a run/build
+ * form since anything typed there would be silently discarded at execution time.
  */
-export function isExternallySourced(field: Pick<FormFieldConfig, 'valueFromEnv' | 'valueFromGlobal'>): boolean {
-  return !!(field.valueFromEnv || field.valueFromGlobal)
+export function isExternallySourced(
+  field: Pick<FormFieldConfig, 'valueFromEnv' | 'valueFromGlobal' | 'valueFromSecret'>
+): boolean {
+  return !!(field.valueFromEnv || field.valueFromGlobal || field.valueFromSecret)
+}
+
+/** How a vault reference reads in labels: `vault-prod · kv/billing/db#password`. */
+export function secretRefLabel(ref: { vault: string; path: string; key?: string }): string {
+  return `${ref.vault} · ${ref.path}${ref.key ? `#${ref.key}` : ''}`
 }
 
 /**

@@ -137,6 +137,13 @@ export const SEND = {
   // Result cache
   CACHE_LIST: 'cacheList',
   CACHE_CLEAR: 'cacheClear',
+  // Secret vaults (Settings → Secret vaults, and the variable form's vault source)
+  SECRET_VAULT_LIST: 'secretVaultList',
+  SECRET_VAULT_SAVE: 'secretVaultSave',
+  SECRET_VAULT_REMOVE: 'secretVaultRemove',
+  SECRET_VAULT_TEST: 'secretVaultTest',
+  SECRET_VAULT_TEST_READ: 'secretVaultTestRead',
+  SECRET_VAULT_BROWSE: 'secretVaultBrowse',
   // Plugins
   PLUGIN_LIST: 'pluginList',
   PLUGIN_SCAN: 'pluginScan',
@@ -339,6 +346,13 @@ export const CORE = {
   // Result cache
   CACHE_LIST: 'cacheList',
   CACHE_CLEAR: 'cacheClear',
+  // Secret vaults (Settings → Secret vaults, and the variable form's vault source)
+  SECRET_VAULT_LIST: 'secretVaultList',
+  SECRET_VAULT_SAVE: 'secretVaultSave',
+  SECRET_VAULT_REMOVE: 'secretVaultRemove',
+  SECRET_VAULT_TEST: 'secretVaultTest',
+  SECRET_VAULT_TEST_READ: 'secretVaultTestRead',
+  SECRET_VAULT_BROWSE: 'secretVaultBrowse',
   // Plugins
   PLUGIN_LIST: 'pluginList',
   PLUGIN_SCAN: 'pluginScan',
@@ -518,6 +532,13 @@ export const CORE_RESP = {
   // Result cache
   CACHE_LIST: 'onCacheList',
   CACHE_CLEAR: 'onCacheClear',
+  // Secret vaults (Settings → Secret vaults, and the variable form's vault source)
+  SECRET_VAULT_LIST: 'onSecretVaultList',
+  SECRET_VAULT_SAVE: 'onSecretVaultSave',
+  SECRET_VAULT_REMOVE: 'onSecretVaultRemove',
+  SECRET_VAULT_TEST: 'onSecretVaultTest',
+  SECRET_VAULT_TEST_READ: 'onSecretVaultTestRead',
+  SECRET_VAULT_BROWSE: 'onSecretVaultBrowse',
   // Plugins
   PLUGIN_LIST: 'onPluginList',
   PLUGIN_SCAN: 'onPluginScan',
