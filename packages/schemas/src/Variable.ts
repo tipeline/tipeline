@@ -19,6 +19,18 @@ import {
 // --------------------------------------------------
 // Variable type schemas
 // --------------------------------------------------
+
+/**
+ * Where a variable's value is read from a secret vault (HashiCorp Vault, AWS Secrets Manager)
+ * when a run starts: the vault's name on this Core, the secret's path (or AWS name/ARN), and
+ * optionally one key in it. Only this reference is ever saved; the value is fetched per run.
+ */
+export const SecretRefSchema = z.object({
+  vault: z.string().trim().min(1),
+  path: z.string().trim().min(1),
+  key: z.string().trim().min(1).optional(),
+});
+export type SecretRef = z.infer<typeof SecretRefSchema>;
 export const VariableScopeSchema =
   z.enum(['global', 'task', 'core', 'env'] as const) satisfies z.ZodType<VariableScope>;
 
@@ -51,6 +63,7 @@ export const VariableSchema = z.object({
   valueFromEnv: z.string().optional(),
   valueFromEnvFile: z.string().optional(),
   valueFromGlobal: z.string().optional(),
+  valueFromSecret: SecretRefSchema.optional(),
   required: z.boolean().optional().prefault(false),
   description: z.string().optional(),
   label: z.string().optional(),

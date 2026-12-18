@@ -25,6 +25,8 @@ export interface VariableObject {
   /** Only used alongside valueFromEnv. An optional path (supports a leading `~`) to a dotenv-format file to check for valueFromEnv's key before falling back to process.env — lets a task pin its own env file instead of relying on the shared ~/.tipeline/.env or the process environment. */
   valueFromEnvFile?: string;
   valueFromGlobal?: string;
+  /** Read from a secret vault when a run starts (see Settings → Secret vaults). Always secret. */
+  valueFromSecret?: { vault: string; path: string; key?: string };
   required?: boolean;
   description?: string;
   label?: string;

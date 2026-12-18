@@ -132,6 +132,9 @@ want to see in runs, use a workflow variable or a global variable that isn't sec
 file itself is still plain text, so passwords and API keys are safest in a secret global
 variable, unless the environment is the only way to get them to a server.
 
+When credentials already live in **HashiCorp Vault or AWS Secrets Manager**, or a team shares and
+rotates them, read them from there instead: see [Secret Vaults](/workflows/secret-vaults).
+
 ## Environment files
 
 `{{ _env.KEY }}` reads `KEY` from, in this order:
@@ -162,7 +165,8 @@ API_URL=https://staging.example.com
 - `_env` reads the whole environment Core runs with, not only these files, so `{{ _env.HOME }}`
   works too.
 
-A variable can also take its default from the environment or a global variable:
+A variable can also take its default from the environment, a global variable or a
+[secret vault](/workflows/secret-vaults):
 
 ```yaml
 pipeline:
@@ -172,6 +176,9 @@ pipeline:
       secret: true
       valueFromGlobal: apiKey        # or valueFromEnv: API_KEY
 ```
+
+In the workflow builder, a variable's **Value comes from** picks the same: Value, Environment,
+Global or Vault.
 
 A value passed in when the run starts (a run form, `--var`, an app) wins over these defaults.
 
@@ -196,6 +203,9 @@ A value passed in when the run starts (a run form, `--var`, an app) wins over th
   since then can't be recognised. For environment values, that pass also reads back the value
   each step was given from its stored input, so an `.env` token changed since is still found;
   it ran again once for the secret-looking names and stored passphrases.
+- **Values read from a [secret vault](/workflows/secret-vaults)** are never saved, not even
+  encrypted: a run that resumes reads the vault again. How Core signs in to each vault is
+  encrypted like the credentials below.
 - **Assistant API keys, hub tokens and remote tokens** are encrypted in the database the same way.
 - **A value written into a workflow** (`value:` on a secret variable) is encrypted in the
   database, in the workflow and its saved versions; the workflow uses it as usual.

@@ -2,6 +2,8 @@ import { Pipeline } from '@pipeline/Pipeline';
 import { ActionFactory } from '@/action/ActionFactory';
 import { Variable } from '@variable/Variable';
 import { GlobalVariableService } from '@database/services/GlobalVariableService';
+import { SecretSession } from '@/secrets/SecretResolver';
+import { REDACTED_JSON } from '@utils/secretBox';
 import { assertPropsVisibility } from '@utils/assertPropsVisibility';
 import type { CacheMode } from '@tipeline/schemas';
 import type { ParentRun } from '@engine/runner/IJobRunner';
@@ -187,11 +189,25 @@ export class Task {
     this.pipeline.setVariables(variables);
   }
 
+  // This run's vault reads: each secret fetched once, kept in memory only for the run.
+  private secrets = new SecretSession();
+
   async createVariables(rawVariables: Array<any>) {
     const variables = [];
     for (const raw of rawVariables) {
       raw.scope = 'task';
-      if (raw.valueFromEnv) {
+      if (raw.valueFromSecret) {
+        // Always secret, whatever the source says: hidden in output, never stored (see
+        // PipelineRunnerService.startPipeline), read again from the vault when a run resumes.
+        raw.secret = true;
+        if (raw.value === undefined) {
+          try {
+            raw.value = await this.secrets.resolve(raw.valueFromSecret);
+          } catch (error: any) {
+            throw new Error(`Variable "${raw.name}": ${error?.message ?? error}`);
+          }
+        }
+      } else if (raw.valueFromEnv) {
         raw.scope = 'env';
         // A value already present (e.g. a runtime override) takes precedence
         // over the environment default — only fall back to env when unset.
@@ -263,6 +279,8 @@ export class Task {
       // A value that can't come back (see Variable.restoreValue) leaves the variable
       // empty rather than failing the resume.
       const variable = this.pipeline.getVariableByName(record.name);
+      // A vault value isn't stored: the one just read from the vault stays.
+      if (variable?.isFromVault() && record.value === REDACTED_JSON) continue;
       if (variable) {
         if (!variable.restoreValue(value)) {
           console.warn(`[Task] resume: saved value of "${record.name}" no longer fits; left empty`);

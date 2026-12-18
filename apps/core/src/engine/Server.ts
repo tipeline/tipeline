@@ -29,6 +29,7 @@ import { registerSystemHandlers, type ShutdownFn } from './handlers/systemHandle
 import { registerAppHandlers } from './handlers/appHandlers';
 import { registerScheduleHandlers } from './handlers/scheduleHandlers';
 import { registerConnectionHandlers } from './handlers/connectionHandlers';
+import { registerSecretVaultHandlers } from './handlers/secretVaultHandlers';
 import { registerSettingsHandlers } from './handlers/settingsHandlers';
 import { registerPluginHandlers } from './handlers/pluginHandlers';
 import { registerProjectHandlers } from './handlers/projectHandlers';
@@ -98,6 +99,7 @@ function registerHandlers(
   registerHubHandlers(transport);
   registerCacheHandlers(transport);
   registerTrashHandlers(transport);
+  registerSecretVaultHandlers(transport);
 }
 
 // After an uncaught error Core's state can't be trusted, so it stops instead of carrying

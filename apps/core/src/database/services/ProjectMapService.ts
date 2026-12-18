@@ -105,7 +105,7 @@ export function workflowFields(source: unknown): { inputs: string[]; outputs: st
   for (const v of variables) {
     if (!v || typeof v.name !== 'string') continue;
     if (v.output === true) outputs.push(v.name);
-    else if (v.visibility === 'public' && !v.valueFromGlobal && !v.valueFromEnv && !v.valueFromEnvFile) inputs.push(v.name);
+    else if (v.visibility === 'public' && !v.valueFromGlobal && !v.valueFromEnv && !v.valueFromEnvFile && !v.valueFromSecret) inputs.push(v.name);
   }
   return { inputs, outputs, helper: data?.helper === true };
 }

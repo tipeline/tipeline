@@ -18,6 +18,7 @@ import {
   isExternallySourced,
   type FormFieldConfig,
 } from '@tipeline/schemas';
+import { externalSourceText } from '@/utils/variableSource';
 import VariableComponent from '@/components/variable/VariableComponent.vue';
 import { LockIcon } from 'lucide-vue-next';
 
@@ -148,7 +149,7 @@ defineExpose({ submit: triggerSubmit });
               class="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground"
             >
               <LockIcon class="w-3 h-3" />
-              {{ field.valueFromEnv ? `env: ${field.valueFromEnv}` : `global: ${field.valueFromGlobal}` }}
+              {{ externalSourceText(field) }}
             </span>
             <span
               v-if="highlight[field.name] === 'filled'"

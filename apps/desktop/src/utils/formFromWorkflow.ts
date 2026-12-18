@@ -12,6 +12,7 @@ export interface WorkflowVariable {
   secret?: boolean;
   valueFromEnv?: string;
   valueFromGlobal?: string;
+  valueFromSecret?: { vault: string; path: string; key?: string };
 }
 
 // Variables of these types hold live handles (browsers, connections, media) that a
@@ -40,13 +41,14 @@ export function isFormInput(v: WorkflowVariable): boolean {
     !v.output &&
     !NOT_FORM_INPUT.has(v.type ?? 'string') &&
     !v.valueFromEnv &&
-    !v.valueFromGlobal
+    !v.valueFromGlobal &&
+    !v.valueFromSecret
   );
 }
 
 /**
  * Form fields for a workflow's settable variables (public/protected, not outputs, not
- * live-handle types, not sourced from env/globals). Strings named like paths get a file picker,
+ * live-handle types, not sourced from env/globals/vaults). Strings named like paths get a file picker,
  * like emails an email field, like phones a phone field; secret ones a password
  * field (never with their stored value); arrays/objects are edited as JSON.
  */

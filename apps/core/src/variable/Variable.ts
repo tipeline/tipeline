@@ -21,6 +21,8 @@ export class Variable {
   private output: boolean;
   // The environment variable it was read from (valueFromEnv), for telling a passphrase from a port.
   private envKey?: string;
+  // Read from a secret vault (valueFromSecret): its value is never stored, only this reference.
+  private fromVault: boolean;
 
   constructor(variableObject: VariableObject) {
     // Action 1: Set the value or default. A required one stays empty (null) rather than
@@ -55,6 +57,7 @@ export class Variable {
     this.visibility = parsed.visibility ?? 'private';
     this.output = parsed.output ?? false;
     this.envKey = parsed.valueFromEnv ?? (variableObject as any).valueFromEnv;
+    this.fromVault = !!(parsed.valueFromSecret ?? (variableObject as any).valueFromSecret);
     this.value = parsed.value;
   }
 
@@ -226,6 +229,11 @@ export class Variable {
 
   public isSecret() {
     return this.secret;
+  }
+
+  /** Its value comes from a secret vault, so it's never written to the database. */
+  public isFromVault() {
+    return this.fromVault;
   }
 
   public getVisibility() {
