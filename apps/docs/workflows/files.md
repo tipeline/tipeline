@@ -31,6 +31,10 @@ pipeline:                       # required
       valueFromGlobal: name     # optional: default from a global variable
       valueFromEnv: KEY         # optional: default from an environment variable
       valueFromEnvFile: path    # optional: the .env file to read valueFromEnv from
+      valueFromSecret:          # optional: read from a secret vault (always secret)
+        vault: name             # a vault from Settings → Secret vaults
+        path: string            # the secret's path (Vault) or name/ARN (AWS)
+        key: string             # optional: one key; leave out for the whole secret
 
   actions:                      # required
     - group: string             # action category (e.g. browser, string)
@@ -317,7 +321,7 @@ tipeline workflow run monitor.yaml \
 ## Environment Variables
 
 Keep credentials out of the workflow itself. A variable can take its default value from a
-global variable or from the environment:
+global variable, the environment or a secret vault:
 
 ```yaml
 variables:
@@ -329,6 +333,13 @@ variables:
   - name: apiUrl
     type: string
     valueFromEnv: API_URL            # read from the environment
+
+  - name: dbPassword
+    type: string
+    valueFromSecret:                 # read from a secret vault
+      vault: vault-prod
+      path: secret/billing/db
+      key: password
 ```
 
 - **`valueFromGlobal`** reads a global variable (set on the Variables page). This is the usual
@@ -345,7 +356,11 @@ variables:
 
   Add `valueFromEnvFile: ~/path/to/.env` to read the key from a file of your own first.
 
-A value passed in when the run starts (`--var`, a run form, an app) wins over both.
+- **`valueFromSecret`** reads a secret from HashiCorp Vault or AWS Secrets Manager, once per
+  run. It is always secret, never saved and never a run input. Use it when credentials already
+  live in a vault, or a team shares and rotates them. See [Secret Vaults](/workflows/secret-vaults).
+
+A value passed in when the run starts (`--var`, a run form, an app) wins over these.
 
 ### Reading the environment with `_env`
 

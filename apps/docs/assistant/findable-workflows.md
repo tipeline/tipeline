@@ -206,7 +206,7 @@ The assistant can't see a list of allowed values, only the description. Write th
 
 - **Mark what's needed as `required: true`.** The form then asks for whatever the request didn't give, and Run stays off until it's filled in.
 - **Give every input a `label`.** It's shown on the form and it's searched.
-- **Keep credentials out of inputs.** Use `secret: true`, `valueFromGlobal` or `valueFromEnv`. The assistant never sees those variables, and never sees their values.
+- **Keep credentials out of inputs.** Use `secret: true`, `valueFromGlobal`, `valueFromEnv` or `valueFromSecret` ([secret vaults](/workflows/secret-vaults)). The assistant never sees those variables, and never sees their values.
 - **Avoid object and array inputs** in workflows people start by asking. The assistant fills them in poorly. Take plain values and build the object in a step.
 - **Always write `visibility` on every variable.** `public` for inputs people fill in on the overview, `protected` for settings only the assistant, apps and other workflows should pass, `private` for everything else. A variable without one is private, so the assistant never sees it.
 - **Outputs can be `public` or `protected`.** Both reach the assistant. Pick `protected` when only callers need the value.
