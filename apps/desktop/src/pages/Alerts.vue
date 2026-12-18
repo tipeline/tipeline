@@ -356,10 +356,12 @@ const emptyText = computed(() => t(`alerts.page.empty.${tab.value}`));
             </SelectionBar>
           </template>
           <template #expanded="{ row }">
-            <div
-              class="app-markdown text-sm px-2 py-1 max-w-3xl"
-              v-html="renderMarkdown((row as AlertItem).message ?? '')"
-            />
+            <div class="bg-muted/30 border-t px-6 py-4">
+              <div
+                class="app-markdown text-sm max-w-3xl break-words [&_pre]:whitespace-pre-wrap"
+                v-html="renderMarkdown((row as AlertItem).message ?? '')"
+              />
+            </div>
           </template>
         </DataTable>
       </div>
