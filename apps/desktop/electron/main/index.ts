@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell, ipcMain, dialog, protocol, net, session } from 'electron';
+import { app, BrowserWindow, shell, ipcMain, dialog, protocol, net, session, Notification } from 'electron';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -17,6 +17,7 @@ import { isAppTrusted, recordPickedFile, setAppTrusted, wasPicked } from './appF
 import { mediaResponse, playableMediaFile } from './utils/appMedia';
 import { initTray, isAppPath, keepRunning, noteWindowHidden } from './TrayPopover';
 import { isQuitting, markQuitting } from './quitState';
+import { installingNotice, macInstallGuardDeps, updateBeingInstalled } from './utils/updateInstallGuard';
 import { accountFullName } from '@tipeline/utils/accountName';
 import { ensureEnvFile, makeEnvFilePrivate, readEnvFileInfo } from './utils/envFile';
 
@@ -247,6 +248,15 @@ ipcMain.handle(SEND.WINDOW_SHOW, (_event, navigateTo?: unknown) =>
 app.on('before-quit', markQuitting);
 
 app.whenReady().then(() => {
+  // Opened while macOS installs an update ("Restart to update"): starting now would cancel
+  // the install, so this older copy steps aside and the new version opens by itself.
+  const installing = app.isPackaged ? updateBeingInstalled(macInstallGuardDeps(app.getVersion())) : null;
+  if (installing) {
+    console.log(`[AppUpdater] ${installing} is being installed: not starting this copy (${app.getVersion()})`);
+    if (Notification.isSupported()) new Notification({ ...installingNotice(app.getLocale(), installing), silent: true }).show();
+    setTimeout(() => app.exit(0), 500);
+    return;
+  }
   fencePermissions();
   registerAssetProtocol();
   registerDataProtocol();
