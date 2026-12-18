@@ -7,6 +7,7 @@ import {
   OFFICIAL_NAMESPACE,
   isPluginKey,
   namespaceFromName,
+  pluginKey,
   resolvePluginGroup,
 } from '@tipeline/utils';
 
@@ -47,6 +48,29 @@ export async function installedPluginKeys(): Promise<string[]> {
   return ((await PluginService.getAll()) ?? []).map((plugin: any) => plugin.group).filter(isPluginKey);
 }
 
+/** The installed plugin keys, and which of them are turned on. */
+async function installedAndEnabledKeys(): Promise<{ keys: string[]; enabledKeys: string[] }> {
+  const plugins = ((await PluginService.getAll()) ?? []).filter((plugin: any) => isPluginKey(plugin.group));
+  return {
+    keys: plugins.map((plugin: any) => plugin.group),
+    enabledKeys: plugins.filter((plugin: any) => !!plugin.enabled).map((plugin: any) => plugin.group),
+  };
+}
+
+/**
+ * The key a plain group is pinned to: the workflow's own hub's plugin (or, for a workflow not
+ * from a hub, the one added by hand) whether it's on or not, since that's the one it was made
+ * with; otherwise the plugin resolvePluginGroup picks among those turned on, and only when none
+ * is on, among all installed. So a file installed while `localhub/drush` is on and
+ * `tipeline/drush` is off gets `localhub/drush`, not the plugin that's off.
+ */
+function choosePluginKey(group: string, keys: string[], enabledKeys: string[] | undefined, context: PinContext): string | null {
+  const own = pluginKey(context.hubNamespace || LOCAL_NAMESPACE, group);
+  if (keys.includes(own)) return own;
+  const onAndInstalled = enabledKeys?.filter((key) => keys.includes(key));
+  return (onAndInstalled && resolvePluginGroup(group, onAndInstalled, context)) ?? resolvePluginGroup(group, keys, context);
+}
+
 export interface PinContext {
   /** The namespace of the hub the workflow comes from; none for a file, the builder or the Assistant. */
   hubNamespace?: string | null;
@@ -54,6 +78,8 @@ export interface PinContext {
   choices?: Record<string, string>;
   /** Keys to resolve against instead of the installed ones (tests, or what was just installed). */
   keys?: string[];
+  /** Which of `keys` are turned on (read from the installed plugins when `keys` isn't given). */
+  enabledKeys?: string[];
 }
 
 /**
@@ -72,12 +98,13 @@ export async function pinActions(actions: unknown, context: PinContext = {}): Pr
   });
   if (!plain.length) return { unresolved: [] };
 
-  const keys = context.keys ?? (await installedPluginKeys());
+  const installed = context.keys ? { keys: context.keys, enabledKeys: context.enabledKeys } : await installedAndEnabledKeys();
+  const keys = installed.keys;
   const unresolved = new Set<string>();
   for (const step of plain) {
     const group = step.group;
     const chosen = context.choices?.[group];
-    const key = chosen && keys.includes(chosen) ? chosen : resolvePluginGroup(group, keys, context);
+    const key = chosen && keys.includes(chosen) ? chosen : choosePluginKey(group, keys, installed.enabledKeys, context);
     // A key can't be a core group (those have no "/"), so no `source: plugin` is needed.
     if (key) step.group = key;
     else unresolved.add(group);

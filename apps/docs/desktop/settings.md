@@ -7,6 +7,7 @@ Open **Settings** at the bottom of the sidebar.
 | **Appearance** | Light, dark or system theme; language (English, Spanish); the time zone dates are shown in; whether Home shows suggestions from the Hub |
 | **Defaults** | What new workflows and apps start with: the author, and whether a new workflow is marked for this computer's platform. You can still change both in the **New** dialog. Until an author is set, your computer's account name is used, and your first workflow or app saves the name it was made with. |
 | **Environment** | The [environment file](/workflows/variables#environment-files) (`~/.tipeline/.env`) workflows read with `{{ _env.NAME }}`: open it in your text editor, show it in Finder or Explorer, see the names it sets, and make it private if other accounts on the computer can read it |
+| **Secret vaults** | The [HashiCorp Vault and AWS Secrets Manager](/workflows/secret-vaults) vaults workflow variables can read from: add, edit, test or remove one. Sign-in details are stored encrypted and never shown again |
 | **Assistant** | The AI provider, API key and model the [assistant](/assistant#setting-it-up) uses, and its global [instructions](/assistant/instructions) |
 | **Backup** | [Full backup and restore](/desktop/backup) |
 | **Hubs** | The [hubs](/hub) Tipeline installs from and checks for updates |

@@ -3,7 +3,7 @@ import { PipelineVariable } from '@/database/models/PipelineVariable';
 import { TaskService } from './TaskService';
 import { generateIdentifier } from '@tipeline/utils';
 import { Variable } from '@/variable/Variable';
-import { redactSecretValues, seal } from '@utils/secretBox';
+import { REDACTED_JSON, redactSecretValues, seal } from '@utils/secretBox';
 
 export class PipelineRunnerService {
   /** What a run keeps of its workflow: everything but written-in secret values, which go in sealed rows. */
@@ -31,7 +31,12 @@ export class PipelineRunnerService {
         await PipelineVariable.query(trx).insert({
           pipeline_id: created.id,
           name: variable.getName(),
-          value: variable.isSecret() || variable.getScope() === 'env' ? seal(json) : json,
+          // A vault value isn't kept, even sealed: a resumed run reads it from the vault again.
+          value: variable.isFromVault()
+            ? REDACTED_JSON
+            : variable.isSecret() || variable.getScope() === 'env'
+              ? seal(json)
+              : json,
           type: variable.getType() ?? typeof variable.getValue(),
           scope: variable.getScope(),
         });

@@ -124,7 +124,7 @@ async function sealRunSecrets(): Promise<number> {
       }
       const declared: any[] = Array.isArray(source?.pipeline?.variables) ? source.pipeline.variables : [];
       const names = declared
-        .filter((v) => v?.secret || (v?.valueFromGlobal && secretGlobals.has(v.valueFromGlobal)))
+        .filter((v) => v?.secret || v?.valueFromSecret || (v?.valueFromGlobal && secretGlobals.has(v.valueFromGlobal)))
         .map((v) => v.name);
 
       const all = await trx('pipeline_variable').where({ pipeline_id: pipeline.id });

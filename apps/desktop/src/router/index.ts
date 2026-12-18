@@ -19,6 +19,7 @@ import SettingsAppearancePage from '@/pages/settings/SettingsAppearancePage.vue'
 import SettingsAgentPage from '@/pages/settings/SettingsAgentPage.vue';
 import SettingsDefaultsPage from '@/pages/settings/SettingsDefaultsPage.vue';
 import SettingsEnvironmentPage from '@/pages/settings/SettingsEnvironmentPage.vue';
+import SettingsSecretVaultsPage from '@/pages/settings/SettingsSecretVaultsPage.vue';
 import SettingsBackupPage from '@/pages/settings/SettingsBackupPage.vue';
 import SettingsAboutPage from '@/pages/settings/SettingsAboutPage.vue';
 import SettingsPolicyPage from '@/pages/settings/SettingsPolicyPage.vue';
@@ -347,6 +348,11 @@ const routes = [
         path: 'environment',
         name: 'SettingsEnvironment',
         component: SettingsEnvironmentPage,
+      },
+      {
+        path: 'secret-vaults',
+        name: 'SettingsSecretVaults',
+        component: SettingsSecretVaultsPage,
       },
       {
         path: 'agent',

@@ -102,6 +102,7 @@ What decides whether two calls are "the same":
 
 - the inputs (all of them, or the ones in `inputs`),
 - the values it reads from global variables and the environment (`valueFromEnv` and `{{ _env.KEY }}`), so editing `~/.tipeline/.env` starts fresh too,
+- the [secret vault](/workflows/secret-vaults) references it reads (`valueFromSecret`: vault, path and key), but not the secret itself, so rotating a secret doesn't empty the cache before its time,
 - which outputs were asked for, and
 - the workflow itself: **editing the workflow starts fresh**.
 

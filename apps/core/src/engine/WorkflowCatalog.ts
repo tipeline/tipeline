@@ -92,7 +92,8 @@ export function workflowInputs(source: any): WorkflowInput[] {
         !v.secret &&
         !v.valueFromEnv &&
         !v.valueFromEnvFile &&
-        !v.valueFromGlobal
+        !v.valueFromGlobal &&
+        !v.valueFromSecret
     )
     .map((v) => ({
       name: v.name,

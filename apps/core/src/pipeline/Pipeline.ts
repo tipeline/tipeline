@@ -87,6 +87,15 @@ export class Pipeline {
   // token from a channel ID, so each one is kept out of what's shown and stored. See secretTexts.
   private envValues = new Set<string>();
 
+  /**
+   * Takes the values of every `_env.KEY` the workflow's steps read, nested ones included, before
+   * any runs. A run resumed after an approval is a new Pipeline whose earlier steps don't run
+   * again, so without this the values only they read were shown in the clear after the resume.
+   */
+  public noteWorkflowEnvReferences() {
+    this.noteEnvReferences(this.actions.map((action: any) => action.getRawParams?.() ?? action.params));
+  }
+
   /** Takes the values of the `_env.KEY`s in a step's params (Block calls it before filling them in). */
   public noteEnvReferences(params: unknown) {
     for (const key of envKeysIn(params)) {
@@ -243,6 +252,7 @@ export class Pipeline {
 
   private async executeBlock(blockId: number): Promise<void> {
     await this.loadSecretGlobals();
+    this.noteWorkflowEnvReferences();
     const block = new Block(this.actions, this.task, blockId);
     await block.run();
   }

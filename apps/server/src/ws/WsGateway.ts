@@ -82,6 +82,9 @@ const ADMIN_ONLY_COMMANDS = new Set([
   'fullRestore',
   // Opens a file on the server's disk to read the workflows in it.
   'backupCapabilities',
+  // How Core signs in to the organization's secret vaults. Listing them (names, for the
+  // variable form) and reading what a secret is like (never its value) stay open to editors.
+  'secretVaultSave', 'secretVaultRemove', 'secretVaultTest',
   // Same as backup / restore, narrowed to one project (and the globals it uses).
   'projectExport', 'projectImport',
   // The Trash holds every user's deleted workflows and apps (owners aren't kept in Core).
@@ -213,6 +216,9 @@ const ALLOWED_COMMANDS = new Set([
   'hubSetTaskAutoUpdate', 'hubSetAppAutoUpdate', 'hubSetPluginAutoUpdate',
   // Result cache
   'cacheList', 'cacheClear',
+  // Secret vaults
+  'secretVaultList', 'secretVaultSave', 'secretVaultRemove', 'secretVaultTest',
+  'secretVaultTestRead', 'secretVaultBrowse',
   // Trash
   'trashList', 'trashRestore', 'trashDelete', 'trashEmpty',
 ]);

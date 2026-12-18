@@ -17,6 +17,7 @@ export interface WorkflowVariable {
   output?: boolean;
   valueFromEnv?: string;
   valueFromGlobal?: string;
+  valueFromSecret?: { vault: string; path: string; key?: string };
 }
 
 export interface WorkflowSource {
@@ -61,9 +62,10 @@ export function runInputs(source: WorkflowSource | null): RunInput[] {
         !NON_EDITABLE.has(v.type) &&
         (v.visibility ?? 'private') === 'public' &&
         !v.output &&
-        // Filled in by Core from the environment or a global: anything typed here is ignored.
+        // Filled in by Core from the environment, a global or a vault: anything typed here is ignored.
         !v.valueFromEnv &&
-        !v.valueFromGlobal
+        !v.valueFromGlobal &&
+        !v.valueFromSecret
     )
     .map((variable) => ({
       variable,

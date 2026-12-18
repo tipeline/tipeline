@@ -694,7 +694,7 @@ const isEditing = (rowIndex: number, columnId: string) => {
               </TableCell>
             </TableRow>
             <TableRow v-if="expandable && row.getIsExpanded()" class="expanded-row hover:bg-transparent">
-              <TableCell :colspan="row.getVisibleCells().length" class="p-0">
+              <TableCell :colspan="row.getVisibleCells().length" class="p-0 whitespace-normal">
                 <slot name="expanded" :row="row.original" />
               </TableCell>
             </TableRow>

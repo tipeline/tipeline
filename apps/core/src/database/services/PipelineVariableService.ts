@@ -135,12 +135,17 @@ export class PipelineVariableService {
       .whereNull('block_id')
       .first();
     const sealed = !!options.sensitive || isSealed(current?.value);
+    // Redacted while the run is going: a vault variable, whose value is never stored. A step
+    // that sets it keeps it that way (a resumed run reads the vault again).
+    const withheld = current?.value === REDACTED_JSON;
     const json = JSON.stringify(value);
 
-    await PipelineVariableModel.query()
-      .patch({ value: sealed ? seal(json) : json })
-      .where({ pipeline_id, name })
-      .whereNull('block_id');
+    if (!withheld) {
+      await PipelineVariableModel.query()
+        .patch({ value: sealed ? seal(json) : json })
+        .where({ pipeline_id, name })
+        .whereNull('block_id');
+    }
 
     if (snapshot) {
       await PipelineVariableModel.query()
@@ -148,7 +153,7 @@ export class PipelineVariableService {
           pipeline_id,
           block_id: snapshot.blockId,
           name,
-          value: sealed ? REDACTED_JSON : json,
+          value: sealed || withheld ? REDACTED_JSON : json,
           type: snapshot.type ?? typeof value,
           scope: snapshot.scope,
         })

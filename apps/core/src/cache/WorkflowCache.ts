@@ -54,6 +54,11 @@ export class WorkflowCache {
         outsideValues[variable.name] = record?.value ?? null;
       } else if (variable.valueFromEnv) {
         outsideValues[variable.name] = resolveEnvValue(variable.valueFromEnv, variable.valueFromEnvFile) ?? null;
+      } else if (variable.valueFromSecret) {
+        // By its reference, not its value: reading the vault here would fetch a secret just to
+        // key the cache. A rotated secret keeps the stored outputs until their TTL ends.
+        const ref = variable.valueFromSecret;
+        outsideValues[variable.name] = `vault:${ref.vault}:${ref.path}#${ref.key ?? ''}`;
       }
     }
     // `{{ _env.KEY }}` in a step reads the environment too. The key can't hold a dot, so

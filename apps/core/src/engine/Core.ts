@@ -41,7 +41,7 @@ import { WorkflowCache } from '@/cache/WorkflowCache';
 import { toCacheMode } from '@/cache/cacheMode';
 import { CacheService, CACHE_MAX_SIZE_SETTING, type CacheHit } from '@database/services/CacheService';
 import type { CacheMode, WorkflowCacheConfig } from '@tipeline/schemas';
-import { SettingsService } from '@database/services/SettingsService';
+import { PRIVATE_SETTINGS, SettingsService } from '@database/services/SettingsService';
 import { DatabaseManager } from '@database/DatabaseManager';
 import { Parser } from '@utils/Parser';
 import { TaskValidator } from '@validation/TaskValidation';
@@ -2008,7 +2008,7 @@ export default class Core {
       }
       for (const variable of Array.isArray(declared) ? declared : []) {
         if (!variable?.name) continue;
-        if (variable.secret || (variable.valueFromGlobal && secretGlobals.has(variable.valueFromGlobal))) {
+        if (variable.secret || variable.valueFromSecret || (variable.valueFromGlobal && secretGlobals.has(variable.valueFromGlobal))) {
           names.add(variable.name);
         }
       }
@@ -2135,6 +2135,9 @@ export default class Core {
   }
 
   static async settingsSet(key: string, value: string) {
+    if (PRIVATE_SETTINGS.includes(key)) {
+      throw new Error(`"${key}" can't be changed here.`);
+    }
     if (key === CACHE_MAX_SIZE_SETTING && !(Number(value) > 0)) {
       throw new Error('The cache size limit must be a number of MB above 0.');
     }

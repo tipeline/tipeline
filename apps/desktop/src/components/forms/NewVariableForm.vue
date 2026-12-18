@@ -22,6 +22,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { coreValidations } from '@tipeline/schemas';
 import VariableComponent from '@/components/variable/VariableComponent.vue';
+import VariableSourceField from '@/components/variable/VariableSourceField.vue';
+import { sourceComplete, sourceFields, type VariableSource } from '@/utils/variableSource';
+import { toast } from '@/components/ui/sonner';
 import ScrollFade from '@/components/ui/ScrollFade.vue';
 import { parseArrayVariableText, parseLenientJsonObject } from '@/utils/lenientJson';
 
@@ -51,9 +54,16 @@ const isReadonly = ref(false);
 const isRequired = ref(false);
 const isOutput = ref(false);
 const visibility = ref('private');
+// Typed here, or read when the workflow runs from the environment, a global or a secret vault.
+const source = ref<VariableSource>({ kind: 'value' });
+const isExternal = computed(() => source.value.kind !== 'value');
+// A vault value is always secret.
+const fromVault = computed(() => source.value.kind === 'vault');
 
 const formSchema = computed(() => {
-  const baseSchema = createSchema(selectedType.value) as z.ZodType;
+  let baseSchema = createSchema(selectedType.value) as z.ZodType;
+  // Read from elsewhere, there's no value to type.
+  if (isExternal.value && 'omit' in baseSchema) baseSchema = (baseSchema as any).omit({ value: true });
   return toTypedSchema(
     baseSchema.superRefine((data: any, ctx) => {
       const existingNames = new Set((props.variables ?? []).map((v: any) => v.name));
@@ -90,6 +100,26 @@ watch(selectedType, (newType) => {
 });
 
 const onSubmit = handleSubmit((values) => {
+  if (!sourceComplete(source.value)) {
+    toast.error(t('common.fixFormErrors'));
+    return;
+  }
+  const common = {
+    name: values.name,
+    type: values.type,
+    label: values.label || undefined,
+    description: values.description || undefined,
+    secret: isSecret.value || fromVault.value,
+    readonly: isReadonly.value,
+    visibility: visibility.value,
+    required: (isRequired.value && !isOutput.value) || undefined,
+    output: isOutput.value || undefined,
+  };
+  if (isExternal.value) {
+    emit('onSubmit', { ...common, ...sourceFields(source.value) });
+    return;
+  }
+
   const rawValue = (values as any).value;
   let value: any;
 
@@ -114,7 +144,7 @@ const onSubmit = handleSubmit((values) => {
     value = rawValue;
   }
 
-  emit('onSubmit', { name: values.name, type: values.type, label: values.label || undefined, value, description: values.description || undefined, secret: isSecret.value, readonly: isReadonly.value, visibility: visibility.value, required: (isRequired.value && !isOutput.value) || undefined, output: isOutput.value || undefined });
+  emit('onSubmit', { ...common, value });
 });
 
 function triggerSubmit() {
@@ -169,7 +199,10 @@ defineExpose({ submit: triggerSubmit });
         </FormItem>
       </FormField>
 
-      <FormField v-slot="{ value: fieldValue }" name="value">
+      <VariableSourceField v-model="source" />
+
+      <!-- keep-value: the typed value survives a trip to another source and back. -->
+      <FormField v-if="!isExternal" v-slot="{ value: fieldValue }" name="value" keep-value>
         <FormItem>
           <FormLabel>{{ t('variable.form.value') }}</FormLabel>
           <FormControl>
@@ -211,12 +244,15 @@ defineExpose({ submit: triggerSubmit });
       <div class="flex items-center justify-between rounded-lg border p-3">
         <div>
           <label class="text-sm font-medium">{{ t('variable.form.secret') }}</label>
-          <p class="text-xs text-muted-foreground">{{ t('variable.form.secretDescription') }}</p>
+          <p class="text-xs text-muted-foreground">
+            {{ fromVault ? t('variable.source.alwaysSecret') : t('variable.form.secretDescription') }}
+          </p>
         </div>
         <input
           type="checkbox"
-          :checked="isSecret"
-          class="h-4 w-4 cursor-pointer"
+          :checked="isSecret || fromVault"
+          :disabled="fromVault"
+          class="h-4 w-4 cursor-pointer disabled:cursor-not-allowed"
           @change="(e) => { isSecret = (e.target as HTMLInputElement).checked; }"
         />
       </div>
