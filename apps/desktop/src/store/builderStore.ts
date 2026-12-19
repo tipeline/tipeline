@@ -17,7 +17,7 @@ import { i18n } from '@/i18n';
 import { toast } from '@/components/ui/sonner';
 import { renameComponentReferences, renameRunnableReferences } from '@/utils/appRefactor';
 import { mapBindableProps } from '@/utils/appLiteral';
-import { bottomOf, childrenOf, descendantIds, isContainer, refusedInside } from '@/utils/appTree';
+import { bottomOf, childrenOf, closePageGaps, descendantIds, isContainer, refusedInside } from '@/utils/appTree';
 import { itemFields } from '@/utils/listItemFields';
 
 const { RESERVED_BINDING_NAMES } = coreValidations.appObject;
@@ -579,6 +579,13 @@ export const useBuilderStore = defineStore('builder', () => {
     if (changed) touch();
   }
 
+  /** Desktop layout: every grid of the page moved up to close empty rows (one undo step). */
+  function closeGaps(): number {
+    const moved = closePageGaps(selectedPage.value?.components ?? []);
+    updateLayouts(moved);
+    return moved.length;
+  }
+
   // ------------------------------------------------------------------ phone layout
 
   /** The components of one grid: the page's own, or a container's or a tab's. */
@@ -878,6 +885,7 @@ export const useBuilderStore = defineStore('builder', () => {
     moveComponent,
     clearPage,
     updateLayouts,
+    closeGaps,
     ensureWorkflowAlias,
     saveRunnable,
     deleteRunnable,
