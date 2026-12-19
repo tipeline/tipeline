@@ -2608,6 +2608,10 @@
       "refreshShort": "fresh"
     },
     "componentName": "Component name",
+    "closeGaps": {
+      "label": "Close gaps",
+      "hint": "Move components up to fill empty rows, on every grid of this page"
+    },
     "clearPage": {
       "title": "Clear page",
       "description": "Remove every component from \"{name}\"? This is saved immediately and cannot be undone."
