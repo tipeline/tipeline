@@ -10,7 +10,7 @@ Apps are a desktop feature: you build them in the App Builder and open them from
 
 | Concept | What it is |
 |---|---|
-| **Page** | A 12-column grid of components, in rows of 10px (`layout: { x, y, w, h }`, with `x`/`w` in columns, `y`/`h` in rows). An app has one or more pages; a page can be hidden from the page menu and reached only by navigation. |
+| **Page** | A 12-column grid of components, in rows of 10px (`layout: { x, y, w, h }`, with `x`/`w` in columns, `y`/`h` in rows). An app has one or more pages; a page can be hidden from the page menu and reached only by navigation; while it's open, the menu keeps the page you came from marked. |
 | **Component** | Something drawn on the page: Text, Button, KPI Card, Table. Each has an **ID** used to reference it from bindings. |
 | **Runnable** | A named connection from a page to a workflow. It either **runs** the workflow (inputs in, outputs back) or **reads the history** of its past runs. |
 | **Action** | What happens on an event: run a runnable, navigate, set state, show a message. Actions run in order; a failed run stops the rest. |
@@ -174,8 +174,20 @@ When Desktop finds something you may already have, it asks before installing:
   shares it unless you choose to install a copy.
 
 Apps installed from a hub use `{ hub: <catalog id> }` references instead: the hub install
-installs (or reuses) each workflow from the same hub. A `hub` reference can't be installed
-from a local file.
+installs (or reuses) each workflow from the same hub, or links an identical copy you
+installed from a file and haven't changed. A `hub` reference can't be installed from a local
+file.
+
+After the install the app keeps both, `{ hub: <catalog id>, identifier: <installed id> }`. If that
+workflow is deleted and installed again from the hub (a new identifier), the app still finds
+it.
+
+Each hub workflow must take the `inputs` and return the `outputs` the app's runnables use: an
+installed copy that doesn't is updated from the hub first, and the app isn't installed when
+even the hub's version doesn't. Later, an update of one of those workflows that would drop an
+input or output a runnable uses (or add a required input it doesn't set, or make an output
+secret) is held for your review, like a plugin update that would break workflows. See
+[Workflow updates that would break what uses them](/hub#workflow-updates-that-would-break-what-uses-them).
 
 ### Components
 

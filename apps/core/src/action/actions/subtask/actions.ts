@@ -13,6 +13,7 @@ import { assertPropsVisibility } from '@utils/assertPropsVisibility';
 import { Parser } from '@utils/Parser';
 import { PipelineVariableService } from '@database/services/PipelineVariableService';
 import { submitDetachedJob } from '@engine/worker/SubmitDetachedJob';
+import { TrashService } from '@database/services/TrashService';
 import type { ParentRun } from '@engine/runner/IJobRunner';
 
 type ExecParams = z.infer<typeof validations.subtask.exec.runtime.schema>;
@@ -40,6 +41,18 @@ export class GroupSubtask {
    * stream live to the parent's run; it only shows up afterwards in pipeline history.
    * A child that waits for an approval needs `async: true` and `identifier`. A file run
    * (`path`) isn't saved, so it can't wait.
+   *
+   * A workflow published to a hub names the workflows it calls from the same hub with `hub`
+   * (their catalog identifier) instead of `identifier`. Installing it from the hub installs
+   * them too, or reuses the ones already installed, and stores both `hub` and `identifier`.
+   * Runs use `identifier`, so nothing is downloaded at run time. If that workflow was
+   * removed and installed again, the run finds it by `hub`. Installing such a file from disk
+   * works once the workflow it names is installed from a hub.
+   *
+   * Set `muteAlerts: true` to keep the child (and everything it runs) from raising or
+   * resolving alerts; the parent decides what to raise from the outputs. The child's run
+   * still lists each alert it would have raised. Emails the child sends aren't affected:
+   * for those, a child takes an input such as `notify`.
    *
    * @param params - The input parameters.
    * @param task - The parent task instance.
@@ -70,6 +83,19 @@ export class GroupSubtask {
    * ```
    * @example
    * ```yaml
+   * # In a workflow published to a hub: call another workflow from the same hub, quietly
+   * - group: subtask
+   *   name: exec
+   *   params:
+   *     hub: drupal-health-summary
+   *     muteAlerts: true
+   *     props:
+   *       site: '{{ site }}'
+   *     outputs:
+   *       summary: summary   # parent ← child
+   * ```
+   * @example
+   * ```yaml
    * # Fire a subtask in the background and continue immediately (no outputs allowed)
    * - group: subtask
    *   name: exec
@@ -91,7 +117,10 @@ export class GroupSubtask {
     | { taskIdentifier: string; started: true }
   > {
     const parsed = validations.subtask.exec.runtime.validate(params);
-    const { identifier, path, props, outputs, async: runAsync } = parsed;
+    const { path, props, outputs, async: runAsync, hub: hubRef, muteAlerts } = parsed;
+    let identifier = parsed.identifier;
+    // Alerts stay muted all the way down once a parent muted them.
+    const alertsMutedBy = task.getAlertsMutedBy() ?? (muteAlerts ? task.getName() : null);
 
     if (runAsync && outputs && Object.keys(outputs).length > 0) {
       throw new Error(
@@ -129,7 +158,17 @@ export class GroupSubtask {
         );
       }
 
-      const record = await TaskService.getByIdentifier(identifier);
+      let record = await TaskService.getByIdentifier(identifier);
+      if (!record && hubRef) {
+        // Installed again from its hub since (a new identifier): found by its hub reference,
+        // locally. Nothing is fetched from the hub at run time.
+        const found = await GroupSubtask.hubCopy(hubRef, task);
+        if (found) {
+          identifier = found.identifier;
+          record = await TaskService.getByIdentifier(identifier);
+        }
+        if (!record) throw new Error(await GroupSubtask.missingChildMessage(hubRef, parsed.identifier, task));
+      }
       if (!record) {
         throw new Error(`Sub-workflow not found: identifier "${identifier}"`);
       }
@@ -157,8 +196,9 @@ export class GroupSubtask {
           variables: props ?? {},
           callStack: [...parentCallStack, identifier],
           shouldSave: task.getShouldSave(),
-          ...(parent ? { parent } : {}),
+          ...(parent ? { parent: alertsMutedBy ? { ...parent, alertsMutedBy } : parent } : {}),
           ...(task.getStartedBy() ? { startedBy: task.getStartedBy()! } : {}),
+          ...(alertsMutedBy ? { alertsMutedBy } : {}),
         });
 
         return { taskIdentifier: identifier, started: true };
@@ -198,6 +238,7 @@ export class GroupSubtask {
       newTask.setCacheMode(task.getCacheMode());
       newTask.setParentRun(parent ?? null);
       newTask.setStartedBy(task.getStartedBy());
+      newTask.setAlertsMutedBy(alertsMutedBy);
 
       if (props && Object.keys(props).length !== 0) {
         await newTask.updateVariablesFromProps(props as any);
@@ -276,6 +317,27 @@ export class GroupSubtask {
     }
 
     return false;
+  }
+
+  /**
+   * The workflow installed from the parent's hub under this catalog id; for a parent not
+   * from a hub, the one copy installed from any hub under it.
+   */
+  private static async hubCopy(ref: string, task: Task) {
+    const parentRecord: any = task.getIdentifier() ? await TaskService.getByIdentifier(task.getIdentifier()) : null;
+    return await TaskService.findHubCopy(ref, parentRecord?.hub_id ?? null);
+  }
+
+  /** Says which workflow is missing and how to get it back, rather than "unknown identifier". */
+  private static async missingChildMessage(ref: string, identifier: string | undefined, task: Task) {
+    const parentRecord: any = task.getIdentifier() ? await TaskService.getByIdentifier(task.getIdentifier()) : null;
+    const trashed = identifier ? await TrashService.findByIdentifier('task', identifier) : null;
+    const name = trashed?.name ?? ref;
+    const from = parentRecord?.hub_name ? ` from hub "${parentRecord.hub_name}"` : ' from its hub';
+    return (
+      `"${task.getName()}" needs "${name}"${from}. Install it again from the Hub` +
+      `${trashed ? ', or restore it from the Trash' : ''}.`
+    );
   }
 
   /**

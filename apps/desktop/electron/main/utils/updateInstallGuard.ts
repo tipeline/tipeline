@@ -31,8 +31,7 @@ export interface InstallGuardDeps {
 export function updateBeingInstalled(deps: InstallGuardDeps): string | null {
   if (deps.platform !== 'darwin') return null;
   try {
-    const stateFile = path.join(deps.homeDir, 'Library', 'Caches', `${BUNDLE_ID}.ShipIt`, 'ShipItState.plist');
-    const state = JSON.parse(deps.readFile(stateFile));
+    const state = JSON.parse(deps.readFile(shipItStateFile(deps.homeDir)));
     if (typeof state?.updateBundleURL !== 'string') return null;
     const staged = deps.bundleVersion(fileURLToPath(state.updateBundleURL).replace(/\/+$/, ''));
     if (!staged || !isOlderVersion(deps.currentVersion, staged)) return null;
@@ -40,6 +39,11 @@ export function updateBeingInstalled(deps: InstallGuardDeps): string | null {
   } catch {
     return null;
   }
+}
+
+/** ShipIt's request, written when "Restart to update" is clicked and left in place afterwards. */
+export function shipItStateFile(homeDir: string): string {
+  return path.join(homeDir, 'Library', 'Caches', `${BUNDLE_ID}.ShipIt`, 'ShipItState.plist');
 }
 
 /** The real checks, for this Mac. */

@@ -13,16 +13,20 @@ export const validations = {
       runtime: z.object({
         identifier: z.string().optional(),
         path: z.string().optional(),
+        hub: z.string().optional(),
         props: z.record(z.string(), z.unknown()).optional(),
         outputs: z.record(z.string(), z.string()).optional(),
         async: z.boolean().optional(),
+        muteAlerts: z.boolean().optional(),
       }),
       creation: z.object({
         identifier: z.string().optional(),
         path: z.string().optional(),
+        hub: z.string().optional(),
         props: orTemplateString(z.record(z.string(), z.unknown())).optional(),
         outputs: z.record(z.string(), z.string()).optional(),
         async: z.boolean().optional(),
+        muteAlerts: z.boolean().optional(),
       }),
     },
     {
@@ -40,6 +44,11 @@ export const validations = {
           description: 'Identifier of the child task to execute.',
         },
         path: { description: 'File path to the child task definition (alternative to identifier).' },
+        hub: {
+          description:
+            'Catalog identifier of a workflow on the same hub, for workflows published to a hub. Installing from the hub ' +
+            'installs or reuses that workflow and sets identifier. Choosing another workflow clears it.',
+        },
         props: { description: 'Key-value pairs passed as input variables to the child task.' },
         outputs: { description: 'Mapping of child task output variable names to local variable names.' },
         async: {
@@ -47,6 +56,11 @@ export const validations = {
             'Run the child task in the background without waiting for it to finish. The parent continues immediately. ' +
             'Cannot be combined with outputs, since the child has not produced a result yet when the parent moves on. ' +
             'Needed when the child waits for an approval (use identifier: a file run is not saved, so it cannot wait).',
+        },
+        muteAlerts: {
+          description:
+            'Keep the child task (and the workflows it runs) from raising or resolving alerts. Its run notes each alert it ' +
+            'would have raised. Emails it sends are not affected.',
         },
       },
     }

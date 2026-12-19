@@ -37,6 +37,11 @@ vi.mock('@database/services/HubUpdateEventService', () => ({
   HubUpdateEventService: { setAttention: vi.fn(), recordUpdated: vi.fn() },
 }));
 vi.mock('@database/services/TaskService', () => ({ TaskService: service() }));
+// No installed workflow or app calls the one being updated.
+vi.mock('@database/services/WorkflowUsageService', async (original) => ({
+  ...(await original<typeof import('@database/services/WorkflowUsageService')>()),
+  WorkflowUsageService: { calledBy: vi.fn(async () => []), usedBy: vi.fn(async () => []) },
+}));
 vi.mock('@database/services/AppService', () => ({ AppService: service() }));
 vi.mock('@database/services/PluginService', () => ({ PluginService: service() }));
 

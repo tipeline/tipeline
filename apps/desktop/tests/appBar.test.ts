@@ -80,4 +80,33 @@ describe('AppRunner app row', () => {
     expect(authorOnly.get('[data-testid="app-bar"]').text()).toMatch(/by Ana$/);
   });
 
+  it('on a page left out of the menu, keeps the tab of the menu page it was opened from', async () => {
+    const w = mountRunner({
+      source: app(page('overview', 'Overview'), page('sites', 'Sites'), page('site', 'Site', false)),
+    });
+    const host = () => w.getComponent('[data-page]').props('host') as any;
+    await w.findAll('button')[1].trigger('click');
+    host().navigate('site', { id: 7 });
+    await w.vm.$nextTick();
+    expect(w.find('[data-page="site"]').exists()).toBe(true);
+    // Marked, but not announced as the current page.
+    expect(w.get('[aria-current]').text()).toBe('Sites');
+    expect(w.get('[aria-current]').attributes('aria-current')).toBe('true');
+    expect(w.get('[aria-current]').classes()).toContain('border-foreground');
+
+    // Clicking it goes back to the list.
+    await w.get('[aria-current]').trigger('click');
+    expect(w.find('[data-page="sites"]').exists()).toBe(true);
+    expect(w.get('[aria-current="page"]').text()).toBe('Sites');
+  });
+
+  it('opened straight onto a page left out of the menu, marks no tab', () => {
+    const w = mountRunner({
+      source: app(page('overview', 'Overview'), page('sites', 'Sites'), page('site', 'Site', false)),
+      initialPageId: 'site',
+    });
+    expect(w.find('[data-page="site"]').exists()).toBe(true);
+    expect(w.find('[aria-current]').exists()).toBe(false);
+  });
+
 });

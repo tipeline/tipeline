@@ -1,0 +1,42 @@
+version: 1.1.0
+name: Site Summary
+description: |
+  Version 1.1.0 renames the output `summary` to `report`: an update that breaks Site Status.
+
+  Helper for the sub-workflows example hub. Takes a site name and returns a one-line
+  summary of it. It also raises an alert each time it runs, so you can see that a caller
+  with `muteAlerts: true` keeps it quiet.
+author: Tipeline
+helper: true
+tags: [example, hub]
+
+pipeline:
+  variables:
+    - type: string
+      name: site
+      label: Site
+      value: acme-shop
+      visibility: public
+
+    - type: string
+      name: report
+      label: Report
+      value: ''
+      visibility: public
+      output: true
+
+  actions:
+    - group: variable
+      name: set
+      label: Write the summary
+      params:
+        name: report
+        value: '{{ site }} is up, 120 ms average response'
+
+    - group: alert
+      name: raise
+      label: Report the check
+      params:
+        title: 'Summary ran for {{ site }}'
+        level: warning
+        key: 'summary-{{ site }}'

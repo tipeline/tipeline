@@ -6770,10 +6770,20 @@ exports[`step editor fields > subtask.exec 1`] = `
     "required": false,
     "type": "ZodBoolean",
   },
+  "hub": {
+    "input": "string",
+    "required": false,
+    "type": "ZodString",
+  },
   "identifier": {
     "input": "string",
     "required": false,
     "type": "ZodString",
+  },
+  "muteAlerts": {
+    "input": "checkbox",
+    "required": false,
+    "type": "ZodBoolean",
   },
   "outputs": {
     "input": "record",

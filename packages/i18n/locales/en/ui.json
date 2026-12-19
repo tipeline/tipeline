@@ -2074,7 +2074,22 @@
         "result_changed": "its result is a different type"
       },
       "installAnyway": "Install {version} anyway",
-      "install": "Install {version}"
+      "install": "Install {version}",
+      "callerBreaks": "Workflows and apps that would stop working",
+      "callerBreaksNote": "These calls won't fit {version}. Fix them after installing, or keep your current version.",
+      "callerStep": "{name}, step {step}",
+      "callerRunnable": "{name}, page {page}, runnable {runnable}",
+      "wouldBreak": "Would stop working: {names}",
+      "issue": {
+        "no_input": "input \"{name}\" is gone",
+        "private_input": "input \"{name}\" is private now",
+        "output_as_input": "input \"{name}\" is an output now",
+        "required_input": "needs the new input \"{name}\"",
+        "no_output": "output \"{name}\" is gone",
+        "private_output": "output \"{name}\" is private now",
+        "secret_output": "output \"{name}\" is secret now",
+        "type": "\"{name}\" has another type"
+      }
     },
     "checkForUpdates": "Check for updates",
     "checkingForUpdates": "Checking for updates…",
@@ -2114,6 +2129,14 @@
     "policy": {
       "notAllowed": "not allowed",
       "blockedTitle": "Your organization doesn't allow \"{hub}\""
+    },
+    "subworkflows": {
+      "title": "Workflows it uses",
+      "install": "Installed with it",
+      "link": "Your installed copy, linked to this hub (it will update from there)",
+      "installed": "Already installed from this hub",
+      "notOnHub": "Not on this hub",
+      "separateCopies": "Install separate copies instead of linking the ones you installed from a file"
     }
   },
   "search": {
@@ -3464,7 +3487,8 @@
     "savedTo": "→ saved to {name}",
     "raisedAlert": "This run raised an alert: | This run raised {n} alerts:",
     "alertQuiet": "(dismissed earlier, so it stayed quiet)",
-    "alertResolved": "(resolved since)"
+    "alertResolved": "(resolved since)",
+    "mutedAlerts": "Not raised (alerts muted by {by}): {titles} | Not raised (alerts muted by {by}): {titles}"
   },
   "agentInstructions": {
     "length": "{count} / {max} characters. They go with every request: shorter is better."
@@ -4160,5 +4184,14 @@
     "hintTitle": "Tipeline is still running",
     "hintBodyMac": "It keeps running in the menu bar. To quit it, use Quit Tipeline there or turn this off in Settings → About.",
     "hintBody": "It keeps running in the notification area. To quit it, use Quit Tipeline there or turn this off in Settings → About."
+  },
+  "workflowNotes": {
+    "modifiedBefore": "Uses a modified copy of",
+    "modifiedAfter": "Changes to it affect every workflow that uses it.",
+    "missing": "Step {step} needs \"{name}\", which isn't installed. Install it again from the Hub.",
+    "missingInTrash": "Step {step} needs \"{name}\", which is in the Trash. Restore it, or install it again from the Hub.",
+    "contractBefore": "Step {step} no longer fits",
+    "fromHub": "From the hub: {name}. Choosing another workflow makes this a plain call.",
+    "badgeExplain": "{n} note about the workflows it uses | {n} notes about the workflows it uses"
   }
 }

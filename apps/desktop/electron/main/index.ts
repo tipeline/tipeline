@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import { execFile, spawn } from 'node:child_process';
 import { MessageManager } from './MessageManager';
 import { AgentService } from './AgentService';
-import { installAppUpdate, pendingUpdateVersion, startAppUpdater } from './utils/AppUpdater';
+import { installAppUpdate, pendingUpdateVersion, startAppUpdater, updateMarkerFile } from './utils/AppUpdater';
+import { endInstallingPanel, installedByShipIt, macShipItRelaunchDeps, openedAfterUpdate } from './utils/updateRelaunch';
 import { checkCoreVersion, getAutoStart, launchIfNeeded, restartCore, setAutoStart } from './utils/CoreLauncher';
 import { SEND } from './utils/ipc-channels';
 import { initDetachedWindows, openDetachedWindow } from './DetachedWindows';
@@ -261,7 +262,22 @@ app.whenReady().then(() => {
   registerAssetProtocol();
   registerDataProtocol();
   registerMediaProtocol();
+  // macOS's installer opens the new version in the background: bring its window to the front,
+  // then close the "Installing" panel the old version left up.
+  // The marker comes from the copy that quit; ShipIt's own files tell it apart without one.
+  const afterUpdate =
+    openedAfterUpdate(updateMarkerFile()) || (app.isPackaged && installedByShipIt(macShipItRelaunchDeps()));
   createWindow();
+  if (afterUpdate) {
+    const shown = win!;
+    shown.webContents.once('did-finish-load', () => {
+      endInstallingPanel(updateMarkerFile());
+      if (shown.isDestroyed()) return;
+      app.focus({ steal: true });
+      shown.show();
+      shown.focus();
+    });
+  }
   initTray({ preload, indexHtml, devServerUrl: VITE_DEV_SERVER_URL, showMain: showMainWindow, openAssistant: openAssistantInMainWindow });
   startAppUpdater(() => win).catch((err) => console.warn('[AppUpdater]', err?.message ?? err));
 });

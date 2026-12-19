@@ -34096,6 +34096,12 @@ exports[`what the Assistant is told about each action > describe_actions for eve
         "type": "string",
       },
       {
+        "description": "Catalog identifier of a workflow on the same hub, for workflows published to a hub. Installing from the hub installs or reuses that workflow and sets identifier. Choosing another workflow clears it.",
+        "name": "hub",
+        "required": false,
+        "type": "string",
+      },
+      {
         "description": "Key-value pairs passed as input variables to the child task.",
         "name": "props",
         "required": false,
@@ -34110,6 +34116,12 @@ exports[`what the Assistant is told about each action > describe_actions for eve
       {
         "description": "Run the child task in the background without waiting for it to finish. The parent continues immediately. Cannot be combined with outputs, since the child has not produced a result yet when the parent moves on. Needed when the child waits for an approval (use identifier: a file run is not saved, so it cannot wait).",
         "name": "async",
+        "required": false,
+        "type": "boolean",
+      },
+      {
+        "description": "Keep the child task (and the workflows it runs) from raising or resolving alerts. Its run notes each alert it would have raised. Emails it sends are not affected.",
+        "name": "muteAlerts",
         "required": false,
         "type": "boolean",
       },

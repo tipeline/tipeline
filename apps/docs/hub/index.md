@@ -133,7 +133,7 @@ Click a card to see the item in full before installing it. The drawer shows the 
 description, and what Tipeline read from the item's file:
 
 - **Workflows**: what they ask for, what they return, how many steps they have, plugins
-  they need, and what they can access.
+  they need, the workflows they use from the same hub, and what they can access.
 - **Apps**: their pages, the workflows they install, and what those workflows can access
   together.
 - **Plugins**: their action group, license, the npm packages they install and the files in
@@ -157,8 +157,26 @@ Reading the file installs nothing. The drawer has its own **Install** button.
   one (version, author, and whether that hub signs its items) and you pick; when several
   are installed and none comes first, you pick which. The workflow keeps using that exact
   plugin, through updates too, until you change it.
+  **Workflows that use other workflows.** A hub workflow can run other workflows from the
+  same hub as steps (see [Workflows that call workflows](/hub/publishing#workflows-that-call-workflows)).
+  Installing it brings them along, and the install dialog lists each one:
+
+  - **Installed with it**: not installed yet, so it's installed too, with the same plugin
+    and signature checks. What it can access is part of what the dialog shows.
+  - **Already installed from this hub**: that copy is used. There's only ever one copy of
+    each hub workflow, shared by everything that uses it.
+  - **Your installed copy, linked to this hub**: you installed the same workflow from a
+    file and haven't changed it. Instead of a second copy, that one is linked to the hub and
+    updates from there from now on. Tick **Install separate copies** to get a copy of its own
+    instead (`--separate-copies` in the CLI).
+
+  If a workflow it uses is installed but doesn't take an input (or return an output) the new
+  workflow needs, Tipeline updates it from the hub first. If even the hub's version doesn't
+  have it, nothing is installed and the message names the workflow and the missing names.
+  A workflow that would end up calling itself isn't installed either.
 - **Apps** install the workflows they use from the same hub too (or reuse them if they're
-  already installed).
+  already installed, or link an identical copy you installed from a file). Each workflow
+  must take the inputs and return the outputs the app's runnables use, checked the same way.
 - **Plugins** are downloaded into `~/.tipeline/plugins/hubs/<hub id>/`, and Tipeline installs their npm
   packages (`npm ci`, from their lockfile) when they list any (see [Packages](/hub/plugins#packages)). That runs code
   from the hub, so Tipeline asks first: only continue if you trust the hub. A new plugin starts **turned off**. Turn it on in **Plugins**.
@@ -231,6 +249,35 @@ From there you can keep your version until the workflows are fixed, or choose
 The check reads each action's declared settings and result type. It can't see a change in the
 shape of a result, such as a field an object no longer has, so read the publisher's notes for
 a major version.
+
+### Workflow updates that would break what uses them
+
+Workflows and apps that use a workflow rely on its inputs and outputs. Before a new version
+of a hub workflow is installed, Tipeline checks every installed workflow that runs it as a
+step, and every app runnable that runs it. An update is held when the new version:
+
+- no longer has an input or output one of them uses, or made it private;
+- has a new required input (with no default) that one of them doesn't set;
+- returns an output as a type the caller's variable can never hold (a number that became a
+  list). A type that may still fit, like a number that became text, isn't held.
+
+Like a plugin update, a held workflow update waits under **Hub → Updates**, and **Review
+update** names each workflow step or app runnable and what it would miss. You can keep your
+version, or choose **Install … anyway**. From the CLI:
+`tipeline hub update workflow <identifier> --accept-breaking`.
+
+A workflow can't tell when an output keeps its name but starts meaning something else. That's
+why publishers give such a change a new catalog identifier (see
+[Workflows that call workflows](/hub/publishing#workflows-that-call-workflows)).
+
+**Changing a workflow others use.** You can edit a hub workflow in the builder; the copy stays
+shared, and the workflows that use it say *Uses a modified copy of …* on their Overview and on
+the step. The next hub update replaces your change, as for any hub workflow.
+
+**Removing one.** Deleting a workflow that others use warns first and names them (the CLI asks,
+or takes `--yes`). It goes to the Trash. A workflow whose step needs it then fails with
+*"Status" needs "Summary" from hub "Acme". Install it again from the Hub, or restore it from the
+Trash.* Either way the step finds it again without being edited.
 
 ### Plugin updates that ask for more
 

@@ -1,7 +1,9 @@
 import { app, type BrowserWindow } from 'electron';
+import path from 'node:path';
 import type { AppUpdater } from 'electron-updater';
 import { stopCoreForUpdate } from './CoreLauncher';
 import { markQuitting } from '../quitState';
+import { showInstallingPanel } from './updateRelaunch';
 
 // Releases are signed and notarized from 0.1.2 on; macOS refuses to apply an update to an
 // unsigned app, so people on an earlier build reinstall by hand once. See RELEASING.md.
@@ -12,6 +14,12 @@ const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 let updater: AppUpdater | null = null;
 let readyVersion: string | null = null;
+let windowOf: () => BrowserWindow | null = () => null;
+
+/** Left by the copy that quits to install, removed by the one that opens after it. */
+export function updateMarkerFile(): string {
+  return path.join(app.getPath('userData'), 'update-relaunch.json');
+}
 
 /** Checks GitHub releases and downloads in the background; installing waits for the user. */
 export async function startAppUpdater(
@@ -19,6 +27,7 @@ export async function startAppUpdater(
   enabled = AUTO_UPDATE_ENABLED && app.isPackaged
 ): Promise<void> {
   if (!enabled) return;
+  windowOf = getWindow;
 
   // Loaded only when on, and through default because it's a CommonJS module.
   const { autoUpdater } = (await import('electron-updater')).default;
@@ -51,6 +60,16 @@ export async function installAppUpdate(interrupt = false): Promise<{ installing:
   if (!ready) return { installing: false, activeRuns };
   // quitAndInstall closes the windows first: closing must quit, not hide to the tray.
   markQuitting();
+  // Nothing of Tipeline may stay open while macOS swaps the app, so this panel (another process)
+  // says what's going on until the new version opens.
+  const win = windowOf();
+  const bounds = win && !win.isDestroyed() && win.isVisible() ? win.getBounds() : null;
+  showInstallingPanel({
+    markerFile: updateMarkerFile(),
+    version: readyVersion,
+    locale: app.getLocale(),
+    center: bounds ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 } : undefined,
+  });
   updater.quitAndInstall();
   return { installing: true };
 }

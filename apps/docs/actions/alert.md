@@ -17,8 +17,10 @@ the key. Dismissing an alert acknowledges it: later raises keep it quiet until
 `alert.resolve` closes it, unless one is louder than before (a dismissed warning
 raised as critical), which puts it back in Needs you. Runs that aren't saved still raise it (with no run link);
 a draft's test run, or a run of a workflow file that isn't installed, doesn't save one.
+Neither does a sub-workflow whose parent set `muteAlerts`: its run and the parent's run list
+the alert as not raised, and the step returns `isNew: false` with `mutedBy` (the parent's name).
 
-**Returns:** `{ id, key, count, isNew }`.
+**Returns:** `{ id, key, count, isNew }`, plus `mutedBy` when alerts were muted.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|

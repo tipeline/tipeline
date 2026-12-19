@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { reactive } from 'vue';
-import { createPinia } from 'pinia';
+import { createPinia, setActivePinia } from 'pinia';
 
 const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), {
@@ -19,6 +19,8 @@ import { invokeCore } from '@/utils/invoke';
 import { SEND } from '@/ipc-channels';
 import ApprovalsWidget from '@/components/app/widgets/ApprovalsWidget.vue';
 import { APP_RUNTIME } from '@/components/app/appRuntimeKey';
+import { approvalDecisions } from '@/composables/useRunChanges';
+import { useStreamStore } from '@/store/stream';
 
 const pending = [
   {
@@ -43,10 +45,12 @@ function mountLive(
   props: Record<string, unknown> = {},
   runnables = reactive<Record<string, any>>({})
 ) {
+  const pinia = createPinia();
+  setActivePinia(pinia);
   return mount(ApprovalsWidget, {
     props: { props, componentId: 'inbox' },
     global: {
-      plugins: [i18n, createPinia()],
+      plugins: [i18n, pinia],
       provide: {
         [APP_RUNTIME as symbol]: { appIdentifier: () => 'app-1', runnables },
       },
@@ -82,6 +86,7 @@ describe('ApprovalsWidget', () => {
       .mockResolvedValueOnce({ pipelineIdentifier: 'p-1', approved: false });
     const wrapper = mountLive();
     await flushPromises();
+    const decisionsBefore = approvalDecisions.value;
 
     await wrapper.findAll('textarea')[0].setValue('  too much ');
     const reject = wrapper
@@ -97,6 +102,8 @@ describe('ApprovalsWidget', () => {
       comment: 'too much',
     });
     expect(wrapper.text()).not.toContain('Pay INV-1?');
+    // Runs components in this window are told, to refresh now.
+    expect(approvalDecisions.value).toBe(decisionsBefore + 1);
     expect(wrapper.emitted('event')).toEqual([
       [
         'decided',
@@ -151,6 +158,27 @@ describe('ApprovalsWidget', () => {
     vi.advanceTimersByTime(15000);
     await flushPromises();
     expect(invokeCore).toHaveBeenCalledTimes(3);
+    wrapper.unmount();
+  });
+
+  it('drops a request decided elsewhere as soon as its run moves on', async () => {
+    vi.mocked(invokeCore).mockResolvedValueOnce(pending).mockResolvedValue([pending[1]]);
+    const wrapper = mountLive();
+    await flushPromises();
+    const event = (pipelineIdentifier: string) => ({
+      type: 'action' as const,
+      correlationId: 'c',
+      taskIdentifier: 'wf-pay',
+      pipelineIdentifier,
+      timestamp: Date.now(),
+    });
+    useStreamStore().addEvent(event('unrelated'));
+    await flushPromises();
+    expect(invokeCore).toHaveBeenCalledTimes(1);
+    useStreamStore().addEvent(event('p-1'));
+    await flushPromises();
+    expect(invokeCore).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).not.toContain('Pay INV-1?');
     wrapper.unmount();
   });
 
