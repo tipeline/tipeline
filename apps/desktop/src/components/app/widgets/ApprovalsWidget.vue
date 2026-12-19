@@ -9,6 +9,7 @@ import ApprovalCard, {
 } from '@/components/approvals/ApprovalCard.vue';
 import { invokeCore } from '@/utils/invoke';
 import { SEND } from '@/ipc-channels';
+import { notifyApprovalDecided, onStreamEvent } from '@/composables/useRunChanges';
 import { APP_RUNTIME } from '../appRuntimeKey';
 
 // Runs of the app's workflows that are waiting at an approval step. Approving or
@@ -83,6 +84,8 @@ async function decide(
     items.value = items.value.filter(
       (i) => i.pipelineIdentifier !== item.pipelineIdentifier
     );
+    // Runs components (this window) show the run moving on now, not on their next poll.
+    notifyApprovalDecided();
     emit('event', 'decided', {
       lastDecision: {
         pipelineIdentifier: item.pipelineIdentifier,
@@ -109,6 +112,13 @@ const anyRunning = computed(() =>
 watch(anyRunning, (running, was) => {
   if (was && !running) void refresh();
 });
+
+// A listed run moving again means it was decided somewhere else (the Approvals page,
+// another window or client): drop it now rather than on the next poll.
+onStreamEvent(
+  (event) => items.value.some((i) => i.pipelineIdentifier === event.pipelineIdentifier),
+  () => void refresh()
+);
 
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
@@ -141,7 +151,7 @@ onBeforeUnmount(() => clearInterval(timer));
         <RefreshCw class="size-3.5" :class="{ 'animate-spin': loading }" />
       </Button>
     </div>
-    <div class="flex-1 min-h-0 overflow-auto p-3 space-y-2">
+    <div class="flex-1 min-h-0 overflow-auto p-3 space-y-3">
       <p v-if="loadError" class="text-xs text-destructive m-0 px-1">
         {{ loadError }}
       </p>

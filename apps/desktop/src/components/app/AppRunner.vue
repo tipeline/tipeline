@@ -48,6 +48,19 @@ const currentPage = computed(
   () => pages.value.find((p) => p.id === pageId.value) ?? null
 );
 
+// The tab to mark: the current page's, or on a page left out of the menu (a record's
+// page opened from a table row) the menu page it was reached from, so you keep your
+// place. Opened straight onto such a page, no tab is marked.
+const markedPageId = ref<string | null>(null);
+watch(
+  [pageId, menuPages],
+  ([id, menu]) => {
+    if (menu.some((p) => p.id === id)) markedPageId.value = id;
+    else if (!menu.some((p) => p.id === markedPageId.value)) markedPageId.value = null;
+  },
+  { immediate: true }
+);
+
 // The app row: "by Ana · v1.4", leaving out whatever the app doesn't set.
 const barMeta = computed(() => {
   const parts: string[] = [];
@@ -192,11 +205,13 @@ const drawerOpen = computed({
             type="button"
             class="flex items-center gap-1.5 pt-1.5 pb-2 px-0.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors focus-visible:outline-none focus-visible:bg-accent"
             :class="
-              pageId === page.id
+              markedPageId === page.id
                 ? 'border-foreground text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             "
-            :aria-current="pageId === page.id ? 'page' : undefined"
+            :aria-current="
+              markedPageId === page.id ? (pageId === page.id ? 'page' : 'true') : undefined
+            "
             @click="mainHost.navigate(page.id, {})"
           >
             <component

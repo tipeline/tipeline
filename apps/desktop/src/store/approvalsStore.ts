@@ -5,6 +5,7 @@ import { SEND } from '@/ipc-channels';
 import { invokeCore } from '@/utils/invoke';
 import { useConnectionStore } from '@/store/connectionStore';
 import { useStreamStore } from '@/store/stream';
+import { notifyApprovalDecided } from '@/composables/useRunChanges';
 
 const POLL_MS = 30_000;
 
@@ -69,10 +70,10 @@ export const useApprovalsStore = defineStore('approvals', () => {
     void refresh();
     timer = setInterval(() => void refresh(), POLL_MS);
     const stream = useStreamStore();
+    // The newest event, not the count: the log is capped at 500, so its length stops changing.
     const stopEnds = watch(
-      () => stream.events.length,
-      () => {
-        const latest = stream.events[stream.events.length - 1];
+      () => stream.events[stream.events.length - 1],
+      (latest) => {
         if (latest && (latest.type === 'end' || latest.type === 'end_all'))
           void refresh();
       }
@@ -118,6 +119,8 @@ export const useApprovalsStore = defineStore('approvals', () => {
         (i) => i.pipelineIdentifier !== item.pipelineIdentifier
       );
       known?.delete(item.pipelineIdentifier);
+      // An app's Runs component open in this window shows the run moving on right away.
+      notifyApprovalDecided();
     } finally {
       deciding.value = null;
       void refresh();

@@ -9,6 +9,7 @@ import { invokeCore } from '@/utils/invoke';
 import { SEND } from '@/ipc-channels';
 import { formatDuration } from '@/utils/formatDuration';
 import { openInWindow, windowPaths } from '@/utils/detachedWindows';
+import { useRunChanges } from '@/composables/useRunChanges';
 import { APP_RUNTIME } from '../appRuntimeKey';
 import AppSkeleton from './AppSkeleton.vue';
 
@@ -73,8 +74,15 @@ const statuses = computed<string[] | undefined>(() =>
   Array.isArray(props.props.statuses) && props.props.statuses.length ? [...props.props.statuses] : undefined
 );
 
+// A refresh asked for while one is loading runs once that one is done, so a change
+// that lands mid-load isn't lost until the next poll.
+let again = false;
 async function refresh() {
-  if (!live.value || loading.value) return;
+  if (!live.value) return;
+  if (loading.value) {
+    again = true;
+    return;
+  }
   loading.value = true;
   try {
     runs.value = await invokeCore<AppRun[]>(SEND.APP_RUNS_LIST, {
@@ -89,17 +97,22 @@ async function refresh() {
   } finally {
     loading.value = false;
   }
+  if (again) {
+    again = false;
+    return refresh();
+  }
   schedule();
 }
 
-// Quick refreshes while something runs (to see it finish), slow ones otherwise.
+// Quick refreshes while something runs or waits (to see it finish, or move on once
+// someone decides its approval elsewhere), slow ones otherwise.
 const FAST_MS = 3000;
 const SLOW_MS = 30000;
 let timer: ReturnType<typeof setTimeout> | undefined;
 function schedule() {
   clearTimeout(timer);
   if (!live.value) return;
-  const busy = runs.value.some((r) => r.status === 'running' || r.status === 'pending');
+  const busy = runs.value.some((r) => ACTIVE.has(r.status));
   timer = setTimeout(() => void refresh(), busy ? FAST_MS : SLOW_MS);
 }
 
@@ -113,6 +126,17 @@ const runningNow = computed(() =>
     .join(',')
 );
 watch(runningNow, () => void refresh());
+
+// An approval decided here (the Approvals component, the Approvals page) or a listed
+// run's progress from anywhere: a waiting run that was approved shows as running now,
+// not on the next poll. Progress of a run already shown running is left to the poll.
+useRunChanges(
+  () => void refresh(),
+  (event) => {
+    const run = runs.value.find((r) => r.pipelineIdentifier === event.pipelineIdentifier);
+    return !!run && (run.status !== 'running' || ['end', 'end_all', 'error'].includes(event.type));
+  }
+);
 watch([workflows, statuses, () => props.props.limit], () => void refresh());
 
 // The clock for live durations.

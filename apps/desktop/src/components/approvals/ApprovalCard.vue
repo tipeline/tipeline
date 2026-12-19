@@ -78,50 +78,64 @@ function decide(approved: boolean) {
 </script>
 
 <template>
-  <div class="rounded-md border space-y-2" :class="compact ? 'p-2.5' : 'p-4'">
-    <div>
-      <p class="font-medium m-0" :class="compact ? 'text-sm' : 'text-base'">
-        {{ item.title }}
-      </p>
-      <p class="text-xs text-muted-foreground m-0">
-        <slot name="workflow">{{ item.workflowName }}</slot>
-        <template v-if="item.trigger?.type === 'app'">
-          ·
-          {{ t('approvals.fromApp', { name: item.trigger.appName }) }}</template
+  <!-- Title and details read as body text; the parts (what, who/when, details, comment,
+       buttons) are spaced apart so they don't run together, in a narrow column too. -->
+  <div class="rounded-md border space-y-3" :class="compact ? 'p-3' : 'p-4'">
+    <div class="space-y-2">
+      <div>
+        <p
+          class="font-semibold leading-snug m-0"
+          :class="compact ? 'text-sm' : 'text-base'"
         >
-        <template v-if="item.requestedBy">
-          ·
-          {{ t('approvals.requestedBy', { who: item.requestedBy }) }}</template
-        >
-        <template v-if="requested"> · {{ requested }}</template>
-      </p>
-      <p v-if="item.details" class="text-xs mt-1 mb-0 whitespace-pre-wrap">
+          {{ item.title }}
+        </p>
+        <p class="text-xs leading-5 text-muted-foreground mt-0.5 mb-0">
+          <slot name="workflow">{{ item.workflowName }}</slot>
+          <template v-if="item.trigger?.type === 'app'">
+            ·
+            {{
+              t('approvals.fromApp', { name: item.trigger.appName })
+            }}</template
+          >
+          <template v-if="item.requestedBy">
+            ·
+            {{
+              t('approvals.requestedBy', { who: item.requestedBy })
+            }}</template
+          >
+          <template v-if="requested"> · {{ requested }}</template>
+        </p>
+      </div>
+      <p
+        v-if="item.details"
+        class="text-sm leading-relaxed m-0 whitespace-pre-wrap break-words"
+      >
         {{ item.details }}
       </p>
       <p
         v-if="expires"
-        class="text-xs mt-1 mb-0 inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"
+        class="text-xs leading-5 m-0 flex items-center gap-1 text-amber-600 dark:text-amber-400"
       >
-        <Clock class="size-3" />{{ expires }}
+        <Clock class="size-3 shrink-0" />{{ expires }}
       </p>
       <p
         v-if="item.approvers?.length && !locked"
-        class="text-xs text-muted-foreground mt-1 mb-0"
+        class="text-xs leading-5 text-muted-foreground m-0"
       >
         {{ t('approvals.approvers', { who: item.approvers.join(', ') }) }}
       </p>
     </div>
     <p
       v-if="locked"
-      class="text-xs text-muted-foreground m-0 inline-flex items-center gap-1"
+      class="text-xs leading-5 text-muted-foreground m-0 flex items-center gap-1"
     >
-      <Lock class="size-3" />{{ lockedReason }}
+      <Lock class="size-3 shrink-0" />{{ lockedReason }}
     </p>
     <Textarea
       v-if="!locked"
       v-model="comment"
-      rows="1"
-      class="min-h-8 text-xs"
+      rows="2"
+      class="min-h-14 text-sm"
       :placeholder="t('approvals.comment')"
       :disabled="disabled"
     />
@@ -132,7 +146,7 @@ function decide(approved: boolean) {
         variant="link"
       />
     </div>
-    <div v-if="!locked" class="flex gap-2 justify-end items-center">
+    <div v-if="!locked" class="flex flex-wrap gap-2 justify-end items-center">
       <div v-if="cancelable && !disabled" class="mr-auto">
         <CancelRunButton
           :target="{ pipelineIdentifier: item.pipelineIdentifier }"

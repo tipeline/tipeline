@@ -10,7 +10,7 @@ Apps are a desktop feature: you build them in the App Builder and open them from
 
 | Concept | What it is |
 |---|---|
-| **Page** | A 12-column grid of components, in rows of 10px (`layout: { x, y, w, h }`, with `x`/`w` in columns, `y`/`h` in rows). An app has one or more pages; a page can be hidden from the page menu and reached only by navigation. |
+| **Page** | A 12-column grid of components, in rows of 10px (`layout: { x, y, w, h }`, with `x`/`w` in columns, `y`/`h` in rows). An app has one or more pages; a page can be hidden from the page menu and reached only by navigation; while it's open, the menu keeps the page you came from marked. |
 | **Component** | Something drawn on the page: Text, Button, KPI Card, Table. Each has an **ID** used to reference it from bindings. |
 | **Runnable** | A named connection from a page to a workflow. It either **runs** the workflow (inputs in, outputs back) or **reads the history** of its past runs. |
 | **Action** | What happens on an event: run a runnable, navigate, set state, show a message. Actions run in order; a failed run stops the rest. |
