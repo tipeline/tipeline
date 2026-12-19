@@ -124,6 +124,12 @@ export class TrashService {
     });
   }
 
+  /** The newest trash item for this identifier, if one is in the Trash. */
+  static async findByIdentifier(kind: TrashKind, identifier: string): Promise<{ id: number; name: string } | null> {
+    const row = await this.knex()('trash_item').where({ kind, identifier }).orderBy('id', 'desc').first();
+    return row ? { id: row.id, name: row.name } : null;
+  }
+
   static async list(): Promise<TrashListItem[]> {
     const rows = await this.knex()('trash_item').orderBy('deleted_at', 'desc').orderBy('id', 'desc');
     const projects = new Map<string, string>(

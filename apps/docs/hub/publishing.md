@@ -92,6 +92,50 @@ workflows:
 
 See [Shipping workflows with an app](/apps#shipping-workflows-with-an-app).
 
+### Workflows that call workflows
+
+A workflow on a hub can run another workflow from the **same hub** as a step. Name it by its
+catalog id with `hub:`, not by `identifier` (that's random per computer) or `path`:
+
+```yaml
+- group: subtask
+  name: exec
+  params:
+    hub: drupal-health-summary
+    props:
+      site: '{{ site }}'
+    outputs:
+      summary: summary   # parent ← child
+```
+
+- Installing the workflow installs the ones it names, or reuses the copies already installed
+  from your hub. A hub workflow that calls another by `identifier` or `path` isn't installed:
+  those only exist on your computer.
+- Same hub only. A value with `:` or `/` (another hub) is refused.
+- There is one copy of each workflow, always the latest: no version ranges. **Export** keeps
+  `hub:` and leaves out the local identifier, so an exported file is ready to publish.
+- To test from disk, install the workflows it names from your hub first (a
+  [local-folder hub](#layout) works). A file with `hub:` then installs against them.
+
+**What Tipeline checks.** The names a caller uses are the contract: the `props` it sets must
+be public or protected inputs of the other workflow, and the `outputs` it reads must not be
+private. An update that drops or renames one of them, or adds a required input with no
+default, is held for every user who has a workflow or app relying on it (see
+[Workflow updates that would break what uses them](/hub#workflow-updates-that-would-break-what-uses-them)).
+
+**What Tipeline can't check.** An output that keeps its name but starts returning something
+else (other units, another shape, a list where there was one item) looks the same. When you
+change what an input or output means, publish the workflow under a **new catalog id**
+(`drupal-health-summary-2`) and move your workflows to it. People's installed workflows keep
+the old one until they update to versions that use the new one.
+
+**Alerts and notifications.** A workflow run as a step raises its own alerts. A caller that
+wants to decide for itself sets `muteAlerts: true` on the step: the other workflow (and what it
+runs) raises and resolves nothing, and its run lists what it would have raised. Core can't tell
+a notification email from a workflow whose job is sending email, so a workflow that notifies
+should take a boolean input, by convention `notify` (default `true`), and wrap its email steps
+in a condition on it. Callers pass `notify: false`.
+
 ### Plugins
 
 `file` points to a **zip** of the plugin folder: `index.mjs` (or `index.js`) at its root,

@@ -69,6 +69,15 @@ const plugin = computed(() => preview.value?.plugin);
 // Known once an install of this version was tried and held back (Core checks the staged
 // package; the preview doesn't run plugin code).
 const breaks = computed<any[]>(() => plugin.value?.problems ?? []);
+// A workflow update: the installed workflows and apps that call it and wouldn't fit the new version.
+const callerBreaks = computed<any[]>(() => workflow.value?.breaks ?? []);
+const callerLink = (problem: any) => `${problem.caller.type === 'app' ? '/apps' : '/tasks'}/${problem.caller.identifier}`;
+const callerWhere = (problem: any) =>
+  problem.caller.type === 'app'
+    ? t('hub.review.callerRunnable', { name: problem.caller.name, page: problem.page ?? '', runnable: problem.runnable ?? '' })
+    : t('hub.review.callerStep', { name: problem.caller.name, step: problem.step ?? '' });
+const callerIssues = (problem: any) =>
+  (problem.issues ?? []).map((issue: any) => t(`hub.review.issue.${issue.kind}`, { name: issue.name })).join(', ');
 
 // One line per kind of change, leaving out the kinds with nothing in them.
 const contract = computed(() => {
@@ -104,7 +113,7 @@ async function install() {
   installing.value = true;
   try {
     const payload: Record<string, unknown> = { identifier: props.identifier };
-    if (breaks.value.length) payload.acceptBreaking = true;
+    if (breaks.value.length || callerBreaks.value.length) payload.acceptBreaking = true;
     const updated = await invokeCore<any>(UPDATE_CHANNEL[props.type], payload);
     emit('updated', updated);
     emit('update:modelValue', false);
@@ -147,6 +156,23 @@ async function install() {
       </div>
 
       <template v-if="workflow">
+        <section v-if="callerBreaks.length" class="space-y-1" data-testid="review-caller-breaks">
+          <h4 class="text-xs font-medium text-destructive uppercase tracking-wide m-0">
+            {{ t('hub.review.callerBreaks') }}
+          </h4>
+          <ul class="m-0 pl-4 list-disc space-y-0.5 max-h-48 overflow-y-auto scroll-fade">
+            <li v-for="(problem, index) in callerBreaks" :key="index">
+              <RouterLink :to="callerLink(problem)" class="font-medium hover:underline" @click="emit('update:modelValue', false)">
+                {{ callerWhere(problem) }}
+              </RouterLink>:
+              {{ callerIssues(problem) }}
+            </li>
+          </ul>
+          <p class="text-xs text-muted-foreground m-0">
+            {{ t('hub.review.callerBreaksNote', { version: preview.toVersion }) }}
+          </p>
+        </section>
+
         <section v-if="contract.length" class="space-y-1">
           <h4 class="text-xs font-medium text-muted-foreground uppercase tracking-wide m-0">
             {{ t('hub.review.contract') }}
@@ -279,7 +305,7 @@ async function install() {
       </Button>
       <Button
         v-if="preview"
-        :variant="breaks.length ? 'destructive' : 'default'"
+        :variant="breaks.length || callerBreaks.length ? 'destructive' : 'default'"
         :disabled="installing"
         @click="install"
       >
@@ -287,7 +313,9 @@ async function install() {
         {{
           installing
             ? t('hub.updating')
-            : t(breaks.length ? 'hub.review.installAnyway' : 'hub.review.install', { version: preview.toVersion })
+            : t(breaks.length || callerBreaks.length ? 'hub.review.installAnyway' : 'hub.review.install', {
+                version: preview.toVersion,
+              })
         }}
       </Button>
     </template>

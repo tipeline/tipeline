@@ -2074,7 +2074,22 @@
         "result_changed": "su resultado es de otro tipo"
       },
       "installAnyway": "Instalar la {version} de todos modos",
-      "install": "Instalar {version}"
+      "install": "Instalar {version}",
+      "callerBreaks": "Flujos de trabajo y apps que dejarían de funcionar",
+      "callerBreaksNote": "Estas llamadas no encajarán con la {version}. Corrígelas después de instalarla, o quédate con tu versión actual.",
+      "callerStep": "{name}, paso {step}",
+      "callerRunnable": "{name}, página {page}, ejecutable {runnable}",
+      "wouldBreak": "Dejarían de funcionar: {names}",
+      "issue": {
+        "no_input": "la entrada \"{name}\" ya no existe",
+        "private_input": "la entrada \"{name}\" ahora es privada",
+        "output_as_input": "la entrada \"{name}\" ahora es una salida",
+        "required_input": "necesita la nueva entrada \"{name}\"",
+        "no_output": "la salida \"{name}\" ya no existe",
+        "private_output": "la salida \"{name}\" ahora es privada",
+        "secret_output": "la salida \"{name}\" ahora es secreta",
+        "type": "\"{name}\" tiene otro tipo"
+      }
     },
     "checkForUpdates": "Buscar actualizaciones",
     "checkingForUpdates": "Buscando actualizaciones…",
@@ -2114,6 +2129,14 @@
     "policy": {
       "notAllowed": "no permitido",
       "blockedTitle": "Tu organización no permite \"{hub}\""
+    },
+    "subworkflows": {
+      "title": "Flujos de trabajo que usa",
+      "install": "Se instala con él",
+      "link": "Tu copia instalada, vinculada a este hub (se actualizará desde allí)",
+      "installed": "Ya instalado desde este hub",
+      "notOnHub": "No está en este hub",
+      "separateCopies": "Instalar copias aparte en vez de vincular las que instalaste desde un archivo"
     }
   },
   "search": {
@@ -3464,7 +3487,8 @@
     "savedTo": "→ guardado en {name}",
     "raisedAlert": "Esta ejecución generó una alerta: | Esta ejecución generó {n} alertas:",
     "alertQuiet": "(descartada antes, así que quedó en silencio)",
-    "alertResolved": "(resuelta después)"
+    "alertResolved": "(resuelta después)",
+    "mutedAlerts": "No generada (alertas silenciadas por {by}): {titles} | No generadas (alertas silenciadas por {by}): {titles}"
   },
   "agentInstructions": {
     "length": "{count} / {max} caracteres. Se envían con cada petición: mejor cortas."
@@ -4160,5 +4184,14 @@
     "hintTitle": "Tipeline sigue en marcha",
     "hintBodyMac": "Sigue en la barra de menús. Para cerrarlo, usa Salir de Tipeline allí o desactiva esto en Ajustes → Acerca de.",
     "hintBody": "Sigue en el área de notificaciones. Para cerrarlo, usa Salir de Tipeline allí o desactiva esto en Ajustes → Acerca de."
+  },
+  "workflowNotes": {
+    "modifiedBefore": "Usa una copia modificada de",
+    "modifiedAfter": "Los cambios en ella afectan a todos los flujos de trabajo que la usan.",
+    "missing": "El paso {step} necesita \"{name}\", que no está instalado. Instálalo de nuevo desde el Hub.",
+    "missingInTrash": "El paso {step} necesita \"{name}\", que está en la Papelera. Restáuralo, o instálalo de nuevo desde el Hub.",
+    "contractBefore": "El paso {step} ya no encaja con",
+    "fromHub": "Del hub: {name}. Si eliges otro flujo de trabajo, pasa a ser una llamada normal.",
+    "badgeExplain": "{n} aviso sobre los flujos de trabajo que usa | {n} avisos sobre los flujos de trabajo que usa"
   }
 }

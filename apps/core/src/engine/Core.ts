@@ -10,6 +10,7 @@ import { createHash } from 'crypto';
 import { ZipArchive } from 'archiver';
 import { TaskService } from '@database/services/TaskService';
 import { contentFingerprint, sourceHash, workflowFingerprint } from '@utils/workflowFingerprint';
+import { comparableFingerprint } from '@utils/comparableWorkflow';
 import { actionGroups, findabilityIssues } from '@engine/WorkflowCatalog';
 import { HubWorkflowCatalog } from '@/hub/HubWorkflowCatalog';
 import { hubItemDetail } from '@/hub/HubItemDetail';
@@ -69,6 +70,8 @@ import type { Hub } from '@database/models/Hub';
 import { HubUpdateEventService } from '@database/services/HubUpdateEventService';
 import { HubProviderFactory } from '@/hub/HubProviderFactory';
 import { HubSyncService, type HubInstallOptions } from '@/hub/HubSyncService';
+import { reconcileHubSteps, withoutHubIdentifiers } from '@/hub/HubSubworkflows';
+import { notesForSource, workflowNoteCounts } from '@engine/WorkflowNotes';
 import { AssetService } from '@/asset/AssetService';
 import { BackupService, type RestoreMode, type RestoreResult } from '@/backup/BackupService';
 import { splitAppDocument } from '@utils/appDocument';
@@ -278,7 +281,9 @@ export default class Core {
   }
 
   static async taskList() {
-    return await TaskService.getAll();
+    const [tasks, notes] = await Promise.all([TaskService.getAll(), workflowNoteCounts().catch(() => ({}) as Record<string, number>)]);
+    // `notes`: how many sub-workflow notes it has (see WorkflowNotes), for the list's badge.
+    return (tasks as any[]).map((task) => (notes[task.identifier] ? { ...task, notes: notes[task.identifier] } : task));
   }
 
   static async appList() {
@@ -373,8 +378,12 @@ export default class Core {
   /** With `withCapabilities`, also what it can do (for the CLI's `workflow info`). */
   static async taskDetail(identifier: string, withCapabilities = false) {
     const task: any = await TaskService.getByIdentifier(identifier);
-    if (!task || !withCapabilities) return task;
-    return { ...task, capabilities: await capabilityReport(task.source) };
+    if (!task) return task;
+    // What to know about its sub-workflow steps (a modified or missing workflow it calls...).
+    const notes = await notesForSource(task.source, task.hub_id ?? null);
+    const withNotes = notes.length ? { ...task, notes } : task;
+    if (!withCapabilities) return withNotes;
+    return { ...withNotes, capabilities: await capabilityReport(task.source) };
   }
 
   /** What uses a workflow: apps and workflows (with their projects), and its schedules. */
@@ -419,6 +428,10 @@ export default class Core {
     if (validatedTask.pipeline?.actions) {
       validatedTask.pipeline.actions = this.addActionsIdentifiersIfMissing(validatedTask.pipeline.actions);
     }
+
+    // A step from a hub (`hub` + `identifier`) whose workflow was changed here drops `hub`.
+    const current: any = await TaskService.getByIdentifier(identifier);
+    if (current) await reconcileHubSteps(current.source, validatedTask, current.hub_id ?? null);
 
     return await TaskService.updateSource(identifier, JSON.stringify(validatedTask));
   }
@@ -744,15 +757,8 @@ export default class Core {
   private static async findSameWorkflow(validatedTask: any): Promise<{ identifier: string } | null> {
     const unchanged = await TaskService.getUnchangedFileInstall(workflowFingerprint(validatedTask));
     if (unchanged) return { identifier: unchanged.identifier };
-    const comparable = (task: unknown) => {
-      try {
-        const yaml = Parser.exportToString(redactSecretValues(task).source);
-        return contentFingerprint(TaskValidator.validateFormat(Parser.importFromString(yaml)));
-      } catch {
-        return null;
-      }
-    };
-    const wanted = comparable(structuredClone(validatedTask));
+    const comparable = comparableFingerprint;
+    const wanted = comparable(validatedTask);
     if (!wanted) return null;
     for (const candidate of await TaskService.getSameNameWithSource(validatedTask.name ?? '')) {
       let source: unknown;
@@ -914,7 +920,7 @@ export default class Core {
     if (!record) throw new Error(`Workflow "${identifier}" not found`);
     if (!record.source) throw new Error(`Workflow "${identifier}" has no source to export`);
 
-    const parsedSource = JSON.parse(record.source);
+    const parsedSource = withoutHubIdentifiers(JSON.parse(record.source));
     const path =
       fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory()
         ? nodePath.join(targetPath, `${fileSlug(record.name, 'workflow')}.yml`)
@@ -931,7 +937,7 @@ export default class Core {
     const record = await TaskService.getByIdentifier(identifier);
     if (!record) throw new Error(`Workflow "${identifier}" not found`);
     if (!record.source) throw new Error(`Workflow "${identifier}" has no source to export`);
-    const source = JSON.parse(record.source);
+    const source = withoutHubIdentifiers(JSON.parse(record.source));
     const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
     return {
       content: Parser.exportToString(exported.source),
@@ -974,7 +980,7 @@ export default class Core {
       archive.pipe(outStream);
 
       for (const task of exportable) {
-        const source = JSON.parse(task.source!);
+        const source = withoutHubIdentifiers(JSON.parse(task.source!));
         const exported = includeSecrets ? { source, count: 0 } : redactSecretValues(source);
         secretsRedacted += exported.count;
         archive.append(Parser.exportToString(exported.source), { name: `${fileNames.get(task.identifier)}.yml` });
@@ -1180,7 +1186,12 @@ export default class Core {
     const { name, version, description, author, tags } = validatedTask;
 
     if (validatedTask.pipeline?.actions) {
-      validatedTask.pipeline.actions = await this.resolveSubtaskPaths(validatedTask.pipeline.actions, baseDir, installed);
+      validatedTask.pipeline.actions = await this.resolveSubtaskPaths(
+        validatedTask.pipeline.actions,
+        baseDir,
+        installed,
+        validatedTask.name
+      );
       validatedTask.pipeline.actions = this.addActionsIdentifiers(validatedTask.pipeline.actions);
     }
 
@@ -1271,12 +1282,16 @@ export default class Core {
 
   /**
    * Recursively walks all actions. When a subtask.exec with a `path` param is found,
-   * installs the subtask and replaces `path` with the resulting `identifier`.
+   * installs the subtask and replaces `path` with the resulting `identifier`. One with a
+   * `hub` reference (a workflow published to a hub, installed from its file) gets the
+   * identifier of the one copy installed from a hub under that catalog id, and is refused
+   * when there is none (or several).
    */
   private static async resolveSubtaskPaths(
     actions: any[],
     baseDir: string,
-    installed: Map<string, string> = new Map()
+    installed: Map<string, string> = new Map(),
+    ownerName?: string
   ): Promise<any[]> {
     if (!Array.isArray(actions)) return actions;
 
@@ -1289,7 +1304,7 @@ export default class Core {
           ...action,
           params: {
             ...action.params,
-            actions: await this.resolveSubtaskPaths(action.params.actions, baseDir, installed),
+            actions: await this.resolveSubtaskPaths(action.params.actions, baseDir, installed, ownerName),
           },
         };
       }
@@ -1299,11 +1314,26 @@ export default class Core {
         for (const stmt of action.params.statements) {
           statements.push(
             Array.isArray(stmt.actions)
-              ? { ...stmt, actions: await this.resolveSubtaskPaths(stmt.actions, baseDir, installed) }
+              ? { ...stmt, actions: await this.resolveSubtaskPaths(stmt.actions, baseDir, installed, ownerName) }
               : stmt
           );
         }
         action = { ...action, params: { ...action.params, statements } };
+      }
+
+      const hubRef = typeof action.params?.hub === 'string' ? action.params.hub.trim() : '';
+      if (action.group === 'subtask' && action.name === 'exec' && hubRef && !action.params?.path) {
+        const copy = await TaskService.findHubCopy(hubRef);
+        if (!copy) {
+          const several = (await TaskService.getByCatalogIdentifier(hubRef)).length > 1;
+          throw new Error(
+            `"${ownerName ?? 'This workflow'}" calls "${hubRef}" from a hub. ` +
+              (several
+                ? `Several hubs have a workflow "${hubRef}" installed, so it can't tell which one: install it from its hub instead.`
+                : `Install it from its hub first, then install this file again.`)
+          );
+        }
+        action = { ...action, params: { ...action.params, hub: hubRef, identifier: copy.identifier } };
       }
 
       if (action.group === 'subtask' && action.name === 'exec' && action.params?.path) {
@@ -1391,7 +1421,9 @@ export default class Core {
     if (validatedTask.pipeline?.actions) {
       validatedTask.pipeline.actions = await this.resolveSubtaskPaths(
         validatedTask.pipeline.actions,
-        baseDir
+        baseDir,
+        undefined,
+        (validatedTask as any).name
       );
       validatedTask.pipeline.actions = this.addActionsIdentifiersIfMissing(
         validatedTask.pipeline.actions
@@ -1628,7 +1660,15 @@ export default class Core {
     const runnable = page.runnables[runnableName];
     if (!runnable) throw new Error(`Runnable "${runnableName}" not found on page "${pageId}"`);
     // Existence of the alias is guaranteed by parseAppSource's cross-reference checks.
-    return { runnable, taskIdentifier: source.workflows[runnable.workflow].identifier, appName: app.name as string };
+    const ref = source.workflows[runnable.workflow];
+    let taskIdentifier = ref.identifier;
+    if (ref.hub && !(await TaskService.getByIdentifier(taskIdentifier))) {
+      // Installed again from its hub since (a new identifier): found by its hub reference.
+      const copy = await TaskService.findHubCopy(ref.hub, (app as any).hub_id ?? null);
+      if (copy) taskIdentifier = copy.identifier;
+      else throw new Error(`App "${app.name}" needs the workflow "${ref.hub}" from its hub. Install it again from the Hub.`);
+    }
+    return { runnable, taskIdentifier, appName: app.name as string };
   }
 
   /**
@@ -2455,8 +2495,9 @@ export default class Core {
     return installed;
   }
 
-  static async hubUpdateTask(taskIdentifier: string) {
-    return await HubSyncService.updateTask(taskIdentifier);
+  /** `acceptBreaking`: install it even though workflows or apps that call it would no longer fit. */
+  static async hubUpdateTask(taskIdentifier: string, options: { acceptBreaking?: boolean } = {}) {
+    return await HubSyncService.updateTask(taskIdentifier, { acceptBreaking: !!options.acceptBreaking });
   }
 
   static async hubUpdateApp(appIdentifier: string) {

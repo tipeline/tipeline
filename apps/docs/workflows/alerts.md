@@ -149,5 +149,9 @@ tipeline alert resolve <id...>
   resolved. Install the workflow to get its alerts.
 - Testing a draft the Assistant wrote doesn't create real alerts either, until the draft is
   marked ready.
+- A workflow run as a step of another one raises its own alerts. The calling step can set
+  `muteAlerts: true` ([Sub-workflow](/actions/subtask)): then that workflow, and whatever it
+  runs, raises and resolves nothing, and its run page lists the alerts it didn't raise. The
+  caller decides what to raise from the outputs it gets back. Emails aren't muted.
 - On a Tipeline Server, you see alerts from the workflows you can see. Dismissing is shared:
   it dismisses the alert for everyone, and it's recorded in the audit log as `alert.dismiss`.

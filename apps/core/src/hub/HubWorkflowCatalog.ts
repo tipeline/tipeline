@@ -22,6 +22,8 @@ import type { HubCatalogItem } from '@/hub/HubProvider';
 import { requiresSignature } from '@/hub/HubSignature';
 import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
 import { OFFICIAL_HUB } from '@/hub/officialHub';
+import { findLinkableCopy, hubRefOf, withHubIdentifiers } from '@/hub/HubSubworkflows';
+import { subworkflowSteps } from '@engine/SubworkflowContract';
 import { LOCAL_NAMESPACE, isCoreGroup, namespaceOfHub } from '@/plugin/PluginKeys';
 
 /** The permissions a catalog item lists, when it lists readable ones. */
@@ -111,6 +113,20 @@ export interface HubTaskPreview {
   usesPlugins: PluginUse[];
   /** What the workflow can do once installed, for the confirm-before-install dialog. */
   capabilities: CapabilityReport;
+  /**
+   * The workflows of the same hub it calls (`hub:` steps), at any depth, and what installing
+   * it does with each: uses the one installed from the hub, links an identical copy installed
+   * from a file, or installs it too. `notOnHub`: the hub doesn't list it (install fails).
+   */
+  subworkflows?: HubSubworkflowPreview[];
+}
+
+export interface HubSubworkflowPreview {
+  hubIdentifier: string;
+  name: string;
+  state: 'installed' | 'link' | 'install' | 'notOnHub';
+  /** The installed workflow it uses or links. */
+  identifier?: string;
 }
 
 // Catalogs change rarely; the agent searches on every request.
@@ -127,7 +143,7 @@ export class HubWorkflowCatalog {
   private static catalogs = new Map<string, { at: number; items: HubCatalogItem[] }>();
   private static previews = new Map<
     string,
-    Omit<HubTaskPreview, 'missingPlugins' | 'usesPlugins' | 'capabilities'> & { groups: string[]; actions: any[] }
+    Omit<HubTaskPreview, 'missingPlugins' | 'usesPlugins' | 'capabilities'> & { groups: string[]; actions: any[]; source: any }
   >();
 
   /**
@@ -235,6 +251,7 @@ export class HubWorkflowCatalog {
       ...(source?.helper === true ? { helper: true as const } : {}),
       groups: actionGroups(source?.pipeline?.actions ?? []),
       actions: source?.pipeline?.actions ?? [],
+      source,
     };
     this.previews.set(key, preview);
     return preview;
@@ -242,11 +259,78 @@ export class HubWorkflowCatalog {
 
   /** The workflow's inputs, what it can do, and which of its plugins this Core is missing and where to get them. */
   static async preview(hubId: string, itemIdentifier: string): Promise<HubTaskPreview> {
-    const { groups, actions, ...preview } = await this.readItem(hubId, itemIdentifier, true);
-    const { missingPlugins, usesPlugins } = await this.pluginStatus(groups, hubId);
+    const { groups, actions, source, ...preview } = await this.readItem(hubId, itemIdentifier, true);
     // Worked out on each preview, not cached: its sub-workflows may be installed since.
-    const capabilities = await capabilityReport({ pipeline: { actions } });
-    return { ...preview, missingPlugins, usesPlugins, capabilities };
+    const subworkflows = await this.subworkflows(hubId, itemIdentifier, source);
+    const { missingPlugins, usesPlugins } = await this.pluginStatus([...groups, ...subworkflows.groups], hubId);
+    const capabilities = await capabilityReport(subworkflows.resolved, subworkflows.loadWorkflow);
+    return {
+      ...preview,
+      missingPlugins,
+      usesPlugins,
+      capabilities,
+      ...(subworkflows.list.length ? { subworkflows: subworkflows.list } : {}),
+    };
+  }
+
+  /**
+   * What installing a hub workflow would do with the workflows it calls by `hub:` reference,
+   * the plugin groups of the ones it would install, and its source with those steps resolved
+   * (one to install reads as `planned:<id>`, which `loadWorkflow` knows) for its capabilities.
+   */
+  private static async subworkflows(hubId: string, rootRef: string, rootSource: any) {
+    const list: HubSubworkflowPreview[] = [];
+    const groups: string[] = [];
+    const planned = new Map<string, any>();
+    const identifiers = new Map<string, string>();
+
+    const walk = async (source: any, seen: string[]) => {
+      for (const { action } of subworkflowSteps(source)) {
+        const ref = hubRefOf(action);
+        if (!ref || seen.includes(ref) || list.some((s) => s.hubIdentifier === ref)) continue;
+        const installed: any = await TaskService.getByHubRef(hubId, ref);
+        if (installed) {
+          list.push({ hubIdentifier: ref, name: installed.name, state: 'installed', identifier: installed.identifier });
+          identifiers.set(ref, installed.identifier);
+          continue;
+        }
+        let child: Awaited<ReturnType<typeof HubWorkflowCatalog.readItem>>;
+        try {
+          child = await this.readItem(hubId, ref);
+        } catch {
+          list.push({ hubIdentifier: ref, name: ref, state: 'notOnHub' });
+          continue;
+        }
+        const copy = await findLinkableCopy(child.source);
+        if (copy) {
+          list.push({ hubIdentifier: ref, name: child.name, state: 'link', identifier: copy.identifier });
+          identifiers.set(ref, copy.identifier);
+          continue;
+        }
+        list.push({ hubIdentifier: ref, name: child.name, state: 'install' });
+        groups.push(...child.groups);
+        planned.set(ref, child.source);
+        await walk(child.source, [...seen, ref]);
+      }
+    };
+    await walk(rootSource, [rootRef]);
+
+    const resolve = (source: any) => withHubIdentifiers(source ?? {}, (ref) => identifiers.get(ref) ?? `planned:${ref}`);
+    const loadWorkflow = async (identifier: string) => {
+      if (identifier.startsWith('planned:')) {
+        const source = planned.get(identifier.slice('planned:'.length));
+        return source ? resolve(source) : null;
+      }
+      const record: any = await TaskService.getByIdentifier(identifier);
+      if (!record?.source) return null;
+      try {
+        const source = JSON.parse(record.source);
+        return { ...source, name: source.name ?? record.name };
+      } catch {
+        return null;
+      }
+    };
+    return { list, groups, resolved: resolve(rootSource), loadWorkflow };
   }
 
   /** A hub workflow's file as read for its preview: name, steps and the action groups they use. */

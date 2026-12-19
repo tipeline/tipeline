@@ -32,6 +32,7 @@ import { isFeatured } from '@/utils/hubSuggestions';
 import PluginOfferPicker, { type PluginUse } from '@/components/hub/PluginOfferPicker.vue';
 import { useHubPluginChoices, type MissingPlugin, type PluginPreview } from '@/composables/useHubPluginChoices';
 import PluginUsesList from '@/components/hub/PluginUsesList.vue';
+import HubSubworkflowList, { type HubSubworkflow } from '@/components/hub/HubSubworkflowList.vue';
 import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 import { parsePluginPermissions, type PluginPermissions } from '@tipeline/utils';
 
@@ -49,7 +50,7 @@ type HubCatalogItem = {
   featured?: boolean | number;
 };
 
-type TaskPreview = PluginPreview & { capabilities: CapabilityReport };
+type TaskPreview = PluginPreview & { capabilities: CapabilityReport; subworkflows?: HubSubworkflow[] };
 
 const props = defineProps<{
   itemType: 'task' | 'app' | 'plugin';
@@ -109,6 +110,10 @@ const choices = useHubPluginChoices(() => t('hub.plugins.addedByHand'));
 const { chosenOffer, rowOptions, pluginFix, pluginMessage, pluginLabel, stillMissing, usesWithChoices } = choices;
 // The installed plugins the workflow will use, with where each came from; shown before installing.
 const pluginUses = ref<PluginUse[]>([]);
+// The workflows of the same hub the workflow calls, and the user's choice to install
+// separate copies instead of linking identical ones already installed from a file.
+const subworkflows = ref<HubSubworkflow[]>([]);
+const separateCopies = ref(false);
 const pluginBusy = ref<string | null>(null);
 const pluginError = ref('');
 const selectedHubName = computed(() => hubStore.enabledHubs.find((h) => h.id === selectedHubId.value)?.name ?? '—');
@@ -184,6 +189,7 @@ async function doInstall(item: HubCatalogItem) {
       hubId: selectedHubId.value,
       itemIdentifier: item.identifier,
       ...choices.choicesPayload(),
+      ...(separateCopies.value ? { separateCopies: true } : {}),
     });
     await loadInstalled();
   } catch (e: any) {
@@ -222,8 +228,15 @@ async function checkCapabilities(item: HubCatalogItem) {
       return;
     }
     pluginUses.value = usesWithChoices(preview);
+    subworkflows.value = preview.subworkflows ?? [];
+    separateCopies.value = false;
     const report = preview.capabilities;
-    if (report.capabilities.length === 0 && report.unknownWorkflows.length === 0 && !pluginUses.value.length) {
+    if (
+      report.capabilities.length === 0 &&
+      report.unknownWorkflows.length === 0 &&
+      !pluginUses.value.length &&
+      !subworkflows.value.length
+    ) {
       checkingIdentifier.value = null;
       await doInstall(item);
       return;
@@ -522,7 +535,11 @@ const visibleItems = computed(() => {
         </AlertDialogDescription>
       </AlertDialogHeader>
       <PluginUsesList :uses="pluginUses" />
-      <CapabilityList v-if="capabilityReport" :report="capabilityReport" />
+      <HubSubworkflowList v-model:separate-copies="separateCopies" :items="subworkflows" :hub-name="selectedHubName" />
+      <CapabilityList
+        v-if="capabilityReport && (capabilityReport.capabilities.length || capabilityReport.unknownWorkflows.length)"
+        :report="capabilityReport"
+      />
       <!-- Checksum errors carry two 64-character hashes: let them wrap anywhere. -->
       <p v-else class="text-sm text-red-600 dark:text-red-400 whitespace-pre-wrap wrap-anywhere select-text min-w-0">
         {{ t('capabilities.previewFailed', { error: capabilityError }) }}

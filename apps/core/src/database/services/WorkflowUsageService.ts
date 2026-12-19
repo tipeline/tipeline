@@ -64,7 +64,7 @@ export function appWorkflowIdentifiers(raw: string | null | undefined): string[]
 }
 
 /** An app source as data, migrated to the current schema version as far as that works. */
-function readAppSource(raw: unknown): any {
+export function readAppSource(raw: unknown): any {
   let data: any = raw;
   if (typeof data === 'string') {
     try {

@@ -747,7 +747,40 @@ export default class CommandService {
     });
   }
 
-  static async taskUninstall(identifier: string) {
+  /**
+   * Moves a workflow to the Trash. When other workflows or apps use it, they're named and the
+   * user is asked first (or `--yes`): they stop working until it's back.
+   */
+  static async taskUninstall(identifier: string, options: { yes?: boolean } = {}) {
+    let usage: any = null;
+    try {
+      usage = await CommandService.request<any>('taskUsage', 'onTaskUsage', { identifier });
+    } catch {
+      // Not found or unreachable: the uninstall below says so.
+    }
+    const workflows: any[] = usage?.workflows ?? [];
+    const apps: any[] = usage?.apps ?? [];
+    if (workflows.length + apps.length > 0) {
+      const lines = ['Other workflows and apps use this workflow. They stop working until it is back:'];
+      for (const w of workflows) lines.push(`  workflow  ${w.name}`);
+      for (const a of apps) lines.push(`  app       ${a.name}`);
+      lines.push('It goes to the Trash: restoring it from there makes them work again.');
+      Printer.printMessage(lines.join('\n'));
+      if (!options.yes) {
+        if (!(process.stdin.isTTY && process.stdout.isTTY)) {
+          Printer.printError('Nothing deleted. Run with --yes to delete it anyway.');
+          return process.exit(1);
+        }
+        const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+        const answer = (await rl.question('Delete? [y/N] ')).trim().toLowerCase();
+        rl.close();
+        if (answer !== 'y' && answer !== 'yes') {
+          Printer.printMessage('Nothing deleted.');
+          return process.exit(0);
+        }
+      }
+    }
+
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(correlationId, { identifier });
     CommandService.connectAndHandle('taskUninstall', payload, {
@@ -1509,7 +1542,7 @@ export default class CommandService {
     rawType: 'workflow' | 'task' | 'app' | 'plugin',
     hubId: string,
     itemIdentifier: string,
-    { pluginChoices = {} }: { pluginChoices?: Record<string, string> } = {}
+    { pluginChoices = {}, separateCopies = false }: { pluginChoices?: Record<string, string>; separateCopies?: boolean } = {}
   ) {
     // "workflow" is the user-facing name; hub items and IPC channels still use "task".
     const type = rawType === 'workflow' ? 'task' : rawType;
@@ -1525,6 +1558,8 @@ export default class CommandService {
       let missing: HubTaskPreview['missingPlugins'] = [];
       let uses: NonNullable<HubTaskPreview['usesPlugins']> = [];
       let choices: HubTaskPreview['missingPlugins'] = [];
+      let subworkflows: NonNullable<HubTaskPreview['subworkflows']> = [];
+      let hubName = hubId;
       try {
         const preview = await CommandService.request<HubTaskPreview>('hubPreviewTask', 'onHubPreviewTask', {
           hubId,
@@ -1536,6 +1571,8 @@ export default class CommandService {
         missing = all.filter((p) => p.state !== 'choice' && !(p.state === 'ambiguous' && pluginChoices[p.group]));
         choices = all.filter((p) => p.state === 'choice' && !pluginChoices[p.group]);
         uses = preview?.usesPlugins ?? [];
+        subworkflows = preview?.subworkflows ?? [];
+        hubName = preview?.hubName ?? hubId;
       } catch {
         // The install below reports what's wrong (unknown hub or item, unreachable hub…).
       }
@@ -1547,11 +1584,28 @@ export default class CommandService {
       }
       for (const use of uses) Printer.printMessage(describePluginUse(use));
       for (const choice of choices) Printer.printWarning(describeMissingPlugin(choice));
+      // The workflows it calls from the same hub come along.
+      for (const sub of subworkflows) {
+        if (sub.state === 'install' || (sub.state === 'link' && separateCopies)) {
+          Printer.printMessage(`Also installs "${sub.name}" from the hub.`);
+        } else if (sub.state === 'link') {
+          Printer.printMessage(
+            `Links your installed "${sub.name}" to hub "${hubName}"; it will update from there (--separate-copies installs another copy instead).`
+          );
+        } else if (sub.state === 'installed') {
+          Printer.printMessage(`Uses "${sub.name}", already installed from the hub.`);
+        }
+      }
     }
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(
       correlationId,
-      Object.keys(pluginChoices).length ? { hubId, itemIdentifier, pluginChoices } : { hubId, itemIdentifier }
+      {
+        hubId,
+        itemIdentifier,
+        ...(Object.keys(pluginChoices).length ? { pluginChoices } : {}),
+        ...(separateCopies ? { separateCopies: true } : {}),
+      }
     );
     CommandService.connectAndHandle(channel, payload, {
       [responseEvent]: async (response: IpcResponse) => {
@@ -1598,10 +1652,15 @@ export default class CommandService {
                   } catch {
                     problems = [];
                   }
+                  // A plugin's broken steps, or (`caller`) the workflows and apps a workflow update wouldn't fit.
                   problems.forEach((p) =>
-                    lines.push(`• ${p.workflow?.name}, step ${p.position} (${p.action}): ${p.kind}${p.detail ? ` — ${p.detail}` : ''}`)
+                    lines.push(
+                      p.caller
+                        ? `• ${p.caller.type === 'app' ? 'App ' : ''}${p.caller.name}, ${p.where}: ${describeContractIssues(p.issues ?? [])}`
+                        : `• ${p.workflow?.name}, step ${p.position} (${p.action}): ${p.kind}${p.detail ? ` — ${p.detail}` : ''}`
+                    )
                   );
-                  lines.push(`Fix those steps, or install anyway: tipeline hub update plugin ${e.item_identifier} --accept-breaking`);
+                  lines.push(`Fix those, or install anyway: tipeline hub update ${type} ${e.item_identifier} --accept-breaking`);
                 } else if (e.kind === 'permissions_waiting') {
                   let added: any[] = [];
                   try {
@@ -1651,7 +1710,7 @@ export default class CommandService {
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(
       correlationId,
-      type === 'plugin' && acceptBreaking ? { identifier, acceptBreaking } : { identifier }
+      (type === 'plugin' || type === 'task') && acceptBreaking ? { identifier, acceptBreaking } : { identifier }
     );
     CommandService.connectAndHandle(channel, payload, {
       [responseEvent]: (response: IpcResponse) => {
@@ -2236,11 +2295,29 @@ function coerceInput(input: WorkflowInput, raw: string): unknown {
 }
 
 /** Mirrors HubTaskPreview in apps/core/src/hub/HubWorkflowCatalog.ts. */
+/** What a workflow or app that calls a workflow would miss after its update, in words. */
+const CONTRACT_ISSUE_TEXT: Record<string, string> = {
+  no_input: 'input "{name}" is gone',
+  private_input: 'input "{name}" is private now',
+  output_as_input: 'input "{name}" is an output now',
+  required_input: 'needs the new input "{name}"',
+  no_output: 'output "{name}" is gone',
+  private_output: 'output "{name}" is private now',
+  secret_output: 'output "{name}" is secret now',
+  type: '"{name}" has another type',
+};
+function describeContractIssues(issues: { kind: string; name: string }[]): string {
+  return issues.map((i) => (CONTRACT_ISSUE_TEXT[i.kind] ?? `${i.name} (${i.kind})`).replace('{name}', i.name)).join(', ');
+}
+
 export interface HubTaskPreview {
   name: string;
   description?: string;
   version: string;
   inputs: WorkflowInput[];
+  hubName?: string;
+  /** The workflows of the same hub it calls, and what installing it does with each. */
+  subworkflows?: Array<{ hubIdentifier: string; name: string; state: 'installed' | 'link' | 'install' | 'notOnHub'; identifier?: string }>;
   missingPlugins: Array<{
     group: string;
     key?: string;

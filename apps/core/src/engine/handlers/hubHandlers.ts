@@ -101,9 +101,10 @@ export const registerHubHandlers = (transport: ITransport) => {
   transport.on('hubInstallTask', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const { hubId, itemIdentifier, pluginChoices } = message.payload;
+      const { hubId, itemIdentifier, pluginChoices, separateCopies } = message.payload;
       const result = await Core.hubInstallTask(hubId, itemIdentifier, {
         pluginChoices: pluginChoices && typeof pluginChoices === 'object' ? pluginChoices : undefined,
+        separateCopies: separateCopies === true,
       });
       transport.emit(client, 'onHubInstallTask', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
@@ -114,9 +115,10 @@ export const registerHubHandlers = (transport: ITransport) => {
   transport.on('hubInstallApp', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const { hubId, itemIdentifier, pluginChoices } = message.payload;
+      const { hubId, itemIdentifier, pluginChoices, separateCopies } = message.payload;
       const result = await Core.hubInstallApp(hubId, itemIdentifier, {
         pluginChoices: pluginChoices && typeof pluginChoices === 'object' ? pluginChoices : undefined,
+        separateCopies: separateCopies === true,
       });
       transport.emit(client, 'onHubInstallApp', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
@@ -138,7 +140,8 @@ export const registerHubHandlers = (transport: ITransport) => {
   transport.on('hubUpdateTask', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const result = await Core.hubUpdateTask(message.payload.identifier);
+      const { identifier, acceptBreaking } = message.payload;
+      const result = await Core.hubUpdateTask(identifier, { acceptBreaking });
       transport.emit(client, 'onHubUpdateTask', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onHubUpdateTask', IPCMessage.failure(error.message, message.correlationId));

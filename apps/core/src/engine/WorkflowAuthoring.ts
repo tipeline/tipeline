@@ -25,12 +25,12 @@ import { PluginSchemaRegistry } from '@/plugin/PluginSchemaRegistry';
 import { readableValidationError } from '@utils/readableError';
 import { ACTION_EXAMPLES } from '@engine/actionExamples.generated';
 import { declaredReturnType } from '@action/declaredReturnType';
-import { coerceVariableValue } from '@utils/coerceVariableValue';
 import { TaskService } from '@database/services/TaskService';
 import { GlobalVariableService } from '@database/services/GlobalVariableService';
 import { globalsRead } from '@utils/parseParams';
 import { isDraft } from '@task/Draft';
-import { parseHubWorkflowId, workflowInputs } from '@engine/WorkflowCatalog';
+import { parseHubWorkflowId } from '@engine/WorkflowCatalog';
+import { collectSubworkflowSteps, subworkflowContract } from '@engine/SubworkflowContract';
 
 /**
  * What the assistant needs to write a workflow: which actions exist, what each
@@ -438,121 +438,6 @@ function checkSteps(
   });
 }
 
-const PLAIN_TYPES = new Set(['string', 'number', 'boolean', 'date', 'array', 'object']);
-const A_TYPE: Record<string, string> = {
-  string: 'text',
-  number: 'a number',
-  boolean: 'true or false',
-  date: 'a date',
-  array: 'a list',
-  object: 'an object',
-};
-const aType = (type: string) => A_TYPE[type] ?? `a ${type}`;
-
-/**
- * Whether a value of one variable type can be set on a variable of another, as
- * Variable.setValue converts it (coerceVariableValue): always, only for some
- * values ("maybe": text must read as a number, a list must be JSON), or never.
- * Opened and loaded types (browser, connections, images) only take their own type.
- */
-function typeFit(from: string, to: string): 'ok' | 'maybe' | 'no' {
-  if (from === to) return 'ok';
-  if (!PLAIN_TYPES.has(from) || !PLAIN_TYPES.has(to)) return 'no';
-  switch (to) {
-    case 'string':
-      return from === 'array' || from === 'object' ? 'no' : 'ok';
-    case 'number':
-      return from === 'string' || from === 'date' ? 'maybe' : 'no';
-    case 'date':
-      return from === 'string' || from === 'number' ? 'maybe' : 'no';
-    default:
-      // boolean, array, object: only from text that reads as one.
-      return from === 'string' ? 'maybe' : 'no';
-  }
-}
-
-const WHOLE_VALUE = /^\{=\s*(\w+)\s*=\}$/;
-const WHOLE_TEXT = /^\{\{\s*(\w+)\s*\}\}$/;
-
-/**
- * Checks one value passed between workflows against the type it lands in: a prop
- * (this workflow's value → the other one's input) or an output (back the other way).
- * A fixed value is converted the way a run would; a variable is judged by its
- * declared type. A path inside a variable ("order.id") or text mixing words and
- * variables can't be typed here, except that text never becomes a list, an object
- * or an opened type.
- */
-function checkPassedType(
-  value: unknown,
-  to: string | undefined,
-  types: Map<string, string>,
-  where: string,
-  errors: string[],
-  warnings: string[]
-) {
-  if (!to || to === 'any') return;
-
-  const fit = (from: string, name: string) => {
-    const result = typeFit(from, to);
-    if (result === 'no') {
-      errors.push(`${where}: "${name}" holds ${aType(from)}, but it needs ${aType(to)}.`);
-    } else if (result === 'maybe') {
-      warnings.push(`${where}: "${name}" holds ${aType(from)}; the run stops unless it reads as ${aType(to)}.`);
-    }
-  };
-
-  if (typeof value === 'string' && /\{\{|\{=/.test(value)) {
-    const whole = WHOLE_VALUE.exec(value.trim());
-    if (whole) {
-      const from = types.get(whole[1]);
-      if (from) fit(from, whole[1]);
-      return;
-    }
-    const text = WHOLE_TEXT.exec(value.trim());
-    if (text) {
-      const from = types.get(text[1]);
-      if (!from) return;
-      if (to === 'array' || to === 'object' || !PLAIN_TYPES.has(to)) {
-        errors.push(`${where}: needs ${aType(to)}; pass it as it is with '{= ${text[1]} =}', not as text.`);
-      } else if (to !== 'string') {
-        // '{{ }}' writes the value out as text, so a text input takes any variable.
-        fit(from, text[1]);
-      }
-      return;
-    }
-    // Words mixed with variables always make text.
-    if (to === 'number' || to === 'boolean' || to === 'array' || to === 'object' || !PLAIN_TYPES.has(to)) {
-      errors.push(`${where}: text mixing words and variables can't become ${aType(to)}.`);
-    }
-    return;
-  }
-
-  if (!PLAIN_TYPES.has(to)) {
-    errors.push(`${where}: needs ${aType(to)}, which only a variable can hold. Pass one with '{= name =}'.`);
-    return;
-  }
-  try {
-    coerceVariableValue(value, to as any, 'value');
-  } catch {
-    errors.push(`${where}: ${JSON.stringify(value)} can't be used as ${aType(to)}.`);
-  }
-}
-
-/** Every subtask.exec step, at any depth, with where it sits. */
-function collectSubworkflowSteps(actions: any[], path: string, found: Array<{ action: any; at: string }>) {
-  if (!Array.isArray(actions)) return;
-  actions.forEach((action, index) => {
-    const at = `${path}[${index}]`;
-    if (action?.group === 'subtask' && action?.name === 'exec') found.push({ action, at });
-    collectSubworkflowSteps(action?.params?.actions, `${at}.params.actions`, found);
-    if (Array.isArray(action?.params?.statements)) {
-      action.params.statements.forEach((statement: any, s: number) =>
-        collectSubworkflowSteps(statement?.actions, `${at}.params.statements[${s}].actions`, found)
-      );
-    }
-  });
-}
-
 /**
  * Checks each sub-workflow step against the workflow it calls: that it's installed
  * and not a draft, that `props` set its inputs and `outputs` read variables it lets
@@ -607,66 +492,9 @@ async function checkSubworkflows(
       continue;
     }
 
-    let source: any = {};
-    try {
-      source = typeof record.source === 'string' ? JSON.parse(record.source) : (record.source ?? {});
-    } catch {
-      // A source that doesn't parse has no variables to check against.
-    }
-    const variables: any[] = Array.isArray(source?.pipeline?.variables) ? source.pipeline.variables : [];
-    const byName = new Map(variables.filter((v) => typeof v?.name === 'string').map((v) => [v.name, v]));
-    const inputs = workflowInputs(source);
-    const inputNames = inputs.map((input) => input.name).join(', ') || 'none';
-    const readable = variables
-      .filter((v) => v?.name && (v.visibility ?? 'private') !== 'private')
-      .map((v) => v.name)
-      .join(', ') || 'none';
-    const what = `"${record.name}" (${identifier})`;
-
-    for (const key of Object.keys(props)) {
-      const variable = byName.get(key);
-      if (!variable) {
-        errors.push(`${label}: ${what} has no input "${key}". Its inputs: ${inputNames}.`);
-      } else if ((variable.visibility ?? 'private') === 'private') {
-        errors.push(`${label}: "${key}" is private in ${what}, so it can't be set from here. Its inputs: ${inputNames}.`);
-      } else if (variable.output) {
-        errors.push(`${label}: "${key}" is an output of ${what}, not an input. Read it with "outputs" instead.`);
-      } else {
-        checkPassedType(props[key], variable.type ?? 'string', types, `${label}: input "${key}" of ${what}`, errors, warnings);
-      }
-    }
-
-    // A run doesn't stop for a missing input: the other workflow would carry on with it empty.
-    for (const input of inputs) {
-      if (input.required && input.default === undefined && !(input.name in props)) {
-        errors.push(
-          `${label}: ${what} needs the input "${input.name}" (${aType(input.type)}). Set it in props: a value, ` +
-            `an input of this workflow, or an output of an earlier step.`
-        );
-      }
-    }
-
-    for (const [target, from] of Object.entries(outputs)) {
-      if (typeof from !== 'string') continue;
-      const variable = byName.get(from);
-      if (!variable) {
-        errors.push(`${label}: ${what} has no variable "${from}" to read into "${target}". It returns: ${readable}.`);
-      } else if ((variable.visibility ?? 'private') === 'private') {
-        errors.push(`${label}: "${from}" is private in ${what}, so it can't be read from here. It returns: ${readable}.`);
-      } else {
-        const to = types.get(target);
-        const result = to ? typeFit(variable.type ?? 'string', to) : 'ok';
-        if (result === 'no') {
-          errors.push(
-            `${label}: "${from}" of ${what} is ${aType(variable.type ?? 'string')}, but "${target}" is declared as ${aType(to!)}.`
-          );
-        } else if (result === 'maybe') {
-          warnings.push(
-            `${label}: "${from}" of ${what} is ${aType(variable.type ?? 'string')}; the run stops unless it reads as ${aType(to!)}, the type of "${target}".`
-          );
-        }
-      }
-    }
+    const contract = subworkflowContract(params, record.source, `"${record.name}" (${identifier})`, types);
+    for (const issue of contract.issues) errors.push(`${label}: ${issue.message}`);
+    for (const warning of contract.warnings) warnings.push(`${label}: ${warning}`);
   }
 }
 

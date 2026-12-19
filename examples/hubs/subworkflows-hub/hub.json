@@ -1,0 +1,35 @@
+{
+  "updatedAt": "2026-12-19T04:57:18.938Z",
+  "items": [
+    {
+      "type": "task",
+      "identifier": "site-summary",
+      "name": "Site Summary",
+      "description": "Returns a one-line summary of a site (used by Site Status).",
+      "file": "workflows/site-summary.yml",
+      "author": "Tipeline",
+      "version": "1.0.0",
+      "checksum": "sha256:42056bed422f6a0160f67a15ee09da5784f71b7c5444a4a8aa2595cb38fec377"
+    },
+    {
+      "type": "task",
+      "identifier": "site-status",
+      "name": "Site Status",
+      "description": "Runs Site Summary from this hub as a step and shows what it returned.",
+      "file": "workflows/site-status.yml",
+      "author": "Tipeline",
+      "version": "1.0.0",
+      "checksum": "sha256:2173f4c5ae3437d3914da301c40bf6e63c1c70636fca1f45782f753acf681e2e"
+    },
+    {
+      "type": "app",
+      "identifier": "site-checker",
+      "name": "Site Checker",
+      "description": "An app that runs Site Status and Site Summary from this hub.",
+      "file": "apps/site-checker.yml",
+      "author": "Tipeline",
+      "version": "1.0.0",
+      "checksum": "sha256:798dd39a0416b399fef01388cd28381f1481ff7c1a4c80f521a71703f278426a"
+    }
+  ]
+}

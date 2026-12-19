@@ -1570,7 +1570,11 @@ export const appSourceSchema = z
   .object({
     schemaVersion: z.literal(APP_SCHEMA_VERSION),
     version: z.string().optional(),
-    workflows: z.record(bindingNameSchema, z.object({ identifier: z.string().min(1) }).strict()).prefault({}),
+    // `hub`: the catalog identifier it was installed from, kept by a hub install so a
+    // workflow installed again from that hub (new identifier) is still found.
+    workflows: z
+      .record(bindingNameSchema, z.object({ identifier: z.string().min(1), hub: z.string().min(1).optional() }).strict())
+      .prefault({}),
     state: z.record(bindingNameSchema, z.unknown()).prefault({}),
     pages: z.array(appPageSchema).min(1, 'an app needs at least one page'),
   })
