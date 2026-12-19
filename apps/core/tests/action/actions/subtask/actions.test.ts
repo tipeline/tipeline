@@ -42,6 +42,7 @@ function createFakeChildTask(options: { variables?: Variable[] } = {}) {
     setCacheMode: vi.fn(),
     setParentRun: vi.fn(),
     setStartedBy: vi.fn(),
+    setAlertsMutedBy: vi.fn(),
     updateVariablesFromProps: vi.fn(async () => {}),
     run: vi.fn(async () => {}),
     runClean: vi.fn(async () => {}),

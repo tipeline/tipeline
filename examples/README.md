@@ -10,6 +10,7 @@ not part of the shipped app or CLI package.
 | `apps/` | Example apps; the workflows they bundle live in `apps/workflows/` |
 | `projects/` | Whole projects as backup-archive folders (workflows, apps, schedules, globals, project map); zip one and use Settings → Restore. See `projects/roastery-ops/README.md` |
 | `plugins/` | Example plugins |
+| `hubs/` | Local-folder hubs to add in Settings → Hubs. `hubs/subworkflows-hub/` shows workflows that call other workflows from their hub; its README walks through it |
 
 Examples that need credentials use `CHANGE_ME_…` placeholders or `{{ _env.KEY }}`. Put your own
 values in a `.env` file next to the workflow; `.env` files are git-ignored.

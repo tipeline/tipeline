@@ -11,6 +11,8 @@ export interface AlertRaised {
   key: string;
   count: number;
   isNew: boolean;
+  /** Not raised: a parent workflow muted alerts (subtask.exec muteAlerts). Its name. */
+  mutedBy?: string;
 }
 
 /** What a run page shows: the alerts this run raised (kept on the run's metadata). */
@@ -35,14 +37,46 @@ async function keepsNoAlerts(task: Task): Promise<boolean> {
   return !record || isDraft(record);
 }
 
-/** Notes the alert on the run, so its page can say it raised one. */
-async function noteOnRun(task: Task, note: RunAlertNote) {
+/** An alert a run didn't raise because a parent workflow muted its alerts (subtask.exec muteAlerts). */
+export interface MutedAlertNote {
+  title: string;
+  level: string;
+  mutedBy: string;
+}
+
+/**
+ * Notes a muted alert on the run and on the run that called it, so it isn't invisible: both
+ * run pages list it.
+ */
+async function noteMutedOnRun(task: Task, note: MutedAlertNote) {
+  if (!task.getShouldSave()) return;
+  const add = async (id: number | undefined, record: any) => {
+    if (!id || !record) return;
+    const notes = ((record.metadata as any)?.mutedAlerts ?? []) as MutedAlertNote[];
+    if (notes.some((n) => n.title === note.title)) return;
+    await PipelineService.mergeMetadata(id, { mutedAlerts: [...notes, note] });
+  };
   const pipeline = task.getPipeline();
-  if (!task.getShouldSave() || !pipeline.getId()) return;
-  const record = await PipelineService.getById(pipeline.getId());
-  const notes = ((record?.metadata as any)?.alerts ?? []) as RunAlertNote[];
-  if (notes.some((n) => n.id === note.id)) return;
-  await PipelineService.mergeMetadata(pipeline.getId(), { alerts: [...notes, note] });
+  if (pipeline.getId()) await add(pipeline.getId(), await PipelineService.getById(pipeline.getId()));
+  const parentIdentifier = task.getParentRun?.()?.pipelineIdentifier;
+  const parent: any = parentIdentifier ? await PipelineService.getByIdentifier(parentIdentifier) : null;
+  if (parent) await add(parent.id, parent);
+}
+
+/** Notes the alert on the run and on the run that called it, so both pages say it was raised. */
+async function noteOnRun(task: Task, note: RunAlertNote) {
+  if (!task.getShouldSave()) return;
+  const add = async (id: number | undefined, record: any) => {
+    if (!id || !record) return;
+    const notes = ((record.metadata as any)?.alerts ?? []) as RunAlertNote[];
+    if (notes.some((n) => n.id === note.id)) return;
+    await PipelineService.mergeMetadata(id, { alerts: [...notes, note] });
+  };
+  const pipeline = task.getPipeline();
+  if (pipeline.getId()) await add(pipeline.getId(), await PipelineService.getById(pipeline.getId()));
+  const parentIdentifier = task.getParentRun?.()?.pipelineIdentifier;
+  const parent: any = parentIdentifier ? await PipelineService.getByIdentifier(parentIdentifier) : null;
+  if (parent) await add(parent.id, parent);
 }
 
 /**
@@ -65,9 +99,11 @@ export class GroupAlert {
    * `alert.resolve` closes it, unless one is louder than before (a dismissed warning
    * raised as critical), which puts it back in Needs you. Runs that aren't saved still raise it (with no run link);
    * a draft's test run, or a run of a workflow file that isn't installed, doesn't save one.
+   * Neither does a sub-workflow whose parent set `muteAlerts`: its run and the parent's run list
+   * the alert as not raised, and the step returns `isNew: false` with `mutedBy` (the parent's name).
    *
    * @param params - The input parameters.
-   * @returns `{ id, key, count, isNew }`.
+   * @returns `{ id, key, count, isNew }`, plus `mutedBy` when alerts were muted.
    * @example
    * ```yaml
    * # Alert on a traffic spike; clear it once traffic is back to normal
@@ -100,6 +136,11 @@ export class GroupAlert {
     const parsed = validations.alert.raise.runtime.validate(params);
     const key = parsed.key?.trim() || parsed.title.trim();
 
+    const mutedBy = task.getAlertsMutedBy();
+    if (mutedBy) {
+      await noteMutedOnRun(task, { title: parsed.title.trim(), level: parsed.level ?? 'warning', mutedBy });
+      return { id: null, key, count: 0, isNew: false, mutedBy };
+    }
     if (await keepsNoAlerts(task)) {
       return { id: null, key, count: 1, isNew: true };
     }
@@ -141,7 +182,7 @@ export class GroupAlert {
    */
   static async resolve(params: unknown, task: Task): Promise<{ resolved: boolean }> {
     const parsed = validations.alert.resolve.runtime.validate(params);
-    if (await keepsNoAlerts(task)) return { resolved: false };
+    if (task.getAlertsMutedBy() || (await keepsNoAlerts(task))) return { resolved: false };
     const resolved = await AlertService.resolve(
       task.getIdentifier(),
       parsed.key.trim(),

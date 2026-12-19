@@ -4,7 +4,7 @@ import type { Router } from 'vue-router';
 import { format, formatDistanceToNow, isToday, isTomorrow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import TaskListActions from '@/components/task/TaskListActions.vue';
-import { BellRing, Lock, Workflow } from 'lucide-vue-next';
+import { BellRing, Lock, TriangleAlert, Workflow } from 'lucide-vue-next';
 import { toAssetUrl } from '@/utils/assetUrl';
 import { descriptionSummary } from '@tipeline/utils';
 import type { ProjectTag } from '@/utils/projectAssign';
@@ -36,6 +36,8 @@ export type TaskItem = {
   helper?: boolean | number | null;
   /** Its open alerts (from the alerts store, not Core's list): how many and the loudest level. */
   open_alerts?: { count: number; level: 'info' | 'warning' | 'critical' } | null;
+  /** How many notes its sub-workflow steps have (a modified or missing workflow it calls...). */
+  notes?: number | null;
   // Set when connected to a server — false means another user owns this task
   is_owned_by_me?: boolean;
   owned_by_email?: string | null;
@@ -86,7 +88,7 @@ const ALERT_BADGE: Record<string, string> = {
   info: 'border-blue-500/40 text-blue-700 dark:text-blue-400',
 };
 
-/** The alert, Draft and Helper labels next to a workflow's name. */
+/** The alert, notes, Draft and Helper labels next to a workflow's name. */
 export function workflowBadges(
   row: TaskItem,
   t: (key: string, named?: Record<string, unknown>, plural?: number) => string
@@ -102,6 +104,18 @@ export function workflowBadges(
             'data-testid': 'workflow-alert-badge',
           },
           [h(BellRing, { class: 'size-3' }), alerts.count > 1 ? String(alerts.count) : null]
+        )
+      : null,
+    row.notes && row.notes > 0
+      ? h(
+          'span',
+          {
+            class:
+              'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium border border-amber-500/40 text-amber-700 dark:text-amber-400 tabular-nums',
+            title: t('workflowNotes.badgeExplain', { n: row.notes }, row.notes),
+            'data-testid': 'workflow-notes-badge',
+          },
+          [h(TriangleAlert, { class: 'size-3' }), row.notes > 1 ? String(row.notes) : null]
         )
       : null,
     row.draft === true || row.draft === 1

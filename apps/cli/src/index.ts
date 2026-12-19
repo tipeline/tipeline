@@ -137,7 +137,8 @@ task
   .command('uninstall')
   .description('Uninstall a workflow from the database')
   .argument('<workflow-identifier>', 'Installed workflow identifier')
-  .action((taskIdentifier) => CommandService.taskUninstall(taskIdentifier));
+  .option('--yes', 'Delete it without asking, even when other workflows or apps use it')
+  .action((taskIdentifier, options) => CommandService.taskUninstall(taskIdentifier, options));
 
 task
   .command('info')
@@ -407,6 +408,10 @@ hub
     'Workflows and apps: which installed plugin a plugin group means, e.g. --use gmail=acme/gmail. Repeat for more',
     (value: string, previous: string[] = []) => [...previous, value]
   )
+  .option(
+    '--separate-copies',
+    'Workflows and apps: install the hub\'s own copy of each workflow it uses, even when the same workflow is installed from a file (otherwise that copy is linked to the hub)'
+  )
   .action((type, hubId, itemIdentifier, options) => {
     const pluginChoices: Record<string, string> = {};
     for (const entry of options.use ?? []) {
@@ -417,7 +422,7 @@ hub
       }
       pluginChoices[group] = key;
     }
-    return CommandService.hubInstall(type, hubId, itemIdentifier, { pluginChoices });
+    return CommandService.hubInstall(type, hubId, itemIdentifier, { pluginChoices, separateCopies: !!options.separateCopies });
   });
 
 hub
@@ -438,7 +443,7 @@ hub
   .argument('<identifier>', 'Identifier of the installed item (a plugin also by its group or name)')
   .option(
     '--accept-breaking',
-    'Plugins: install even though saved workflow steps would stop working with the new version'
+    'Plugins and workflows: install even though saved workflow steps, or workflows and apps that call it, would stop working with the new version'
   )
   .action((type, identifier, options) => CommandService.hubUpdate(type, identifier, { acceptBreaking: !!options.acceptBreaking }));
 

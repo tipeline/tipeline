@@ -9,7 +9,7 @@ vi.mock('@database/services/HubUpdateEventService', () => ({
 vi.mock('@database/services/HubService', () => ({ HubService: { getById: vi.fn() } }));
 vi.mock('@/hub/HubProviderFactory', () => ({ HubProviderFactory: { getProvider: vi.fn() } }));
 vi.mock('@database/services/TaskService', () => ({
-  TaskService: { getByHubRef: vi.fn(), installFromHub: vi.fn() },
+  TaskService: { getByHubRef: vi.fn(), installFromHub: vi.fn(), getUnchangedLocalCopies: vi.fn(async () => []) },
 }));
 vi.mock('@database/services/AppService', () => ({
   AppService: {
@@ -76,15 +76,15 @@ beforeEach(() => {
 });
 
 describe('hub apps that bring their workflows', () => {
-  it('installs the workflows the app needs from the same hub and stores their identifiers', async () => {
+  it('installs the workflows the app needs from the same hub and stores their identifiers with their hub ref', async () => {
     const app: any = await HubSyncService.installApp('hub-1', 'hub-app');
 
     expect(
       vi.mocked(TaskService.installFromHub).mock.calls.map(([d]: any) => d.hub_task_identifier)
     ).toEqual(['list-records', 'save-record']);
     expect(JSON.parse(app.source).workflows).toEqual({
-      list: { identifier: 'local-list-records' },
-      save: { identifier: 'local-save-record' },
+      list: { hub: 'list-records', identifier: 'local-list-records' },
+      save: { hub: 'save-record', identifier: 'local-save-record' },
     });
   });
 
@@ -96,7 +96,7 @@ describe('hub apps that bring their workflows', () => {
     expect(
       vi.mocked(TaskService.installFromHub).mock.calls.map(([d]: any) => d.hub_task_identifier)
     ).toEqual(['save-record']);
-    expect(JSON.parse(app.source).workflows.list).toEqual({ identifier: 'already-here' });
+    expect(JSON.parse(app.source).workflows.list).toEqual({ hub: 'list-records', identifier: 'already-here' });
   });
 
   it('installs nothing when a referenced workflow is not on the hub', async () => {
@@ -135,6 +135,6 @@ describe('hub apps that bring their workflows', () => {
     expect(
       vi.mocked(TaskService.installFromHub).mock.calls.map(([d]: any) => d.hub_task_identifier)
     ).toEqual(['save-record']);
-    expect(JSON.parse(updated.source).workflows.save).toEqual({ identifier: 'local-save-record' });
+    expect(JSON.parse(updated.source).workflows.save).toEqual({ hub: 'save-record', identifier: 'local-save-record' });
   });
 });

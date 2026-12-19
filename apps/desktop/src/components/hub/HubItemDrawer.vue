@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PluginUsesList from '@/components/hub/PluginUsesList.vue';
+import HubSubworkflowList, { type HubSubworkflow } from '@/components/hub/HubSubworkflowList.vue';
 import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 import type { PluginPermissions } from '@tipeline/utils';
 import PluginOfferPicker from '@/components/hub/PluginOfferPicker.vue';
@@ -63,6 +64,7 @@ type WorkflowDetail = {
   missingPlugins: MissingPlugin[];
   usesPlugins?: PluginUse[];
   capabilities: CapabilityReport;
+  subworkflows?: HubSubworkflow[];
 };
 type AppDetail = {
   type: 'app';
@@ -344,6 +346,7 @@ const pluginMessage = (plugin: MissingPlugin) =>
                   </div>
                 </div>
               </section>
+              <HubSubworkflowList v-if="workflow.subworkflows?.length" :items="workflow.subworkflows" readonly />
             </template>
 
             <!-- App -->

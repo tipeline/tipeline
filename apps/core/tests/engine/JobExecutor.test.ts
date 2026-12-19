@@ -18,6 +18,7 @@ function fakeTask() {
     setTrigger: vi.fn(),
     setParentRun: vi.fn(),
     setStartedBy: vi.fn(),
+    setAlertsMutedBy: vi.fn(),
     setCacheMode: vi.fn(),
     run: vi.fn(),
     runClean: vi.fn(),

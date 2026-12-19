@@ -37,6 +37,15 @@ import { capabilityReport } from '@engine/WorkflowCapabilities';
 import { OrganizationPolicy } from '@/policy/OrganizationPolicy';
 import { requiresSignature } from '@/hub/HubSignature';
 import {
+  assertHubCallsUseHubRefs,
+  appRunRunnables,
+  callerProblems,
+  describeCallerProblems,
+  findLinkableCopy,
+  planHubSubworkflows,
+} from '@/hub/HubSubworkflows';
+import { runnableContract } from '@engine/SubworkflowContract';
+import {
   describeProblems,
   pluginUpdateProblems,
   pluginUsage,
@@ -54,7 +63,7 @@ async function getHubAndItem(hubId: string, itemIdentifier: string, type: HubCat
   const item = catalog.find((i) => i.type === type && i.identifier === itemIdentifier);
   if (!item) throw new Error(`${type} "${itemIdentifier}" not found on hub "${hub.name}"`);
 
-  return { hub, provider, item };
+  return { hub, provider, item, catalog };
 }
 
 function packageJsonVersion(dir: string): string | undefined {
@@ -120,6 +129,12 @@ export interface HubInstallOptions {
    * picked one in the install dialog. Otherwise the resolution rules decide (PluginKeys).
    */
   pluginChoices?: Record<string, string>;
+  /**
+   * Install the hub's own copy of a workflow another one calls (or an app uses) even when
+   * the same workflow, unedited, is installed from a file. Otherwise that copy is linked to
+   * the hub instead (see HubSubworkflows.findLinkableCopy).
+   */
+  separateCopies?: boolean;
 }
 
 /**
@@ -169,8 +184,14 @@ export type HubCheckResult = { id: string; name: string; ok: boolean; items?: nu
  * asks for more, it waits for the user's review. What its steps already did can change within
  * a capability without a review; a new capability can't.
  */
-async function holdIfItCanDoMore(record: { name: string; source: unknown }, next: unknown, version: string) {
-  const [before, after] = await Promise.all([capabilityReport(record.source), capabilityReport(next)]);
+async function holdIfItCanDoMore(
+  record: { name: string; source: unknown },
+  next: unknown,
+  version: string,
+  loadWorkflow?: (identifier: string) => Promise<any>
+) {
+  // `loadWorkflow` also reads the sub-workflows the update would install or update.
+  const [before, after] = await Promise.all([capabilityReport(record.source), capabilityReport(next, loadWorkflow)]);
   const had = new Set(before.capabilities.map((c) => c.capability));
   const added = after.capabilities.filter((c) => !had.has(c.capability));
   if (!added.length) return;
@@ -230,6 +251,7 @@ export class HubSyncService {
       removeHubDownload(hub, filePath);
     }
     const validatedTask = TaskValidator.validateFormat(rawTask) as any;
+    assertHubCallsUseHubRefs(validatedTask, hub, validatedTask.name ?? item.identifier);
 
     // Every action needs a unique identifier within its block before it's ever
     // persisted — pipeline_action rows are keyed on (block_id, identifier), and
@@ -268,13 +290,28 @@ export class HubSyncService {
     return validatedTask;
   }
 
-  static async installTask(hubId: string, itemIdentifier: string, { pluginChoices }: HubInstallOptions = {}) {
-    const { hub, provider, item } = await getHubAndItem(hubId, itemIdentifier, 'task');
+  static async installTask(hubId: string, itemIdentifier: string, options: HubInstallOptions = {}) {
+    const { hub, provider, item, catalog } = await getHubAndItem(hubId, itemIdentifier, 'task');
     const existing = await TaskService.getByHubRef(hub.id, item.identifier);
     if (existing) throw new Error(`Workflow "${item.identifier}" is already installed from hub "${hub.name}"`);
 
-    const validatedTask = await this.fetchAndValidateTask(hub, item, { choices: pluginChoices });
+    const validatedTask = await this.fetchAndValidateTask(hub, item, { choices: options.pluginChoices });
+    // The workflows it calls: checked (all of them) before any is written, then written first.
+    const plan = await planHubSubworkflows({
+      hub,
+      catalog,
+      root: { ref: item.identifier, name: validatedTask.name ?? item.identifier, task: validatedTask },
+      verb: 'install',
+      fetch: (child) => this.fetchAndValidateTask(hub, child, { choices: options.pluginChoices }),
+      install: (child, task) => this.saveHubTask(hub, provider, child, task),
+      update: (identifier) => this.updateTask(identifier, { acceptBreaking: true }),
+      separateCopies: options.separateCopies,
+    });
+    return await this.saveHubTask(hub, provider, item, await plan.apply());
+  }
 
+  /** Saves a checked hub workflow (its hub steps resolved already) as a new installed workflow. */
+  private static async saveHubTask(hub: Hub, provider: HubProvider, item: HubCatalogItem, validatedTask: any) {
     const installed = await TaskService.installFromHub({
       name: validatedTask.name,
       description: validatedTask.description,
@@ -292,20 +329,58 @@ export class HubSyncService {
     return image ? await TaskService.updateImage(installed.identifier, image) : installed;
   }
 
-  static async updateTask(taskIdentifier: string, { automatic = false }: HubUpdateOptions = {}) {
+  /**
+   * Installed workflows and apps that call this one and that the new version would no longer
+   * fit hold the update back, whoever started it, until the user installs it anyway
+   * (`acceptBreaking`), as plugin updates do.
+   */
+  static async updateTask(
+    taskIdentifier: string,
+    { automatic = false, acceptBreaking = false }: HubUpdateOptions & { acceptBreaking?: boolean } = {}
+  ) {
     const record = await TaskService.getByIdentifier(taskIdentifier);
     if (!record || record.source_type !== 'hub' || !record.hub_id || !record.hub_task_identifier) {
       throw new Error(`Workflow "${taskIdentifier}" is not installed from a hub`);
     }
 
     try {
-      const { hub, item } = await getHubAndItem(record.hub_id, record.hub_task_identifier, 'task');
+      const { hub, item, catalog } = await getHubAndItem(record.hub_id, record.hub_task_identifier, 'task');
       if (hubUpdateState(record.version, item.version) === 'current') return record;
       // Keeps the plugins it was pinned to; a plugin it starts using is resolved as on install.
-      const validatedTask = await this.fetchAndValidateTask(hub, item, { choices: pinnedChoices(record.source) });
+      const choices = pinnedChoices(record.source);
+      const validatedTask = await this.fetchAndValidateTask(hub, item, { choices });
+      const version = validatedTask.version ?? item.version;
       checkHubFileVersion(record.name, record.version, validatedTask.version, automatic);
-      if (automatic) await holdIfItCanDoMore(record, validatedTask, validatedTask.version ?? item.version);
-      const updated = await TaskService.markSynced(taskIdentifier, item.version, JSON.stringify(validatedTask));
+
+      // Its hub references, resolved again: an unchanged one finds the same installed workflow.
+      const plan = await planHubSubworkflows({
+        hub,
+        catalog,
+        root: { ref: item.identifier, name: record.name, task: validatedTask, identifier: taskIdentifier },
+        verb: 'update',
+        fetch: (child) => this.fetchAndValidateTask(hub, child, { choices }),
+        install: (child, task) => this.saveHubTask(hub, HubProviderFactory.getProvider(hub), child, task),
+        update: (identifier) => this.updateTask(identifier, { automatic, acceptBreaking: true }),
+      });
+      if (automatic) await holdIfItCanDoMore(record, plan.preview, version, plan.loadWorkflow);
+
+      if (!acceptBreaking) {
+        const problems = await callerProblems(taskIdentifier, record.name, validatedTask);
+        if (problems.length) {
+          const workflows = new Set(problems.filter((p) => p.caller.type === 'task').map((p) => p.caller.identifier)).size;
+          const apps = new Set(problems.filter((p) => p.caller.type === 'app').map((p) => p.caller.identifier)).size;
+          const what = [workflows && `${workflows} workflow(s)`, apps && `${apps} app(s)`].filter(Boolean).join(' and ');
+          throw new HubUpdateHeldError(
+            'breaks',
+            version,
+            `Version ${version} of "${record.name}" would break ${what}, so it wasn't installed:\n${describeCallerProblems(problems)}`,
+            problems
+          );
+        }
+      }
+
+      const resolved = await plan.apply();
+      const updated = await TaskService.markSynced(taskIdentifier, item.version, JSON.stringify(resolved));
       await HubUpdateEventService.recordUpdated(eventItem('task', record), updated?.version, !automatic);
       return updated;
     } catch (err) {
@@ -323,9 +398,12 @@ export class HubSyncService {
 
   /**
    * Replaces an app's `workflows: { alias: { hub: <item> } }` entries with installed
-   * workflows from the same hub: one already installed from it is reused, any other
-   * is installed now. The app (with placeholder identifiers) and the catalog entries
-   * are checked first, so a broken app or a missing workflow installs nothing.
+   * workflows from the same hub, kept as `{ hub, identifier }`: one already installed from it
+   * is reused, an identical unedited copy installed from a file is linked to the hub, any
+   * other is installed now. Each workflow must take the inputs and return the outputs the
+   * app's runnables use: an installed one that doesn't is updated from the hub first, and the
+   * app is refused when even the hub's version doesn't. Everything is checked before
+   * anything is written, so a broken app or a missing workflow installs nothing.
    */
   private static async resolveHubWorkflows(hub: Hub, rawApp: any, options: HubInstallOptions = {}): Promise<any> {
     const declared: Record<string, any> = rawApp?.workflows && typeof rawApp.workflows === 'object' ? rawApp.workflows : {};
@@ -335,7 +413,9 @@ export class HubSyncService {
     const withIdentifiers = (resolved: Record<string, string>) => ({
       ...rawApp,
       workflows: Object.fromEntries(
-        Object.entries(declared).map(([alias, ref]) => (alias in resolved ? [alias, { identifier: resolved[alias] }] : [alias, ref]))
+        Object.entries(declared).map(([alias, ref]) =>
+          alias in resolved ? [alias, { hub: ref.hub, identifier: resolved[alias] }] : [alias, ref]
+        )
       ),
     });
     splitAppDocument(withIdentifiers(Object.fromEntries(refs.map(([alias]) => [alias, 'pending']))));
@@ -347,10 +427,70 @@ export class HubSyncService {
       }
     }
 
-    const resolved: Record<string, string> = {};
+    // What each alias will be: reused, updated, linked or installed. Checked first, written after.
+    const runnables = appRunRunnables(rawApp);
+    const appName = rawApp?.name ?? 'the app';
+    const plans: Record<string, { kind: 'reuse' | 'update' | 'link' | 'install'; identifier?: string; ref: string }> = {};
     for (const [alias, ref] of refs) {
-      const existing = await TaskService.getByHubRef(hub.id, ref.hub);
-      resolved[alias] = existing ? existing.identifier : (await this.installTask(hub.id, ref.hub, options)).identifier;
+      const item = catalog.find((i) => i.type === 'task' && i.identifier === ref.hub)!;
+      const uses = runnables.filter((r) => r.runnable.workflow === alias);
+      const problems = (source: unknown, name: string) =>
+        uses.flatMap(({ page, name: runnable, runnable: r }) =>
+          runnableContract(r, source, `"${name}"`).map(
+            (issue) => `  page "${page.name ?? page.id}", runnable "${runnable}": ${issue.message}`
+          )
+        );
+
+      const existing: any = await TaskService.getByHubRef(hub.id, ref.hub);
+      if (existing) {
+        const now = problems(existing.source, existing.name);
+        if (!now.length) {
+          plans[alias] = { kind: 'reuse', identifier: existing.identifier, ref: ref.hub };
+          continue;
+        }
+        const latest = await this.fetchAndValidateTask(hub, item, { choices: options.pluginChoices });
+        const still = problems(latest, existing.name);
+        if (still.length || hubUpdateState(existing.version, latest.version ?? item.version) === 'current') {
+          throw new Error(
+            `Can't install "${appName}" from hub "${hub.name}": it doesn't fit "${existing.name}"` +
+              `${still.length ? `, even in the hub's version ${latest.version ?? item.version}` : TaskService.hubEdited(existing) ? ' (your installed copy was changed)' : ''}:\n` +
+              (still.length ? still : now).join('\n')
+          );
+        }
+        const broken = await callerProblems(existing.identifier, existing.name, latest);
+        if (broken.length) {
+          throw new Error(
+            `Can't install "${appName}" from hub "${hub.name}": it needs a newer version of "${existing.name}", ` +
+              `which would break other workflows or apps:\n${describeCallerProblems(broken)}`
+          );
+        }
+        plans[alias] = { kind: 'update', identifier: existing.identifier, ref: ref.hub };
+        continue;
+      }
+
+      const fetched = await this.fetchAndValidateTask(hub, item, { choices: options.pluginChoices });
+      const issues = problems(fetched, fetched.name ?? ref.hub);
+      if (issues.length) {
+        throw new Error(`Can't install "${appName}" from hub "${hub.name}": it doesn't fit "${fetched.name ?? ref.hub}":\n${issues.join('\n')}`);
+      }
+      const copy = options.separateCopies ? null : await findLinkableCopy(fetched);
+      plans[alias] = copy ? { kind: 'link', identifier: copy.identifier, ref: ref.hub } : { kind: 'install', ref: ref.hub };
+    }
+
+    const resolved: Record<string, string> = {};
+    const done = new Map<string, string>(); // catalog id → identifier, for two aliases of one workflow
+    for (const [alias, plan] of Object.entries(plans)) {
+      const item = catalog.find((i) => i.type === 'task' && i.identifier === plan.ref)!;
+      if (done.has(plan.ref)) {
+        resolved[alias] = done.get(plan.ref)!;
+        continue;
+      }
+      if (plan.kind === 'update') await this.updateTask(plan.identifier!, { acceptBreaking: true });
+      if (plan.kind === 'link') {
+        await TaskService.linkToHub(plan.identifier!, { hub_id: hub.id, hub_task_identifier: plan.ref, hub_version: item.version });
+      }
+      resolved[alias] = plan.identifier ?? (await this.installTask(hub.id, plan.ref, options)).identifier;
+      done.set(plan.ref, resolved[alias]);
     }
     return withIdentifiers(resolved);
   }
@@ -737,7 +877,11 @@ export class HubSyncService {
         ...summary,
         toVersion,
         state: hubUpdateState(record.version, toVersion),
-        workflow: await workflowUpdateChanges(identifier, record.source, file),
+        workflow: {
+          ...(await workflowUpdateChanges(identifier, record.source, file)),
+          // The installed workflows and apps it would no longer fit, which hold it back.
+          breaks: await callerProblems(identifier, record.name, file),
+        },
       };
     }
     if (type === 'app') {

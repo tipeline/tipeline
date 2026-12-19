@@ -236,6 +236,8 @@ const workflowNames = computed(
   () => new Map((workflowList.value ?? []).map((w) => [w.identifier, w.name] as [string, string]))
 );
 provide('workflowNames', workflowNames);
+// Notes about sub-workflow steps (a modified or missing workflow it calls...), shown on the step.
+provide('workflowNotes', computed(() => (task.value as any)?.notes ?? []));
 provide('refreshWorkflowNames', () => refetchWorkflowNames());
 
 // The debug run's steps with their input, output and errors — the workflow's, and each

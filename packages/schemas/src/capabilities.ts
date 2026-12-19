@@ -211,10 +211,13 @@ export async function workflowCapabilities(
     }
   };
 
-  const visit = async (params: { identifier?: unknown; path?: unknown }) => {
+  const visit = async (params: { identifier?: unknown; path?: unknown; hub?: unknown }) => {
     const identifier = typeof params.identifier === 'string' ? params.identifier.trim() : '';
     if (!identifier || /\{\{|\{=/.test(identifier)) {
-      const named = identifier || (typeof params.path === 'string' ? params.path : '');
+      const named =
+        identifier ||
+        (typeof params.hub === 'string' ? params.hub : '') ||
+        (typeof params.path === 'string' ? params.path : '');
       if (named) unknown.add(named);
       return;
     }

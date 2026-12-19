@@ -53,6 +53,8 @@ export interface JobPayload {
    * stored on the pipeline so a resumed run still knows.
    */
   startedBy?: StartedBy;
+  /** An async subtask.exec with muteAlerts (or under one): the workflow that muted the run's alerts. */
+  alertsMutedBy?: string;
   /**
    * How the run uses the result cache (packages/schemas/src/cache.ts): omitted = 'use';
    * 'bypass' runs every step without reading or writing it; 'refresh' runs every step
@@ -85,6 +87,8 @@ export interface ParentRun {
   taskIdentifier: string;
   taskName: string;
   stepIdentifier: string;
+  /** The workflow that muted alerts for this run (subtask.exec muteAlerts), kept so a resumed run stays muted. */
+  alertsMutedBy?: string;
 }
 
 /** A schedule has exactly one of: a cron, an interval (everySeconds), or a runAt (runs once). */

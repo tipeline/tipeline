@@ -116,6 +116,7 @@ export class TaskService {
         // null: not installed from a file (made in the builder, by the assistant, a copy, ...).
         // Read straight from the table: the secrets are sealed there (see the Task model).
         edited: installedSourceHash ? sourceHash(source) !== installedSourceHash : null,
+        draft: metadata?.draft === true,
         source,
       };
     });
@@ -140,7 +141,7 @@ export class TaskService {
     const all = await TaskService.fileInstalls();
     return all
       .filter((t) => t.fileFingerprint === fingerprint || (t.name ?? '').trim().toLowerCase() === wanted)
-      .map(({ fileFingerprint, source: _source, ...t }) => ({ ...t, sameFile: fileFingerprint === fingerprint }));
+      .map(({ fileFingerprint, source: _source, draft: _draft, ...t }) => ({ ...t, sameFile: fileFingerprint === fingerprint }));
   }
 
   /**
@@ -157,6 +158,8 @@ export class TaskService {
 
   static async installFromHub(data: HubInstallData) {
     await assertCallerMaySave(data.source);
+    // What the hub install saved, so an edit afterwards shows (see hubEdited).
+    if (data.source) data = { ...data, metadata: { ...(data.metadata ?? {}), installedSourceHash: sourceHash(data.source) } };
     const record = await TaskModel.transaction(async (trx) => {
       const task = await TaskModel.query(trx).insert({
         identifier: generateIdentifier(),
@@ -357,6 +360,84 @@ export class TaskService {
     return row ? { ...row, source: openSourceSecrets(row.source) } : row;
   }
 
+  /**
+   * Whether a hub workflow was changed since the hub install or update saved it: true or
+   * false, or null when that isn't known (installed before Tipeline recorded it).
+   */
+  static hubEdited(record: { source?: string | null; metadata?: any } | null | undefined): boolean | null {
+    let metadata = record?.metadata;
+    if (typeof metadata === 'string') {
+      try {
+        metadata = JSON.parse(metadata);
+      } catch {
+        metadata = null;
+      }
+    }
+    const saved: string | undefined = metadata?.installedSourceHash;
+    if (!saved || typeof record?.source !== 'string') return null;
+    return sourceHash(record.source) !== saved;
+  }
+
+  /**
+   * The workflow installed from a hub under this catalog identifier: from that hub when
+   * `hubId` is given, else the one copy from any hub (none when several hubs have one).
+   */
+  static async findHubCopy(hubTaskIdentifier: string, hubId?: string | null): Promise<{ identifier: string; name: string } | null> {
+    if (hubId) {
+      const own = await TaskService.getByHubRef(hubId, hubTaskIdentifier);
+      return own ? { identifier: own.identifier, name: own.name } : null;
+    }
+    const copies = await TaskService.getByCatalogIdentifier(hubTaskIdentifier);
+    return copies.length === 1 ? { identifier: copies[0].identifier, name: copies[0].name } : null;
+  }
+
+  /** Workflows installed from any hub under this catalog identifier, one per hub. */
+  static async getByCatalogIdentifier(hubTaskIdentifier: string) {
+    const knex = TaskModel.knex();
+    return (await knex('task')
+      .innerJoin('task_hub_link as thl', 'thl.task_id', 'task.id')
+      .where('thl.hub_task_identifier', hubTaskIdentifier)
+      .select('task.identifier', 'task.name', 'thl.hub_id')
+      .orderBy('task.id')) as { identifier: string; name: string; hub_id: string }[];
+  }
+
+  /**
+   * Workflows not linked to a hub, installed from a file and not edited since, with their
+   * source: the copies a hub install may link instead of installing the same workflow twice.
+   */
+  static async getUnchangedLocalCopies() {
+    return (await TaskService.fileInstalls())
+      .filter((t) => t.edited === false && !t.draft)
+      .map(({ identifier, name, source }) => ({ identifier, name, source }));
+  }
+
+  /**
+   * Links a workflow already installed to a hub item, as if installed from it: it keeps its
+   * identifier (so what calls it keeps working) and updates from the hub from now on.
+   */
+  static async linkToHub(identifier: string, link: { hub_id: string; hub_task_identifier: string; hub_version: string }) {
+    const record = await TaskModel.query().findOne({ identifier });
+    if (!record) throw new Error(`Workflow "${identifier}" not found`);
+    await TaskModel.transaction(async (trx) => {
+      await TaskHubLink.query(trx).insert({
+        task_id: record.id,
+        hub_id: link.hub_id,
+        hub_task_identifier: link.hub_task_identifier,
+        hub_version: link.hub_version,
+        hub_status: 'ok',
+        auto_update: true,
+        last_synced_at: new Date().toISOString(),
+      } as any);
+      if (record.source) {
+        await TaskModel.query(trx)
+          .findOne({ identifier })
+          .patch({ metadata: { ...((record.metadata as any) ?? {}), installedSourceHash: sourceHash(record.source) } } as any);
+      }
+    });
+    announceTaskChanged(identifier, 'hub');
+    return TaskService.getByIdentifier(identifier);
+  }
+
   /** Every task installed from a given hub — used to detect ones whose catalog entry disappeared. */
   static async getInstalledForHub(hubId: string) {
     const knex = TaskModel.knex();
@@ -396,6 +477,8 @@ export class TaskService {
     const parsed = JSON.parse(source);
     await TaskModel.query().findOne({ identifier }).patch({
       source,
+      // The update replaces local edits, so the copy counts as unedited again.
+      metadata: { ...((record.metadata as any) ?? {}), installedSourceHash: sourceHash(source) },
       name: parsed.name,
       description: parsed.description,
       author: parsed.author,

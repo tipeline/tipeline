@@ -33,6 +33,7 @@ import { renderMarkdown } from '@/utils/appMarkdown';
 import { descriptionSummary } from '@tipeline/utils';
 import { useWorkflowUsage } from '@/composables/useWorkflowUsage';
 import DraftBanner from '@/components/task/DraftBanner.vue';
+import WorkflowNotesBanner from '@/components/task/WorkflowNotesBanner.vue';
 import TaskStatusStrip from '@/components/task/TaskStatusStrip.vue';
 import CapabilityChips from '@/components/task/CapabilityChips.vue';
 import type { CapabilityReport } from '@/utils/capabilities';
@@ -204,6 +205,7 @@ const updateAvailable = computed(
 <template>
   <div class="flex flex-col h-full w-full">
     <DraftBanner :task="task" class="mb-4 rounded-md border" @ready="onDraftReady" />
+    <WorkflowNotesBanner :notes="task?.notes" class="mb-4" />
     <TaskStatusStrip
       v-if="task?.identifier"
       ref="statusStripRef"

@@ -1,5 +1,6 @@
 import semver from 'semver';
 import type { PluginStepProblem } from '@/hub/PluginUpdateCheck';
+import type { CallerProblem } from '@/hub/HubSubworkflows';
 import type { PluginPermissionItem } from '@tipeline/utils';
 import type { Capability } from '@tipeline/schemas';
 
@@ -7,6 +8,12 @@ import type { Capability } from '@tipeline/schemas';
  * What an update adds that the installed version didn't have: a plugin's wider permissions,
  * or a workflow's new capabilities (what its steps can do outside the run).
  */
+/**
+ * What a held update would break: a plugin's saved steps, or the workflows and apps that
+ * call a workflow (a `CallerProblem` has `caller`).
+ */
+export type HeldProblem = PluginStepProblem | CallerProblem;
+
 export type HeldAddition = PluginPermissionItem | { kind: 'undeclared' } | { kind: 'capability'; capability: Capability };
 
 /**
@@ -38,7 +45,7 @@ export class HubUpdateHeldError extends Error {
     public kind: 'downgrade' | 'major' | 'unchanged' | 'breaks' | 'permissions',
     public fileVersion: string,
     message: string,
-    public problems: PluginStepProblem[] = [],
+    public problems: HeldProblem[] = [],
     /** `permissions`: what the new version asks for that the installed one didn't. */
     public added: HeldAddition[] = []
   ) {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, toRaw, computed, provide, inject, defineComponent, onMounted } from 'vue';
+import WorkflowNotesBanner, { type WorkflowNote } from '@/components/task/WorkflowNotesBanner.vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useActionT } from '@/composables/useActionT';
@@ -69,6 +70,20 @@ const taskStore = useTaskStore();
 const router = useRouter();
 const { t } = useI18n();
 const { tAction, tActionDescription, tFieldConfig, groupName } = useActionT();
+
+// The workflow's notes (TaskEdit); this step's are shown in the dialog.
+const workflowNotes = inject<{ value: WorkflowNote[] }>('workflowNotes', { value: [] });
+const stepNotes = computed(() =>
+  props.actionParams?.group === 'subtask'
+    ? (workflowNotes.value ?? []).filter((note) => note.stepIdentifier && note.stepIdentifier === props.actionParams?.identifier)
+    : []
+);
+// The hub workflow this step calls, when it came from a hub (`hub` + `identifier`).
+const hubReference = computed(() =>
+  props.actionParams?.group === 'subtask' && typeof props.actionParams?.params?.hub === 'string'
+    ? props.actionParams.params.hub
+    : ''
+);
 
 const navigateToSubtask = inject<(taskIdentifier: string, returnActionId: string) => void>(
   'navigateToSubtask',
@@ -753,6 +768,13 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
           {{ t('actionEdit.openSubtaskBuilder') }}
         </Button>
       </DialogHeader>
+
+      <div v-if="hubReference || stepNotes.length" class="shrink-0 space-y-2">
+        <p v-if="hubReference" class="m-0 text-xs text-muted-foreground" data-testid="step-hub-reference">
+          {{ t('workflowNotes.fromHub', { name: hubReference }) }}
+        </p>
+        <WorkflowNotesBanner :notes="stepNotes" />
+      </div>
 
       <!-- Built-in action: schema-backed form -->
       <AutoForm

@@ -57,8 +57,9 @@ const brokenSteps = (event: HubUpdateEvent): any[] => {
     return [];
   }
 };
+// A plugin's broken steps name a workflow; a workflow update's problems name a caller (workflow or app).
 const brokenWorkflows = (event: HubUpdateEvent) => [
-  ...new Set(brokenSteps(event).map((p) => p.workflow?.name).filter(Boolean)),
+  ...new Set(brokenSteps(event).map((p) => p.workflow?.name ?? p.caller?.name).filter(Boolean)),
 ];
 const ago = (value: string) => {
   const date = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`);
@@ -105,7 +106,7 @@ onMounted(async () => {
               {{ event.message }}
             </p>
             <p v-if="brokenWorkflows(event).length" class="text-xs text-destructive m-0 break-words">
-              {{ t('hub.review.usedByWorkflows', { names: brokenWorkflows(event).join(', ') }) }}
+              {{ t('hub.review.wouldBreak', { names: brokenWorkflows(event).join(', ') }) }}
             </p>
             <PluginPermissionsList v-if="addedPermissions(event).length" :added="addedPermissions(event)" compact />
             <ul v-if="addedCapabilities(event).length" class="text-xs text-muted-foreground m-0 pl-4 list-disc">

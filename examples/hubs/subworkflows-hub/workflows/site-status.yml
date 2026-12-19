@@ -1,0 +1,39 @@
+version: 1.0.0
+name: Site Status
+description: |
+  Parent for the sub-workflows example hub. Runs **Site Summary** from the same hub as a
+  step (`hub: site-summary`) and shows what it returned.
+author: Tipeline
+tags: [example, hub]
+
+pipeline:
+  variables:
+    - type: string
+      name: site
+      label: Site
+      value: acme-shop
+      visibility: public
+
+    - type: string
+      name: result
+      label: Status
+      value: ''
+      visibility: public
+      output: true
+
+  actions:
+    - group: subtask
+      name: exec
+      label: Get the summary
+      params:
+        hub: site-summary
+        props:
+          site: '{{ site }}'
+        outputs:
+          result: summary
+
+    - group: system
+      name: message
+      label: Show it
+      params:
+        text: '{{ result }}'

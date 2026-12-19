@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ArrowLeft, BellRing, Braces, Download, ExternalLink, FileJson, FileText, ListTree } from 'lucide-vue-next';
+import { ArrowLeft, BellOff, BellRing, Braces, Download, ExternalLink, FileJson, FileText, ListTree } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import { openInWindow, windowPaths } from '@/utils/detachedWindows';
 import { useQuery } from '@/composables/useQuery';
@@ -62,6 +62,12 @@ const raisedAlerts = computed<{ id: string; title: string; level: string }[]>(()
   const list = (result.value as any)?.metadata?.alerts;
   return Array.isArray(list) ? list : [];
 });
+// Alerts this run didn't raise because the workflow that ran it set muteAlerts.
+const mutedAlerts = computed<{ title: string; level: string; mutedBy: string }[]>(() => {
+  const list = (result.value as any)?.metadata?.mutedAlerts;
+  return Array.isArray(list) ? list : [];
+});
+
 function openWorkflowAlerts() {
   if (inWindow) return;
   router.push(`/tasks/${route.params.tid as string}`);
@@ -418,6 +424,19 @@ async function exportLog(format: 'json' | 'text') {
                 >
               </template>
             </div>
+            <p
+              v-if="mutedAlerts.length"
+              class="mb-3 m-0 flex items-center gap-1.5 text-sm text-muted-foreground"
+              data-testid="run-muted-alerts"
+            >
+              <BellOff class="size-4" aria-hidden="true" />
+              {{
+                t('runDetail.mutedAlerts', {
+                  titles: mutedAlerts.map((a) => a.title).join(', '),
+                  by: mutedAlerts[0].mutedBy,
+                }, mutedAlerts.length)
+              }}
+            </p>
             <div v-if="result && (!cachedRun || !isWide)" class="mb-3 inline-flex self-start rounded-md border p-0.5 text-xs" role="tablist">
               <button
                 v-for="view in viewOptions"

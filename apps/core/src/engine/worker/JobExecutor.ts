@@ -36,6 +36,7 @@ export async function executeJob(job: JobPayload): Promise<void> {
     task.setTrigger((job.trigger as unknown as Record<string, unknown>) ?? null);
     task.setParentRun(job.parent ?? null);
     task.setStartedBy(job.startedBy);
+    task.setAlertsMutedBy(job.alertsMutedBy);
     task.setCacheMode(job.cacheMode);
     if (job.ephemeral) await task.runClean();
     else await task.run();

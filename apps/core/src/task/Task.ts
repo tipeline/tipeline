@@ -155,6 +155,18 @@ export class Task {
     return this.startedAt;
   }
 
+  // Set when a parent ran this workflow with muteAlerts (or this run is under one that was):
+  // the name of that parent. alert.raise and alert.resolve then save nothing.
+  private alertsMutedBy: string | null = null;
+
+  getAlertsMutedBy(): string | null {
+    return this.alertsMutedBy ?? this.parentRun?.alertsMutedBy ?? null;
+  }
+
+  setAlertsMutedBy(name: string | null | undefined) {
+    this.alertsMutedBy = name ?? null;
+  }
+
   setStartedAt(startedAt: string) {
     this.startedAt = startedAt;
   }
