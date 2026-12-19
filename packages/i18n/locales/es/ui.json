@@ -2608,6 +2608,10 @@
       "refreshShort": "renovado"
     },
     "componentName": "Nombre del componente",
+    "closeGaps": {
+      "label": "Cerrar huecos",
+      "hint": "Sube los componentes para llenar las filas vacías, en todas las cuadrículas de esta página"
+    },
     "clearPage": {
       "title": "Vaciar página",
       "description": "¿Quitar todos los componentes de \"{name}\"? Se guarda de inmediato y no se puede deshacer."
