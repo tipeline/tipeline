@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { autoUpdater, stopCoreForUpdate } = vi.hoisted(() => ({
+const { autoUpdater, stopCoreForUpdate, showInstallingPanel, markQuitting } = vi.hoisted(() => ({
   autoUpdater: {
     on: vi.fn(),
     checkForUpdates: vi.fn(() => Promise.resolve()),
@@ -9,11 +9,18 @@ const { autoUpdater, stopCoreForUpdate } = vi.hoisted(() => ({
     autoInstallOnAppQuit: true,
   },
   stopCoreForUpdate: vi.fn(),
+  showInstallingPanel: vi.fn(),
+  markQuitting: vi.fn(),
 }));
 
-vi.mock('electron', () => ({ app: { isPackaged: true } }));
+vi.mock('electron', () => ({
+  app: { isPackaged: true, getPath: () => '/user-data', getLocale: () => 'en' },
+}));
 vi.mock('electron-updater', () => ({ default: { autoUpdater } }));
 vi.mock('../electron/main/utils/CoreLauncher', () => ({ stopCoreForUpdate }));
+// The installing panel is another process; quitting state is the main process's.
+vi.mock('../electron/main/utils/updateRelaunch', () => ({ showInstallingPanel }));
+vi.mock('../electron/main/quitState', () => ({ markQuitting }));
 
 async function load() {
   vi.resetModules();
@@ -59,6 +66,7 @@ describe('AppUpdater', () => {
     finishDownload('0.3.0');
     expect(await installAppUpdate()).toEqual({ installing: false, activeRuns: 2 });
     expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    expect(showInstallingPanel).not.toHaveBeenCalled();
   });
 
   it('installs once Core is out of the way', async () => {
@@ -67,6 +75,14 @@ describe('AppUpdater', () => {
     await startAppUpdater(() => null, true);
     finishDownload('0.3.0');
     expect(await installAppUpdate()).toEqual({ installing: true });
+    // Closing the windows must quit, and the panel says what's going on until the new version opens.
+    expect(markQuitting).toHaveBeenCalledOnce();
+    expect(showInstallingPanel).toHaveBeenCalledWith({
+      markerFile: '/user-data/update-relaunch.json',
+      version: '0.3.0',
+      locale: 'en',
+      center: undefined,
+    });
     expect(autoUpdater.quitAndInstall).toHaveBeenCalledOnce();
   });
 });
