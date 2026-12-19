@@ -7,6 +7,7 @@ their hub:
 |---|---|
 | **Site Status** (`site-status`) | Runs Site Summary as a step with `hub: site-summary`, then shows what it returned. |
 | **Site Summary** (`site-summary`) | Takes `site`, returns `summary`, and raises a warning alert each time it runs. |
+| **Site Checker** app (`site-checker`) | Runs both workflows (`workflows: { status: { hub: site-status }, summary: { hub: site-summary } }`) and shows what each returned. |
 
 `updates/site-summary-1.1.0-breaking.yml` is a later Site Summary that renames its output
 `summary` to `report`, which breaks Site Status. `publish.mjs` switches the hub between the
@@ -80,6 +81,16 @@ Delete **Site Summary**. The delete dialog names Site Status. Run Site Status: i
 *"Site Status" needs "Site Summary" from hub "Example Hub". Install it again from the Hub, or
 restore it from the Trash.* Install Site Summary again from the hub (it gets a new identifier)
 and run Site Status: it works without being edited.
+
+## 7. An app that uses hub workflows
+
+Start with neither workflow installed (or with them installed from this hub: the app then
+reuses them). **Hub → Apps → Site Checker → Install.** Afterwards Site Status and Site
+Summary are under Workflows, once each. Open the app and press **Check**: it shows what
+both returned.
+
+Then do step 4 again: **Updates** names Site Checker as well as Site Status, because the app
+reads Site Summary's `summary` output too.
 
 ## CLI only
 

@@ -14,7 +14,7 @@ import { TaskValidator } from '@validation/TaskValidation';
 const dir = path.resolve(__dirname, '../../../../examples/hubs/subworkflows-hub');
 const hub = JSON.parse(fs.readFileSync(path.join(dir, 'hub.json'), 'utf8'));
 const files = [
-  ...hub.items.map((item: any) => item.file),
+  ...hub.items.filter((item: any) => item.type === 'task').map((item: any) => item.file),
   'updates/site-summary-1.1.0-breaking.yml',
 ];
 
@@ -28,6 +28,7 @@ describe('sub-workflows example hub', () => {
     expect(hub.items.map((i: any) => [i.identifier, i.file])).toEqual([
       ['site-summary', 'workflows/site-summary.yml'],
       ['site-status', 'workflows/site-status.yml'],
+      ['site-checker', 'apps/site-checker.yml'],
     ]);
   });
 

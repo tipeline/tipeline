@@ -1,0 +1,85 @@
+schemaVersion: 4
+name: Site Checker
+version: 1.0.0
+description: |
+  App for the sub-workflows example hub. Runs **Site Status** and **Site Summary** from the
+  same hub, so installing it installs (or reuses) both workflows.
+author: Tipeline
+
+# `hub:` names a workflow on the same hub. Installing the app installs it (or reuses the
+# copy you have) and adds its local identifier next to `hub`.
+workflows:
+  status: { hub: site-status }
+  summary: { hub: site-summary }
+
+pages:
+  - id: check
+    name: Check a site
+    icon: Activity
+
+    runnables:
+      status:
+        mode: run
+        workflow: status
+        inputs: { site: "{= siteForm.values.site =}" }
+        outputs: [result]
+        persist: false
+      summary:
+        mode: run
+        workflow: summary
+        inputs: { site: "{= siteForm.values.site =}" }
+        outputs: [summary]
+        persist: false
+
+    components:
+      - id: siteForm
+        type: form
+        name: Site form
+        layout: { x: 0, y: 0, w: 4, h: 28 }
+        props:
+          title: Check a site
+          submitLabel: Check
+          fields:
+            - { name: site, label: Site, type: text, required: true, default: acme-shop }
+        events:
+          submit:
+            - { type: run, runnable: status }
+            - { type: run, runnable: summary }
+
+      - id: statusText
+        type: text
+        name: Site Status said
+        layout: { x: 4, y: 0, w: 4, h: 14 }
+        props:
+          markdown: true
+          content: |
+            **Site Status said**
+
+            {{ runnables.status.outputs.result }}
+
+      - id: summaryText
+        type: text
+        name: Site Summary said
+        layout: { x: 4, y: 14, w: 4, h: 14 }
+        props:
+          markdown: true
+          content: |
+            **Site Summary said**
+
+            {{ runnables.summary.outputs.summary }}
+
+      - id: howTo
+        type: text
+        name: How it works
+        layout: { x: 8, y: 0, w: 4, h: 28 }
+        props:
+          markdown: true
+          content: |
+            **How it works**
+
+            Press **Check**: the app runs Site Status (which runs Site Summary as a step)
+            and Site Summary on its own, and shows what each returned.
+
+            Both workflows came from the hub with the app. The app reads Site Summary's
+            `summary` output, so the breaking Site Summary 1.1.0 (which renames it) is held
+            for this app too.

@@ -485,6 +485,14 @@ export class HubSyncService {
         resolved[alias] = done.get(plan.ref)!;
         continue;
       }
+      // An earlier alias may have brought it in already: a workflow it calls is installed
+      // (or linked) with it.
+      const arrived: any = plan.kind === 'install' || plan.kind === 'link' ? await TaskService.getByHubRef(hub.id, plan.ref) : null;
+      if (arrived) {
+        resolved[alias] = arrived.identifier;
+        done.set(plan.ref, arrived.identifier);
+        continue;
+      }
       if (plan.kind === 'update') await this.updateTask(plan.identifier!, { acceptBreaking: true });
       if (plan.kind === 'link') {
         await TaskService.linkToHub(plan.identifier!, { hub_id: hub.id, hub_task_identifier: plan.ref, hub_version: item.version });

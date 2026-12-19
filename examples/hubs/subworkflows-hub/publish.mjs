@@ -1,6 +1,6 @@
 // Writes hub.json for the sub-workflows example hub, with each file's checksum.
 //
-//   node publish.mjs            Site Summary 1.0.0 and Site Status 1.0.0
+//   node publish.mjs            Site Summary 1.0.0, Site Status 1.0.0 and the Site Checker app
 //   node publish.mjs breaking   Site Summary 1.1.0, which renames the output Site Status reads
 //
 // Run it again with no argument to go back.
@@ -24,6 +24,13 @@ const entries = [
     name: 'Site Status',
     description: 'Runs Site Summary from this hub as a step and shows what it returned.',
     file: 'workflows/site-status.yml',
+  },
+  {
+    type: 'app',
+    identifier: 'site-checker',
+    name: 'Site Checker',
+    description: 'An app that runs Site Status and Site Summary from this hub.',
+    file: 'apps/site-checker.yml',
   },
 ];
 

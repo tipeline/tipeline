@@ -1,5 +1,6 @@
 import fs from 'fs';
 import crypto from 'crypto';
+import { execFileSync } from 'child_process';
 import path from 'path';
 import knexFactory, { type Knex } from 'knex';
 import { Model } from 'objection';
@@ -594,5 +595,40 @@ describe('muteAlerts', () => {
       const metadata = typeof record.metadata === 'string' ? JSON.parse(record.metadata) : record.metadata;
       expect(metadata.mutedAlerts).toEqual([note]);
     }
+  });
+});
+
+describe('examples/hubs/subworkflows-hub', () => {
+  it('installs the Site Checker app with both workflows, and holds the breaking Site Summary for it', async () => {
+    // A copy, so publish.mjs switches versions there and not in the repo.
+    const example = path.join(home, 'example-hub');
+    fs.cpSync(path.resolve(__dirname, '../../../../examples/hubs/subworkflows-hub'), example, {
+      recursive: true,
+    });
+    const exampleHub = (await HubService.add({ name: 'Example Hub', type: 'local_folder', target: example })).id;
+
+    const app: any = await HubSyncService.installApp(exampleHub, 'site-checker');
+    const summary: any = await TaskService.getByHubRef(exampleHub, 'site-summary');
+    const status: any = await TaskService.getByHubRef(exampleHub, 'site-status');
+    expect(summary && status).toBeTruthy();
+    expect(await taskCount()).toBe(2);
+    const appSource = JSON.parse((await knex('app').where({ identifier: app.identifier }).first()).source);
+    expect(appSource.workflows).toEqual({
+      status: { hub: 'site-status', identifier: status.identifier },
+      summary: { hub: 'site-summary', identifier: summary.identifier },
+    });
+    expect((await firstStep(status.identifier)).params).toMatchObject({
+      hub: 'site-summary',
+      identifier: summary.identifier,
+    });
+
+    execFileSync(process.execPath, [path.join(example, 'publish.mjs'), 'breaking']);
+    const held = await HubSyncService.updateTask(summary.identifier).catch((e) => e);
+    expect(held).toBeInstanceOf(HubUpdateHeldError);
+    expect(held.kind).toBe('breaks');
+    expect(held.problems.map((p: any) => [p.caller.type, p.caller.name]).sort()).toEqual([
+      ['app', 'Site Checker'],
+      ['task', 'Site Status'],
+    ]);
   });
 });
