@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import {
   ArrowLeft,
+  ArrowUpToLine,
   Check,
   Code2,
   Eye,
@@ -38,6 +39,7 @@ import {
 import { APP_CANVAS } from '@/components/app/appCanvasKey';
 import { APP_LIST_SAMPLES } from '@/components/app/appRuntimeKey';
 import BuilderGrid from './builder/components/BuilderGrid.vue';
+import { closePageGaps } from '@/utils/appTree';
 import ComponentsSidebar from './builder/components/ComponentsSidebar.vue';
 import ProblemsButton from './builder/components/ProblemsButton.vue';
 import { useWorkflowCatalog } from '@/composables/useWorkflowCatalog';
@@ -230,6 +232,9 @@ const loadError = computed(() => (builderStore.loadError ? translateError(builde
 const clearDialogOpen = ref(false);
 const pageHasComponents = computed(() => (builderStore.selectedPage?.components.length ?? 0) > 0);
 
+/** Some component on the page could move up (desktop layout). */
+const pageHasGaps = computed(() => closePageGaps(pageComponents.value).length > 0);
+
 function handleClear() {
   builderStore.clearPage();
   clearDialogOpen.value = false;
@@ -329,6 +334,17 @@ function handleClear() {
           </Button>
         </div>
         <div class="w-px h-5 bg-border" />
+        <Button
+          v-if="!phone"
+          size="sm"
+          variant="outline"
+          :disabled="!pageHasGaps"
+          :title="t('builder.closeGaps.hint')"
+          @click="builderStore.closeGaps()"
+        >
+          <ArrowUpToLine class="w-3.5 h-3.5 mr-1" />
+          {{ t('builder.closeGaps.label') }}
+        </Button>
         <Button size="sm" variant="outline" :disabled="!pageHasComponents" @click="clearDialogOpen = true">
           <Trash2 class="w-3.5 h-3.5 mr-1" />
           {{ t('common.clear') }}

@@ -235,7 +235,9 @@ watch(
     await nextTick();
     if (!grid) return;
     grid.batchUpdate();
-    for (const item of items) {
+    // Top first: when several items move up together (Close gaps), each lands in rows
+    // the ones above it have already left, so gridstack never pushes one aside.
+    for (const item of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
       const el = itemEls.get(item.id);
       if (!el) continue;
       if (!el.gridstackNode) {

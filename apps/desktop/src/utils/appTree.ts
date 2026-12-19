@@ -103,3 +103,39 @@ export function refusedInside(components: AppComponent[], types: string[], paren
   if (!listViewAround(components, parentId)) return null;
   return types.find((t) => !LIST_ITEM_TYPES.has(t)) ?? null;
 }
+
+type GridLayout = { x: number; y: number; w: number; h: number };
+
+/**
+ * One grid's layouts with the empty rows closed: top to bottom (left to right on a
+ * row), each item moves up until it meets an item in its columns, or the top. Nothing
+ * changes column or size, and items keep their order. Only the moved items are returned.
+ */
+export function closeGaps<T extends { id: string; layout: GridLayout }>(
+  items: T[]
+): Array<{ id: string } & GridLayout> {
+  const order = [...items].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x);
+  const placed: GridLayout[] = [];
+  const moved: Array<{ id: string } & GridLayout> = [];
+  for (const item of order) {
+    const { x, y, w, h } = item.layout;
+    const top = Math.max(
+      0,
+      ...placed.filter((p) => p.x < x + w && x < p.x + p.w).map((p) => p.y + p.h)
+    );
+    const layout = { x, y: Math.min(y, top), w, h };
+    placed.push(layout);
+    if (layout.y !== y) moved.push({ id: item.id, ...layout });
+  }
+  return moved;
+}
+
+/** Every grid of a page (the page's own, each container's and each tab's), gaps closed. */
+export function closePageGaps(components: AppComponent[]): Array<{ id: string } & GridLayout> {
+  const grids = new Map<string, AppComponent[]>();
+  for (const c of components) {
+    const key = c.parent ? `${c.parent.id}\u0000${c.parent.tab ?? ''}` : '';
+    grids.set(key, [...(grids.get(key) ?? []), c]);
+  }
+  return [...grids.values()].flatMap((grid) => closeGaps(grid));
+}
