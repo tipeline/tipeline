@@ -18,6 +18,10 @@ Use a copy, so switching versions doesn't change files in the repo:
 cp -R examples/hubs/subworkflows-hub /tmp/subworkflows-hub
 ```
 
+The commands below use `/tmp/subworkflows-hub`. If your hub points at this folder in the repo
+instead, run `publish.mjs` here, and run it once more with no argument when you're done so
+`hub.json` is back as committed.
+
 ## 1. Add the hub
 
 Desktop: **Settings → Hubs → Add hub**, type **Local folder**, folder `/tmp/subworkflows-hub`.
@@ -28,9 +32,16 @@ Or: `tipeline hub add "Example Hub" local_folder /tmp/subworkflows-hub`.
 **Hub → Workflows → Site Status → Install.** The install dialog lists **Workflows it uses:
 Site Summary, Installed with it**. After the install, both are under Workflows.
 
-To see linking instead: before this step, install `workflows/site-summary.yml` from the file
-(**Workflows → Install**). The dialog then says **Your installed copy, linked to this hub**,
-with a box to install separate copies instead. No second Site Summary appears.
+To see linking instead, start with neither workflow installed and the hub on 1.0.0 (no
+`breaking`):
+
+1. **Workflows → Install** and pick `workflows/site-summary.yml` (a file install, not the hub).
+   Don't edit it: only an unchanged copy can be linked.
+2. **Hub → Workflows → Site Status → Install.** The dialog says **Site Summary: Your installed
+   copy, linked to this hub**, with a box **Install separate copies instead of linking…**.
+3. Leave the box clear and install: you still have one Site Summary, and its Overview now says
+   it's from the hub. Tick the box instead and you get a second Site Summary from the hub,
+   and your file copy stays as it was.
 
 ## 3. Run it
 
@@ -50,7 +61,8 @@ Open the Site Status step in the builder: it says *From the hub: site-summary*.
 node /tmp/subworkflows-hub/publish.mjs breaking
 ```
 
-**Hub → Updates → Check now** (or `tipeline hub check`). Site Summary 1.1.0 isn't installed:
+Check the hub: **Settings → Hubs**, the refresh button (*Check now*) on its card, or
+**Check for updates** on Site Summary's Overview, or `tipeline hub check`. Site Summary 1.1.0 isn't installed:
 **Updates** says it would break Site Status, and **Review update** names the step and
 *output "summary" is gone*. **Install 1.1.0 anyway** installs it; then Site Status gets a
 warning on its Overview, its step and in the workflows list, and its runs fail to read the
