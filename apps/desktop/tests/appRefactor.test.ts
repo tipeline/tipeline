@@ -75,6 +75,19 @@ describe('bindingReferences', () => {
       )
     ).toEqual(['runnables.x.data']);
   });
+
+  it('skips variables the template assigns or captures, and forloop', () => {
+    expect(
+      bindingReferences(
+        '{% assign t = state.totals %}{% if t.needAttention > 0 %}{{ t.needAttention }} of {{ t.sites }}{% endif %}'
+      )
+    ).toEqual(['state.totals']);
+    expect(
+      bindingReferences(
+        '{% capture label %}{{ state.name }}{% endcapture %}{{ label }}{% for r in state.rows %}{{ forloop.index }}{% endfor %}'
+      ).sort()
+    ).toEqual(['state.name', 'state.rows']);
+  });
 });
 
 describe('bindingReferenceTokens / bindingSegmentRanges', () => {
