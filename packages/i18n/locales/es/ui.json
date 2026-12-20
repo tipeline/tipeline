@@ -2682,6 +2682,7 @@
       "display": "Presentación",
       "defaultRange": "Inicial (p. ej. last7Days)",
       "hidePresets": "Ocultar atajos",
+      "centerVertically": "Centrar verticalmente",
       "itemsPerRow": "Elementos por fila",
       "itemName": "Nombre del elemento (por defecto item)",
       "indexName": "Nombre del índice (por defecto index)",

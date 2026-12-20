@@ -2682,6 +2682,7 @@
       "display": "Display",
       "defaultRange": "Default (e.g. last7Days)",
       "hidePresets": "Hide presets",
+      "centerVertically": "Center vertically",
       "itemsPerRow": "Items per row",
       "itemName": "Item name (default item)",
       "indexName": "Index name (default index)",

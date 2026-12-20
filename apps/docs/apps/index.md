@@ -202,7 +202,7 @@ secret) is held for your review, like a plugin update that would break workflows
 | `select` | `options`, `multiple`, `display` (`dropdown`/`list`/`buttons`), `search` (`off`/`local`/`remote`), `label`, `placeholder`, `description`, `required`, `default` | `change`, `search` (remote) | `value`, `selectedOptions`, `search` |
 | `checkbox` | `label`, `description`, `default`, `display` (`switch`/`checkbox`) | `change` | `value` |
 | `dateRange` | `label`, `placeholder`, `description`, `required`, `default` (a preset or `{ from, to }`), `hidePresets` | `change` | `value` (`{ from, to }` or null), `from`, `to` |
-| `alert` | `title`, `message`, `variant` (`info`/`success`/`warning`/`error`), `visible` | — | — |
+| `alert` | `title`, `message`, `variant` (`info`/`success`/`warning`/`error`), `centerVertically`, `visible` | — | — |
 | `chart` | `chartType` (`bar`/`line`/`area`/`pie`/`doughnut`/`hbar`/`scatter`/`funnel`/`heatmap`), `title`, `data`, `xKey`, `yKey`, `labelKey`, `series` (`key`, `label`), `stacked`, `format`, `currency` | `pointClick` | `selectedPoint` |
 | `runConsole` | `runnable`, `title` | — | — |
 | `approvals` | `title`, `workflows` (aliases; all of the app's when empty) | `decided` | `lastDecision` (`approved`, `comment`, `title`, `workflow`, `pipelineIdentifier`) |
@@ -382,7 +382,9 @@ their values while hidden, or while their tab isn't open.
 
 A hidden component takes no room in a running app: the rows it frees up close, and the
 components below move up. An alert is also hidden while it has no `title` or `message`, so
-`message: "{{ runnables.save.error }}"` shows only once there is an error.
+`message: "{{ runnables.save.error }}"` shows only once there is an error. In a cell taller
+than its text, `centerVertically: true` puts the text in the middle, with the same space
+above and below it.
 
 ### Forms
 

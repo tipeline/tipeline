@@ -1011,6 +1011,8 @@ export const appComponentPropsSchemas = {
       title: z.string().optional(),
       message: z.string().prefault(''),
       variant: z.enum(['info', 'success', 'warning', 'error']).optional(),
+      /** Icon and text in the middle of a taller cell: same space above and below. */
+      centerVertically: z.boolean().optional(),
       /** Hidden when this resolves to false, "false" or empty. */
       visible: bindable(z.boolean()).optional(),
     })
