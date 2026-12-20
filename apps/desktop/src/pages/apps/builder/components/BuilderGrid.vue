@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowDownToLine, Copy, EyeOff, X } from 'lucide-vue-next';
+import { ArrowDownToLine, Copy, EyeOff, FoldVertical, X } from 'lucide-vue-next';
 import type { AppComponent } from '@tipeline/schemas';
 import { APP_PHONE_COLUMNS, phoneLayouts } from '@tipeline/schemas';
 import AppGrid from '@/components/app/AppGrid.vue';
 import AppWidget from '@/components/app/AppWidget.vue';
+import { fitLayouts } from '@/components/app/gridGeometry';
+import { rowsToFit } from '@/components/app/useFitRows';
 import { PALETTE_BY_KEY, frameOf } from '@/components/app/widgets/registry';
 import { toast } from '@/components/ui/sonner';
 import { useBuilderStore } from '@/store/builderStore';
@@ -78,6 +80,24 @@ function onSelect(id: string | null) {
 
 const frameless = (item: { id: string }) => frameOf(item as AppComponent) === 'none';
 
+// Alert and text: a button sets the saved height to what the text needs at the canvas's
+// width, moving the components below down or up (fitLayouts, as `fitHeight` does when the
+// app runs). One undo step.
+const FITS = new Set(['alert', 'text']);
+function fitToContent(event: MouseEvent, id: string) {
+  const content = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-app-item]');
+  const rows = content && rowsToFit(content);
+  const current = items.value.find((i) => i.id === id);
+  if (!rows || !current) return;
+  // Said either way: a fit of one row (or none) is easy to miss on the canvas.
+  if (rows === current.layout.h) return toast(t('builder.fitHeight.fits'));
+  toast(t('builder.fitHeight.done', { from: current.layout.h, to: rows }));
+  const placed = fitLayouts(items.value, (i) => (i.id === id ? rows : undefined));
+  builderStore.updateLayouts(
+    placed.filter((p, i) => p !== items.value[i]).map((p) => ({ id: p.id, ...p.layout }))
+  );
+}
+
 function duplicate(id: string) {
   const count = builderStore.duplicateComponent(id);
   if (count) toast(t('builder.copyDroppedActions', { count }));
@@ -116,6 +136,16 @@ function duplicate(id: string) {
           </button>
         </div>
         <div v-else class="absolute top-1 right-1 z-20 flex gap-1 opacity-0 group-hover/widget:opacity-100 transition-opacity">
+          <button
+            v-if="FITS.has((item as AppComponent).type)"
+            class="w-5 h-5 rounded bg-secondary text-secondary-foreground border flex items-center justify-center"
+            :title="t('builder.fitHeight.button')"
+            :aria-label="t('builder.fitHeight.button')"
+            data-testid="fit-height"
+            @click.stop="fitToContent($event, item.id)"
+          >
+            <FoldVertical class="w-3 h-3" />
+          </button>
           <button
             class="w-5 h-5 rounded bg-secondary text-secondary-foreground border flex items-center justify-center"
             :title="t('builder.duplicate')"
