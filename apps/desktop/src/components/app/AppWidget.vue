@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { AppComponent } from '@tipeline/schemas';
 import type { RunStatus } from '@/composables/useAppRuntime';
 import { WIDGETS_BY_TYPE } from './widgets/registry';
+import DataAsOfIcon from './DataAsOfIcon.vue';
 
 // Renders one app component. The builder passes the raw props (bindings shown as
 // written); the runtime passes props already resolved against the page context,
@@ -15,6 +16,8 @@ const props = defineProps<{
   busy?: boolean;
   /** The workflow run this component started, if any (forms show its progress). */
   run?: RunStatus | null;
+  /** `dataAsOf` resolved (runtime only): a date shows the clock in the top-right corner. */
+  dataAsOf?: unknown;
 }>();
 
 const emit = defineEmits<{
@@ -69,6 +72,7 @@ const loadingBar = computed(
     >
       <div class="h-full w-1/3 bg-primary/70 rounded-full" />
     </div>
+    <DataAsOfIcon v-if="!editable && dataAsOf != null && dataAsOf !== ''" :value="dataAsOf" />
   </div>
   <div
     v-else
