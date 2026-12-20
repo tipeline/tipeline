@@ -53,6 +53,8 @@ export interface HubPluginOffer {
   sameHub: boolean;
   /** What the plugin declares it needs, as the hub lists it: null when it declares nothing. */
   permissions?: PluginPermissions | null;
+  /** Why the organization's policy doesn't allow it (an app install plan fills this in). */
+  blockedByPolicy?: string;
 }
 
 /** An installed plugin a workflow's steps will use, and where it came from. */
@@ -94,6 +96,14 @@ export interface MissingPlugin {
   hubPlugins?: HubPluginOffer[];
   /** ambiguous: the installed plugins with this group. */
   installed?: PluginUse[];
+  /**
+   * Filled in by an app's plan (HubAppPlan): the installed plugin's declared permissions
+   * (null: declares none, full access), why the organization's policy doesn't allow it, and
+   * the workflows that use it.
+   */
+  permissions?: PluginPermissions | null;
+  blockedByPolicy?: string;
+  usedBy?: string[];
 }
 
 /** What installing a hub workflow would bring, read from its file before anything is installed. */
@@ -335,8 +345,8 @@ export class HubWorkflowCatalog {
 
   /** A hub workflow's file as read for its preview: name, steps and the action groups they use. */
   static async workflowFile(hubId: string, itemIdentifier: string) {
-    const { name, actions, groups } = await this.readItem(hubId, itemIdentifier);
-    return { name, actions, groups };
+    const { name, actions, groups, source, version } = await this.readItem(hubId, itemIdentifier);
+    return { name, actions, groups, source, version };
   }
 
   /**

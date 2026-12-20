@@ -275,6 +275,20 @@ export class OrganizationPolicy {
     return null;
   }
 
+  /**
+   * Why the policy doesn't allow a plugin by its key alone, or null: for a hub offer whose
+   * permissions the hub doesn't list (they're checked against the package on install).
+   */
+  static pluginKeyProblem(key: string): string | null {
+    const rules = this.rules().plugins;
+    if (!rules) return null;
+    if (rules.deny?.some((pattern) => pluginKeyMatches(pattern, key))) return `${key} is blocked by your organization.`;
+    if (rules.allow && !rules.allow.some((pattern) => pluginKeyMatches(pattern, key))) {
+      return `${key} isn't on your organization's list of allowed plugins.`;
+    }
+    return null;
+  }
+
   static assertPluginAllowed(key: string, permissions: PluginPermissions | null) {
     const problem = this.pluginProblem(key, permissions);
     if (problem) throw new Error(`${problem} ${this.because()}`);

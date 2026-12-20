@@ -438,6 +438,55 @@ export class TaskService {
     return TaskService.getByIdentifier(identifier);
   }
 
+  /**
+   * Undoes `linkToHub` (a hub install that failed after linking a copy): the workflow is a
+   * file install again, with the metadata it had.
+   */
+  static async unlinkFromHub(identifier: string, metadata: unknown) {
+    const record = await TaskModel.query().findOne({ identifier });
+    if (!record) return;
+    await TaskModel.transaction(async (trx) => {
+      await TaskHubLink.query(trx).delete().where({ task_id: record.id });
+      await TaskModel.query(trx).findOne({ identifier }).patch({ metadata: (metadata ?? null) as any });
+    });
+    announceTaskChanged(identifier, 'hub');
+  }
+
+  /**
+   * Puts back a hub workflow as it was before an update that's being undone (a hub install
+   * that failed after updating it): its source and columns, and its link's hub version.
+   */
+  static async restoreHubSnapshot(
+    identifier: string,
+    snapshot: {
+      source: string;
+      metadata: unknown;
+      name: string;
+      description?: string | null;
+      author?: string | null;
+      version?: string | null;
+      platform?: string | null;
+      hub_version?: string | null;
+    }
+  ) {
+    const record = await TaskModel.query().findOne({ identifier });
+    if (!record) return;
+    await TaskModel.query().findOne({ identifier }).patch({
+      source: snapshot.source,
+      metadata: (snapshot.metadata ?? null) as any,
+      name: snapshot.name,
+      description: snapshot.description ?? undefined,
+      author: snapshot.author ?? undefined,
+      version: snapshot.version ?? undefined,
+      platform: (snapshot.platform ?? undefined) as any,
+    });
+    await TaskRevisionService.record(record, snapshot.source, 'restore');
+    if (snapshot.hub_version) {
+      await TaskHubLink.query().patch({ hub_version: snapshot.hub_version } as any).where({ task_id: record.id });
+    }
+    announceTaskChanged(identifier, 'hub');
+  }
+
   /** Every task installed from a given hub — used to detect ones whose catalog entry disappeared. */
   static async getInstalledForHub(hubId: string) {
     const knex = TaskModel.knex();

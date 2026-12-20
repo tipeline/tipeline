@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, onMounted, provide, reactive, ref, shallowRef, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AppSource } from '@tipeline/schemas';
 import Dialog from '@/components/Dialog.vue';
@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import AppPageView from './AppPageView.vue';
 import { useIcon } from '@/composables/useIcon';
 import type { AppModalLook, AppRuntimeHost } from '@/composables/useAppRuntime';
+import AppNeedsBanner from './AppNeedsBanner.vue';
+import { appNeedsKey, useAppNeeds } from '@/composables/useAppNeeds';
 
 // A running App: page menu, the current page, and a page shown by `openModal` as a
 // dialog or a drawer (a panel sliding in from the side). Both pages share app
@@ -28,6 +30,17 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const { getIconComponent } = useIcon();
+
+// What the app can't run without (plugins off or missing, workflows gone): said on top,
+// with the fixes. Its pages' runs check it when they fail (useAppRuntime).
+const needs = useAppNeeds(toRef(props, 'appIdentifier'));
+provide(appNeedsKey, needs);
+onMounted(() => void needs.refresh());
+watch(() => props.appIdentifier, () => void needs.refresh());
+// After a fix, the page opens again, so its load runnables run with what's there now.
+function onFixed() {
+  needs.fixedAt.value++;
+}
 
 const pages = computed(() => props.source.pages);
 const menuPages = computed(() => pages.value.filter((p) => p.showInMenu));
@@ -239,9 +252,12 @@ const drawerOpen = computed({
       </div>
     </div>
 
+    <AppNeedsBanner :app-identifier="appIdentifier" :needs="needs" @fixed="onFixed" />
+
     <div class="flex-1 overflow-y-auto overflow-x-hidden" data-app-fill-area>
       <AppPageView
         v-if="currentPage"
+        :key="needs.fixedAt.value"
         :app-identifier="appIdentifier"
         :source="source"
         :page-id="currentPage.id"
