@@ -241,9 +241,10 @@ function open(run: AppRun) {
             {{ run.message }}
           </p>
         </div>
-        <div class="shrink-0 text-right text-xs text-muted-foreground tabular-nums leading-5">
-          <div :title="fullDate(run.startedAt)">{{ when(run.startedAt) }}</div>
-          <div>{{ duration(run) }}</div>
+        <!-- When and how long on one line, so a row stays one line tall when it has no message. -->
+        <div class="shrink-0 text-right text-xs text-muted-foreground tabular-nums leading-5 whitespace-nowrap">
+          <span :title="fullDate(run.startedAt)">{{ when(run.startedAt) }}</span>
+          <template v-if="duration(run)"> · {{ duration(run) }}</template>
         </div>
         <div class="shrink-0 flex items-center gap-0.5" @click.stop>
           <CancelRunButton
