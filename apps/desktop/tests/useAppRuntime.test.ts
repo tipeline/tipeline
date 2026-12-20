@@ -195,6 +195,22 @@ describe('useAppRuntime', () => {
     expect(runAppRunnable).not.toHaveBeenCalled();
   });
 
+  it('resolves a component\'s dataAsOf against the page, and leaves it undefined when unset', async () => {
+    const s = setup();
+    scope = s.scope;
+    await flush();
+    const table = s.source.pages[0].components[0];
+    expect(s.runtime.resolveDataAsOf(table)).toBeUndefined();
+    s.runtime.state.lastCheckAt = '2026-12-19T10:00:00Z';
+    expect(s.runtime.resolveDataAsOf({ ...table, dataAsOf: '{= state.lastCheckAt =}' })).toBe(
+      '2026-12-19T10:00:00Z'
+    );
+    s.runtime.runnables.list.cachedAt = 1766138400000;
+    expect(s.runtime.resolveDataAsOf({ ...table, dataAsOf: '{= runnables.list.cachedAt =}' })).toBe(
+      1766138400000
+    );
+  });
+
   it('a component event publishes its state, then runs handlers that read it', async () => {
     const s = setup();
     scope = s.scope;
