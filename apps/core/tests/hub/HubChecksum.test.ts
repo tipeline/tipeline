@@ -30,6 +30,11 @@ vi.mock('@database/services/TaskService', () => ({
     getByIdentifier: vi.fn(),
     markSynced: vi.fn(),
     setHubStatus: vi.fn(),
+    getUnchangedLocalCopies: vi.fn(async () => []),
+    findHubCopy: vi.fn(async () => null),
+    getAll: vi.fn(async () => []),
+    getInstalledForHub: vi.fn(async () => []),
+    pinStoredPlugins: vi.fn(),
   },
 }));
 vi.mock('@database/services/AppService', () => ({

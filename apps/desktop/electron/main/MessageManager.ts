@@ -152,6 +152,9 @@ const QUERY_OPS: Array<{ send: string; core: string; coreResp: string; timeoutMs
   { send: SEND.HUB_PREVIEW_TASK, core: CORE.HUB_PREVIEW_TASK, coreResp: CORE_RESP.HUB_PREVIEW_TASK },
   { send: SEND.HUB_ITEM_DETAIL, core: CORE.HUB_ITEM_DETAIL, coreResp: CORE_RESP.HUB_ITEM_DETAIL },
   { send: SEND.HUB_INSTALL_APP, core: CORE.HUB_INSTALL_APP, coreResp: CORE_RESP.HUB_INSTALL_APP },
+  { send: SEND.HUB_PLAN_APP, core: CORE.HUB_PLAN_APP, coreResp: CORE_RESP.HUB_PLAN_APP },
+  { send: SEND.APP_DEPENDENCIES, core: CORE.APP_DEPENDENCIES, coreResp: CORE_RESP.APP_DEPENDENCIES },
+  { send: SEND.APP_REPAIR, core: CORE.APP_REPAIR, coreResp: CORE_RESP.APP_REPAIR },
   // Plugin install/update runs `npm install`, which can legitimately take well
   // over the default 15s timeout (cold cache, slow registry) — the generic
   // timeout would fire and silently orphan an install that's still running

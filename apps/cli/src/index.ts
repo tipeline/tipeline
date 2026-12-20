@@ -412,6 +412,13 @@ hub
     '--separate-copies',
     'Workflows and apps: install the hub\'s own copy of each workflow it uses, even when the same workflow is installed from a file (otherwise that copy is linked to the hub)'
   )
+  .option('--with-plugins', 'Apps: also install the plugins its workflows need (they start off)')
+  .option('--enable-plugins', 'Apps: turn on the plugins it needs (new ones and ones that are off), after printing what each can do')
+  .option(
+    '--plugin-hub <group=hubId>',
+    'Apps: which hub to install a plugin from when several have it, e.g. --plugin-hub drush=team-hub. Repeat for more',
+    (value: string, previous: string[] = []) => [...previous, value]
+  )
   .action((type, hubId, itemIdentifier, options) => {
     const pluginChoices: Record<string, string> = {};
     for (const entry of options.use ?? []) {
@@ -422,7 +429,22 @@ hub
       }
       pluginChoices[group] = key;
     }
-    return CommandService.hubInstall(type, hubId, itemIdentifier, { pluginChoices, separateCopies: !!options.separateCopies });
+    const pluginHubs: Record<string, string> = {};
+    for (const entry of options.pluginHub ?? []) {
+      const [group, hub] = String(entry).split('=', 2).map((part) => part.trim());
+      if (!group || !hub) {
+        console.error(`--plugin-hub takes <group>=<hub id>, like drush=team-hub (got "${entry}").`);
+        process.exit(1);
+      }
+      pluginHubs[group] = hub;
+    }
+    return CommandService.hubInstall(type, hubId, itemIdentifier, {
+      pluginChoices,
+      separateCopies: !!options.separateCopies,
+      withPlugins: !!options.withPlugins,
+      enablePlugins: !!options.enablePlugins,
+      pluginHubs,
+    });
   });
 
 hub

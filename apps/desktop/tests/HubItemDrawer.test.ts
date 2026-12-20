@@ -153,4 +153,108 @@ describe('HubItemDrawer', () => {
     expect(drawer()!.querySelector('[data-testid="hub-detail-files"]')?.textContent).toContain('2.0 KB');
     expect(drawer()!.textContent).toContain('runs on this computer');
   });
+
+  it('an app lists every plugin all its workflows need in one step, and Install sends the choices', async () => {
+    const offer = (hubId: string, hubName: string, key: string, permissions: any) => ({
+      hubId,
+      hubName,
+      identifier: key.split('/')[1],
+      name: 'Drush',
+      key,
+      sameHub: hubId === 'h1',
+      signed: false,
+      permissions,
+    });
+    const plan = {
+      hubId: 'h1',
+      hubName: 'Team Hub',
+      problems: [],
+      usesPlugins: [],
+      workflows: [
+        { alias: 'checkAll', hubIdentifier: 'check', name: 'Check all sites', state: 'install' },
+        { hubIdentifier: 'open-pr', name: 'Open a pull request', state: 'install', calledBy: 'Check all sites' },
+      ],
+      plugins: [
+        {
+          group: 'drush',
+          state: 'notInstalled',
+          usedBy: ['Check all sites'],
+          hubPlugin: offer('h1', 'Team Hub', 'teamhub/drush', { network: 'any', files: 'read', programs: true }),
+          hubPlugins: [
+            offer('h1', 'Team Hub', 'teamhub/drush', { network: 'any', files: 'read', programs: true }),
+            offer('h2', 'Other Hub', 'otherhub/drush', null),
+          ],
+        },
+        {
+          group: 'googlesheets',
+          key: 'teamhub/googlesheets',
+          state: 'disabled',
+          pluginName: 'Google Sheets',
+          pluginIdentifier: 'p-gs',
+          permissions: { network: ['sheets.googleapis.com'], files: false, programs: false },
+          usedBy: ['Check all sites'],
+        },
+      ],
+    };
+    vi.mocked(invokeCore).mockResolvedValue({
+      type: 'app',
+      pages: [],
+      workflows: [],
+      capabilities: { capabilities: [], unknownWorkflows: [] },
+      missingPlugins: plan.plugins,
+      plan,
+    });
+    const item = { type: 'app' as const, identifier: 'drupal-ops', name: 'Drupal Ops', version: '1.0.0' };
+    const w = mountDrawer(item);
+    await flushPromises();
+
+    const rows = drawer()!.querySelectorAll('[data-testid="app-plan-plugin"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain("Drush isn't installed.");
+    expect(rows[0].textContent).toContain('Used by Check all sites');
+    expect(rows[1].textContent).toContain('Google Sheets is installed but turned off.');
+    expect(rows[1].textContent).toContain('sheets.googleapis.com');
+    // The sub-workflow is listed with what calls it.
+    expect(drawer()!.textContent).toContain('Called by Check all sites');
+
+    // Nothing is turned on unless ticked.
+    const toggle = (row: Element) => row.querySelector('[data-testid="app-plan-turn-on"] input') as HTMLInputElement;
+    expect(toggle(rows[0]).checked).toBe(false);
+    expect(toggle(rows[1]).checked).toBe(false);
+
+    // Pick the other hub for Drush and tick it; leave Google Sheets off.
+    (rows[0].querySelectorAll('input[type="radio"]')[1] as HTMLInputElement).click();
+    await flushPromises();
+    toggle(drawer()!.querySelectorAll('[data-testid="app-plan-plugin"]')[0]).click();
+    await flushPromises();
+
+    const button = drawer()!.querySelector('[data-testid="hub-drawer-install"]') as HTMLButtonElement;
+    expect(button.textContent).toContain('Install with 1 plugin');
+    button.click();
+    expect(w.emitted('install')?.[0]).toEqual([
+      item,
+      { plugins: { install: [{ hubId: 'h2', identifier: 'drush' }], enable: ['otherhub/drush'] } },
+    ]);
+  });
+
+  it("won't install an app when a plugin it needs is on no hub", async () => {
+    vi.mocked(invokeCore).mockResolvedValue({
+      type: 'app',
+      pages: [],
+      workflows: [],
+      capabilities: { capabilities: [], unknownWorkflows: [] },
+      missingPlugins: [],
+      plan: {
+        problems: [],
+        usesPlugins: [],
+        workflows: [],
+        plugins: [{ group: 'crm', state: 'notInstalled', usedBy: ['Sync'] }],
+      },
+    });
+    mountDrawer({ type: 'app', identifier: 'a', name: 'A', version: '1.0.0' });
+    await flushPromises();
+
+    expect(drawer()!.textContent).toContain("none of your hubs offers it");
+    expect((drawer()!.querySelector('[data-testid="hub-drawer-install"]') as HTMLButtonElement).disabled).toBe(true);
+  });
 });

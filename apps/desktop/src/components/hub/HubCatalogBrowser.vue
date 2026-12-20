@@ -34,6 +34,8 @@ import { useHubPluginChoices, type MissingPlugin, type PluginPreview } from '@/c
 import PluginUsesList from '@/components/hub/PluginUsesList.vue';
 import HubSubworkflowList, { type HubSubworkflow } from '@/components/hub/HubSubworkflowList.vue';
 import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
+import type { AppInstallPayload, AppPlan } from '@/composables/useAppPluginPlan';
+import { toast } from '@/components/ui/sonner';
 import { parsePluginPermissions, type PluginPermissions } from '@tipeline/utils';
 
 type HubCatalogItem = {
@@ -181,17 +183,19 @@ watch(selectedHubId, () => {
   loadInstalled();
 });
 
-async function doInstall(item: HubCatalogItem) {
+async function doInstall(item: HubCatalogItem, appOptions?: AppInstallPayload) {
   if (!selectedHubId.value) return;
   installingIdentifier.value = item.identifier;
   try {
-    await invokeCore(props.installChannel, {
+    const result = await invokeCore<{ dependencies?: AppDependencies }>(props.installChannel, {
       hubId: selectedHubId.value,
       itemIdentifier: item.identifier,
       ...choices.choicesPayload(),
       ...(separateCopies.value ? { separateCopies: true } : {}),
+      ...(appOptions ?? {}),
     });
     await loadInstalled();
+    if (result?.dependencies) announceAppInstall(item, result.dependencies);
   } catch (e: any) {
     installError.value = { name: item.name, message: e?.message ?? String(e) };
   } finally {
@@ -199,7 +203,55 @@ async function doInstall(item: HubCatalogItem) {
   }
 }
 
-function requestInstall(item: HubCatalogItem) {
+/** What an app install brought along, said once it's done. */
+type AppDependencies = {
+  installedPlugins: { name: string; key: string }[];
+  enabledPlugins: { name: string; key: string }[];
+  installedWorkflows: { name: string }[];
+};
+function announceAppInstall(item: HubCatalogItem, deps: AppDependencies) {
+  const off = deps.installedPlugins.filter((p) => !deps.enabledPlugins.some((e) => e.key === p.key));
+  const lines = [
+    deps.installedWorkflows.length && t('hub.appPlan.done.workflows', { names: deps.installedWorkflows.map((w) => w.name).join(', ') }),
+    deps.installedPlugins.length && t('hub.appPlan.done.plugins', { names: deps.installedPlugins.map((p) => p.name).join(', ') }),
+    deps.enabledPlugins.length && t('hub.appPlan.done.enabled', { names: deps.enabledPlugins.map((p) => p.name).join(', ') }),
+    off.length && t('hub.appPlan.done.off', { names: off.map((p) => p.name).join(', ') }),
+  ].filter(Boolean);
+  toast.success(t('hub.appPlan.done.title', { name: item.name }), lines.length ? { description: lines.join('\n') } : undefined);
+}
+
+/**
+ * Apps: Install from the drawer carries the person's plugin choices. From a card, an app
+ * that needs plugins (or has a problem) opens its drawer, where they're chosen in one step.
+ */
+async function requestAppInstall(item: HubCatalogItem, options?: AppInstallPayload) {
+  if (options || !selectedHubId.value) return doInstall(item, options);
+  checkingIdentifier.value = item.identifier;
+  try {
+    const detail = await invokeCore<{ plan?: AppPlan }>(SEND.HUB_ITEM_DETAIL, {
+      hubId: selectedHubId.value,
+      type: 'app',
+      itemIdentifier: item.identifier,
+    });
+    const plan = detail?.plan;
+    if (plan && (plan.problems.length || plan.plugins.some((p) => p.state !== 'missing' && p.state !== 'notLoaded'))) {
+      detailItem.value = item;
+      return;
+    }
+  } catch {
+    // The install says what's wrong.
+  } finally {
+    checkingIdentifier.value = null;
+  }
+  await doInstall(item);
+}
+
+function requestInstall(item: HubCatalogItem, appOptions?: AppInstallPayload) {
+  if (props.itemType === 'app') {
+    choices.reset();
+    void requestAppInstall(item, appOptions);
+    return;
+  }
   if (props.confirmBeforeInstall) {
     confirmItem.value = item;
     pendingInstallItem = item;

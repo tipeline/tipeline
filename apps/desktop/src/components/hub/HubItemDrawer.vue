@@ -4,6 +4,8 @@ import HubSubworkflowList, { type HubSubworkflow } from '@/components/hub/HubSub
 import PluginPermissionsList from '@/components/plugins/PluginPermissionsList.vue';
 import type { PluginPermissions } from '@tipeline/utils';
 import PluginOfferPicker from '@/components/hub/PluginOfferPicker.vue';
+import HubAppPluginPlan from '@/components/hub/HubAppPluginPlan.vue';
+import { useAppPluginPlan, type AppInstallPayload, type AppPlan } from '@/composables/useAppPluginPlan';
 import { useHubPluginChoices, type MissingPlugin as HubMissingPlugin } from '@/composables/useHubPluginChoices';
 import type { PluginUse } from '@/components/hub/PluginOfferPicker.vue';
 import { computed, ref, watch } from 'vue';
@@ -78,6 +80,8 @@ type AppDetail = {
   capabilities: CapabilityReport;
   missingPlugins: MissingPlugin[];
   usesPlugins?: PluginUse[];
+  /** Everything installing it needs, sub-workflows included (Core's HubAppPlan). */
+  plan?: AppPlan;
 };
 type PluginDetail = {
   type: 'plugin';
@@ -99,7 +103,7 @@ const props = defineProps<{
   installed: boolean;
   busy: boolean;
 }>();
-const emit = defineEmits<{ close: []; install: [item: HubDrawerItem] }>();
+const emit = defineEmits<{ close: []; install: [item: HubDrawerItem, options?: AppInstallPayload] }>();
 
 const { t, locale } = useI18n();
 const PLACEHOLDER_ICON = {
@@ -187,9 +191,22 @@ const onlyData = computed(
     report.value.capabilities.length === 0 &&
     report.value.unknownWorkflows.length === 0
 );
-const missingPlugins = computed(
-  () => workflow.value?.missingPlugins ?? app.value?.missingPlugins ?? []
+// An app lists its plugins with the choices to make (HubAppPluginPlan); a workflow, read-only.
+const missingPlugins = computed(() => workflow.value?.missingPlugins ?? (app.value && !app.value.plan ? app.value.missingPlugins : []));
+const appPlan = computed<AppPlan | null>(() => app.value?.plan ?? null);
+const planner = useAppPluginPlan(appPlan, () => t('hub.plugins.addedByHand'));
+// Another app (or a fresh read of this one) starts from the defaults again.
+watch(appPlan, () => planner.reset());
+// Every workflow the app brings, the ones its workflows call included.
+const appWorkflows = computed(() => appPlan.value?.workflows ?? []);
+const cantInstall = computed(
+  () => !!appPlan.value && (appPlan.value.problems.length > 0 || planner.blocking.value.length > 0)
 );
+function install() {
+  if (!props.item) return;
+  if (app.value?.plan) emit('install', props.item, planner.payload());
+  else emit('install', props.item);
+}
 const usesPlugins = computed(() => workflow.value?.usesPlugins ?? app.value?.usesPlugins ?? []);
 
 const fieldLabel = (field: Field) => field.label || field.name;
@@ -367,34 +384,50 @@ const pluginMessage = (plugin: MissingPlugin) =>
                 </div>
               </section>
               <section
-                v-if="app.workflows.length"
+                v-if="appWorkflows.length || app.workflows.length"
                 class="space-y-2"
                 data-testid="hub-detail-app-workflows"
               >
                 <h3 class="font-medium">{{ t('hub.detail.appWorkflows') }}</h3>
                 <div class="rounded-md border divide-y">
                   <div
-                    v-for="wf in app.workflows"
-                    :key="wf.alias"
+                    v-for="(wf, index) in appWorkflows.length ? appWorkflows : app.workflows"
+                    :key="`${index}:${wf.alias ?? ''}:${wf.name}`"
                     class="flex items-center gap-2 px-3 py-2"
+                    :class="'calledBy' in wf && wf.calledBy ? 'pl-7' : ''"
                   >
                     <Workflow class="size-4 shrink-0 text-muted-foreground" />
-                    <span class="truncate">{{ wf.name }}</span>
+                    <span class="min-w-0">
+                      <span class="block truncate">{{ wf.name }}</span>
+                      <span v-if="'calledBy' in wf && wf.calledBy" class="block text-xs text-muted-foreground truncate">
+                        {{ t('hub.appPlan.calledBy', { name: wf.calledBy }) }}
+                      </span>
+                    </span>
                     <span
-                      v-if="wf.notOnHub"
+                      v-if="'state' in wf && wf.state"
+                      class="ml-auto shrink-0 text-xs"
+                      :class="wf.state === 'notOnHub' || wf.state === 'missing' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'"
+                    >
+                      {{ t(`hub.appPlan.workflow.${wf.state}`) }}
+                    </span>
+                    <span
+                      v-else-if="'notOnHub' in wf && wf.notOnHub"
                       class="ml-auto shrink-0 text-xs text-red-600 dark:text-red-400"
                     >
                       {{ t('hub.detail.notOnHub') }}
                     </span>
-                    <span
-                      v-else-if="!wf.hubIdentifier"
-                      class="ml-auto shrink-0 text-xs text-muted-foreground"
-                    >
-                      {{ t('hub.detail.alreadyInstalledWorkflow') }}
-                    </span>
                   </div>
                 </div>
               </section>
+              <p
+                v-for="problem in appPlan?.problems ?? []"
+                :key="problem"
+                class="text-xs text-destructive whitespace-pre-wrap wrap-anywhere select-text"
+                data-testid="hub-detail-app-problem"
+              >
+                {{ problem }}
+              </p>
+              <HubAppPluginPlan v-if="appPlan" :planner="planner" :disabled="busy || installed" />
             </template>
 
             <!-- Workflow or app: plugins it needs and what it can do -->
@@ -552,11 +585,17 @@ const pluginMessage = (plugin: MissingPlugin) =>
           }}</Badge>
           <Button
             v-else
-            :disabled="busy"
+            :disabled="busy || cantInstall || (item.type === 'app' && (loading || !!error))"
             data-testid="hub-drawer-install"
-            @click="emit('install', item)"
+            @click="install"
           >
-            {{ busy ? t('hub.installing') : t('hub.install') }}
+            {{
+              busy
+                ? t('hub.installing')
+                : appPlan && planner.payload().plugins?.install.length
+                  ? t('hub.appPlan.installWithPlugins', planner.payload().plugins!.install.length)
+                  : t('hub.install')
+            }}
           </Button>
         </SheetFooter>
       </template>
