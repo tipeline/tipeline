@@ -812,6 +812,7 @@ export const WIDGETS: WidgetDefinition[] = [
         type: 'select',
         options: ['info', 'success', 'warning', 'error'],
       },
+      { key: 'centerVertically', label: 'centerVertically', type: 'switch' },
       { key: 'visible', label: 'visible', type: 'text' },
     ],
   },
