@@ -810,6 +810,10 @@
       "paused": "{name} is waiting for approval",
       "canceled": "{name} was canceled"
     },
+    "dataAsOf": {
+      "tooltip": "From {age} · {date}",
+      "justNow": "a moment ago"
+    },
     "runStatus": {
       "running": "Running",
       "steps": "no steps yet | 1 step | {n} steps",
@@ -2013,6 +2017,7 @@
       "empty": "No hub updates yet. Updates and anything that needs you will appear here.",
       "needsYou": "Needs you",
       "history": "Recently updated",
+      "noHub": "Unknown hub",
       "open": "Open",
       "notifyTitle": "Hub update",
       "notifyMany": "{count} hub updates",
@@ -2608,6 +2613,10 @@
       "refreshShort": "fresh"
     },
     "componentName": "Component name",
+    "closeGaps": {
+      "label": "Close gaps",
+      "hint": "Move components up to fill empty rows, on every grid of this page"
+    },
     "clearPage": {
       "title": "Clear page",
       "description": "Remove every component from \"{name}\"? This is saved immediately and cannot be undone."
@@ -2677,6 +2686,7 @@
       "display": "Display",
       "defaultRange": "Default (e.g. last7Days)",
       "hidePresets": "Hide presets",
+      "fitHeight": "Fit height to content",
       "itemsPerRow": "Items per row",
       "itemName": "Item name (default item)",
       "indexName": "Index name (default index)",
@@ -3054,9 +3064,19 @@
       "card": "Card",
       "none": "None"
     },
+    "fitHeight": {
+      "button": "Fit height to content",
+      "fits": "Already fits its text at this width",
+      "done": "Height {from} → {to} rows, to fit its text at this width"
+    },
+    "dataAsOf": {
+      "label": "Age of data",
+      "placeholder": "{'{'}= runnables.name.cachedAt ={'}'}",
+      "hint": "When its data was produced (an ISO date or epoch ms, usually a binding). A date shows a small clock in the corner saying how old the data is."
+    },
     "fill": {
       "label": "Fill to bottom",
-      "hint": "When nothing sits below it, it grows to the bottom of the page, container or tab.",
+      "hint": "When nothing sits below it, it reaches the bottom of the page, container or tab, growing or shrinking to fit.",
       "marker": "Fills to bottom"
     },
     "location": {

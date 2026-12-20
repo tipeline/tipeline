@@ -542,6 +542,11 @@ export const appComponentPropsSchemas = {
        * Raw HTML is shown as text, links open in the browser.
        */
       markdown: z.boolean().optional(),
+      /**
+       * Running app: the cell's height follows the text — taller when a narrow window
+       * wraps it onto more lines, shorter when a wide one doesn't; components below move.
+       */
+      fitHeight: z.boolean().optional(),
     })
     .strict(),
   button: z
@@ -1011,6 +1016,11 @@ export const appComponentPropsSchemas = {
       title: z.string().optional(),
       message: z.string().prefault(''),
       variant: z.enum(['info', 'success', 'warning', 'error']).optional(),
+      /**
+       * Running app: the cell's height follows the text — taller when a narrow window
+       * wraps it onto more lines, shorter when a wide one doesn't; components below move.
+       */
+      fitHeight: z.boolean().optional(),
       /** Hidden when this resolves to false, "false" or empty. */
       visible: bindable(z.boolean()).optional(),
     })
@@ -1494,11 +1504,18 @@ const componentOf = <T extends AppComponentType, P extends z.ZodObject>(type: T,
       parent: appComponentParentSchema.optional(),
       frame: z.enum(APP_COMPONENT_FRAMES).optional(),
       /**
-       * Stretch down to the bottom of the page, container or tab when nothing sits
-       * below it in its columns (never shorter than `layout.h`). In dialogs, whose
-       * height follows their content, it reaches the lowest component instead.
+       * End on the bottom of the page, container or tab when nothing sits below it in
+       * its columns: grows, or shrinks to fit (down to 20 rows). In dialogs, whose
+       * height follows their content, it grows to the lowest component instead.
        */
       fill: z.boolean().optional(),
+      /**
+       * When the data it shows was produced, if it may not be fresh: an ISO date or epoch
+       * milliseconds, usually a binding such as `{= runnables.report.cachedAt =}` or
+       * `{= state.lastCheckAt =}`. A date shows a small clock in the top-right corner
+       * saying how old the data is; empty shows nothing.
+       */
+      dataAsOf: z.union([z.string(), z.number()]).optional(),
       /** Phones only: hidden, or a place of its own on the phone grid. */
       mobile: appComponentMobileSchema.optional(),
       props: props.prefault({} as z.input<P>),

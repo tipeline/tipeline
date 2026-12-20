@@ -83,6 +83,7 @@ What you can reference:
 | `runnables.NAME.outputs.VAR` | A run's returned variable |
 | `runnables.NAME.data` | Rows read by a history runnable |
 | `runnables.NAME.isRunning` / `.error` | Status of a runnable |
+| `runnables.NAME.cachedAt` | When the outputs were stored, if the last run came from the [workflow cache](/workflows/caching) (epoch ms); empty after a real run |
 | `COMPONENT_ID.selectedRow` | The row last clicked in a table |
 | `page.params.KEY` | Parameters passed when navigating to this page |
 | `result` / `error.message` | Inside a runnable's *On success* / *On error* actions |
@@ -193,7 +194,7 @@ secret) is held for your review, like a plugin update that would break workflows
 
 | Type | Props | Events | Exposes |
 |---|---|---|---|
-| `text` | `content`, `markdown`, `fontSize`, `fontWeight` (`normal`/`medium`/`semibold`/`bold`), `color` | — | — |
+| `text` | `content`, `markdown`, `fontSize`, `fontWeight` (`normal`/`medium`/`semibold`/`bold`), `color`, `fitHeight` | — | — |
 | `button` | `label`, `variant`, `disabled`, `icon` | `click` | — |
 | `kpi` | `label`, `value`, `format` (`text`/`number`/`currency`/`percent`), `currency`, `trend`, `trendDirection`, `spark`, `sparkKey`, `linkText`, `color`, `colorRules` | `click` (with actions, the card shows a link line — `linkText`, or “View details” — and the whole card is clickable) | — |
 | `table` | `data`, `columns` (`key`, `header`, `sortable`, `format`, `currency`, `colors`, `linkText`, `filter`, `copy`, `highlight`, `editable`, `editor`, `options`, `required`, `default`, `width`, `minWidth`), `fit`, `expandable`, `detailFields`, `rowActions` (`id`, `label`, `variant`), `multiSelect`, `bulkActions` (`id`, `label`, `variant`), `searchable`, `exportable`, `sortable`, `sortBy`, `sortOrder`, `pageSize`, `pagination`, `total`, `rowKey`, `allowAdd`, `allowDelete`, `saveLabel` | `rowClick`, `pageChange`, `action:<rowActionId>`, `bulk:<bulkActionId>`, `selectionChange`, `save` | `selectedRow`, `selectedRows`, `page`, `pageSize`, `changes` (`added`, `updated`, `deleted`), `hasChanges` |
@@ -202,7 +203,7 @@ secret) is held for your review, like a plugin update that would break workflows
 | `select` | `options`, `multiple`, `display` (`dropdown`/`list`/`buttons`), `search` (`off`/`local`/`remote`), `label`, `placeholder`, `description`, `required`, `default` | `change`, `search` (remote) | `value`, `selectedOptions`, `search` |
 | `checkbox` | `label`, `description`, `default`, `display` (`switch`/`checkbox`) | `change` | `value` |
 | `dateRange` | `label`, `placeholder`, `description`, `required`, `default` (a preset or `{ from, to }`), `hidePresets` | `change` | `value` (`{ from, to }` or null), `from`, `to` |
-| `alert` | `title`, `message`, `variant` (`info`/`success`/`warning`/`error`), `visible` | — | — |
+| `alert` | `title`, `message`, `variant` (`info`/`success`/`warning`/`error`), `fitHeight`, `visible` | — | — |
 | `chart` | `chartType` (`bar`/`line`/`area`/`pie`/`doughnut`/`hbar`/`scatter`/`funnel`/`heatmap`), `title`, `data`, `xKey`, `yKey`, `labelKey`, `series` (`key`, `label`), `stacked`, `format`, `currency` | `pointClick` | `selectedPoint` |
 | `runConsole` | `runnable`, `title` | — | — |
 | `approvals` | `title`, `workflows` (aliases; all of the app's when empty) | `decided` | `lastDecision` (`approved`, `comment`, `title`, `workflow`, `pipelineIdentifier`) |
@@ -266,15 +267,52 @@ Turn on **Properties → Fill to bottom**, or set `fill: true` next to `layout`:
   layout: { x: 0, y: 10, w: 12, h: 35 }
 ```
 
-When the app runs, the component grows down to the bottom of the page (or of the
-container or tab it sits in, minus its padding) and follows the window as it resizes.
-It only grows when nothing sits below it in its own columns: a directory list on the left
-can fill while a details card and a table share the right. It never gets shorter than
-its `h`, and when the page is taller than the window it reaches down to the lowest
-component instead, so the page scrolls as before. In a dialog (`openModal`), whose height
-follows its content, it also reaches the lowest component; drawers fill to their bottom.
-The builder canvas keeps the height you set
-and marks the component "Fills to bottom".
+When the app runs, the component's bottom edge follows the bottom of the page (or of the
+container or tab it sits in, minus its padding) as the window resizes. It only does this
+when nothing sits below it in its own columns: a directory list on the left can fill while
+a details card and a table share the right. When the window is shorter than its `h`, it
+shrinks to fit, down to 200px (20 rows); its content scrolls inside it. When the page is
+taller than the window because of other components, it reaches down to the lowest of them
+instead, so the page scrolls as before. In a dialog (`openModal`), whose height follows
+its content, it reaches the lowest component and never gets shorter than its `h`; drawers
+fill to their bottom. The builder canvas keeps the height you set and marks the component
+"Fills to bottom".
+
+### Data age
+
+When a component may show data that isn't fresh, it can say how old the data is. Set
+**Properties → Age of data**, or `dataAsOf` next to `layout`, to when the data was
+produced: an ISO date or epoch milliseconds, usually a binding. When it resolves to a
+date, the running app shows a small clock in the component's top-right corner (framed or
+not). Its tooltip reads like "From 40 minutes ago · Mar 3, 2:05 PM" and keeps up as time
+passes. When it's empty, nothing shows.
+
+A workflow [cache](/workflows/caching) hit. `cachedAt` is empty after a real run, so the
+clock only shows while the outputs come from the cache:
+
+```yaml
+- id: salesTable
+  type: table
+  dataAsOf: "{= runnables.report.cachedAt =}"
+  layout: { x: 0, y: 0, w: 12, h: 30 }
+  props:
+    data: "{= runnables.report.outputs.rows =}"
+```
+
+The latest run read from history and kept in state. Store the run's start time next to
+the data (see [History runnables](#history-runnables)), then point the components that
+show it at that key:
+
+```yaml
+- id: sitesTable
+  type: table
+  dataAsOf: "{= state.lastCheckAt =}"
+  layout: { x: 0, y: 0, w: 12, h: 30 }
+  props:
+    data: "{= state.sites =}"
+```
+
+Clear the key (or set it to nothing) when fresh data arrives, and the clock goes away.
 
 ### On phones
 
@@ -382,6 +420,31 @@ their values while hidden, or while their tab isn't open.
 A hidden component takes no room in a running app: the rows it frees up close, and the
 components below move up. An alert is also hidden while it has no `title` or `message`, so
 `message: "{{ runnables.save.error }}"` shows only once there is an error.
+
+### Fit height to content
+
+An alert or a text whose message fits on two lines in a wide window needs four in a narrow
+one, and scrolls inside its cell when that cell was sized for the wide window. Turn on
+**Fit height to content**, or set `fitHeight: true` in its `props`:
+
+```yaml
+- id: notice
+  type: alert
+  layout: { x: 0, y: 0, w: 12, h: 7 }
+  props:
+    message: '{{ runnables.load.notice }}'
+    fitHeight: true
+```
+
+When the app runs, the cell takes the height of its text, whatever the window's width:
+taller when the text wraps onto more lines, shorter when it doesn't. Components below it
+move down or up to match, the way they close up under a hidden component. The builder
+canvas keeps the height you set.
+
+To size it on the canvas instead, hover an alert or a text in the builder and click
+**Fit height to content** (the fold icon, next to Duplicate): its saved height becomes what
+the text needs at the canvas's width, and the components below move to match. This works
+whether `fitHeight` is on or not.
 
 ### Forms
 
@@ -1028,7 +1091,35 @@ recent:
   variableName: totals
 ```
 
-Rows are available as `runnables.recent.data`. Secret variables are never included.
+Rows are available as `runnables.recent.data`. Secret variables, and variables read from
+the environment, are never included.
+
+With `source: variables`, each row is one variable from one run:
+
+| Field | Value |
+|---|---|
+| `name` | The variable's name |
+| `value` | Its value at the end of that run. A list or object variable stays a list or object; a table shows it as JSON text |
+| `type`, `scope` | The variable's type, and where its value came from |
+| `pipeline_identifier` | The run |
+| `pipeline_started_at` | When that run started |
+
+To use the last run of a workflow as the app's data, read one variable from the latest run
+and keep it in state. `result.data[0]` is the first row, so this stores the real list:
+
+```yaml
+lastCheck:
+  mode: history
+  workflow: checkAll
+  source: variables
+  variableName: sites
+  filter: { mode: latest, count: 1 }
+  onSuccess:
+    - { type: setState, key: sites, value: "{= result.data[0].value =}" }
+    - { type: setState, key: lastCheckAt, value: "{= result.data[0].pipeline_started_at =}" }
+```
+
+If the workflow never ran, `result.data` is empty and both keys are set to nothing.
 
 Filter values may be bindings, resolved each time the runnable runs. With
 `mode: dateRange`, `dateFrom` / `dateTo` take a date (`2026-10-01`) or an exact time; a

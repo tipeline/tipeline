@@ -35,17 +35,19 @@ const visible = computed(() => props.editable || !isHidden('alert', props.props)
 </script>
 
 <template>
-  <div v-if="visible" class="h-full px-(--app-pad) py-2">
-    <div
-      class="h-full flex gap-2 rounded-md border px-3 py-2 overflow-auto"
-      :class="STYLES[variant]"
-    >
-      <component :is="ICONS[variant]" class="size-4 mt-0.5 shrink-0" />
-      <div class="min-w-0">
-        <p v-if="props.props.title" class="text-sm font-semibold m-0">
-          {{ props.props.title }}
-        </p>
-        <p class="text-sm m-0 whitespace-pre-wrap">{{ props.props.message }}</p>
+  <!-- Frameless (`frame: none`): no card around it, so the banner fills the whole cell. -->
+  <div v-if="visible" class="h-full px-(--app-pad) py-2 in-[.is-frameless]:p-0">
+    <div class="h-full flex rounded-md border px-3 py-2 overflow-auto" :class="STYLES[variant]">
+      <!-- data-app-fit: what a `fitHeight` grid cell measures (self-start: its own height,
+           not stretched to the banner's) -->
+      <div class="flex gap-2 min-w-0 self-start" data-app-fit>
+        <component :is="ICONS[variant]" class="size-4 mt-0.5 shrink-0" />
+        <div class="min-w-0">
+          <p v-if="props.props.title" class="text-sm font-semibold m-0">
+            {{ props.props.title }}
+          </p>
+          <p class="text-sm m-0 whitespace-pre-wrap">{{ props.props.message }}</p>
+        </div>
       </div>
     </div>
   </div>

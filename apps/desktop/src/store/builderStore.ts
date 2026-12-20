@@ -17,7 +17,7 @@ import { i18n } from '@/i18n';
 import { toast } from '@/components/ui/sonner';
 import { renameComponentReferences, renameRunnableReferences } from '@/utils/appRefactor';
 import { mapBindableProps } from '@/utils/appLiteral';
-import { bottomOf, childrenOf, descendantIds, isContainer, refusedInside } from '@/utils/appTree';
+import { bottomOf, childrenOf, closePageGaps, descendantIds, isContainer, refusedInside } from '@/utils/appTree';
 import { itemFields } from '@/utils/listItemFields';
 
 const { RESERVED_BINDING_NAMES } = coreValidations.appObject;
@@ -64,7 +64,13 @@ function removeActions(page: AppPage, predicate: (action: AppAction) => boolean)
 /** Applies `rewrite` to everything on a page that can hold bindings. */
 function rewritePage(page: AppPage, rewrite: <T>(value: T) => T) {
   page.components = page.components.map(
-    (c) => ({ ...c, props: mapBindableProps(c.type, c.props, rewrite), events: rewrite(c.events) }) as AppComponent
+    (c) =>
+      ({
+        ...c,
+        ...(c.dataAsOf !== undefined ? { dataAsOf: rewrite(c.dataAsOf) } : {}),
+        props: mapBindableProps(c.type, c.props, rewrite),
+        events: rewrite(c.events),
+      }) as AppComponent
   );
   page.runnables = rewrite(page.runnables);
   page.events = rewrite(page.events);
@@ -404,6 +410,8 @@ export const useBuilderStore = defineStore('builder', () => {
       frame?: AppComponentFrame | null;
       /** false drops the field. */
       fill?: boolean;
+      /** When its data was produced (usually a binding); '' or null drops the field. */
+      dataAsOf?: string | null;
       props?: Record<string, unknown>;
       events?: Record<string, AppAction[]>;
     }
@@ -416,6 +424,8 @@ export const useBuilderStore = defineStore('builder', () => {
     else if (patch.frame !== undefined) component.frame = patch.frame;
     if (patch.fill === false) delete component.fill;
     else if (patch.fill) component.fill = true;
+    if (patch.dataAsOf === null || patch.dataAsOf?.trim() === '') delete component.dataAsOf;
+    else if (patch.dataAsOf !== undefined) component.dataAsOf = patch.dataAsOf.trim();
     if (patch.props !== undefined) (component as any).props = patch.props;
     if (namesBefore) renameListItemNames(component, namesBefore);
     if (patch.events !== undefined) (component as any).events = patch.events;
@@ -476,7 +486,12 @@ export const useBuilderStore = defineStore('builder', () => {
     const inside = descendantIds(page.components, list.id);
     page.components = page.components.map((c) =>
       inside.has(c.id)
-        ? ({ ...c, props: mapBindableProps(c.type, c.props, (p) => rename(p, renames)), events: rename(c.events, renames) } as AppComponent)
+        ? ({
+            ...c,
+            ...(c.dataAsOf !== undefined ? { dataAsOf: rename(c.dataAsOf, renames) } : {}),
+            props: mapBindableProps(c.type, c.props, (p) => rename(p, renames)),
+            events: rename(c.events, renames),
+          } as AppComponent)
         : c
     );
     const stillUsed = new Set(page.components.filter((c) => c.type === 'listView' && c.id !== list.id).flatMap(listNames));
@@ -577,6 +592,13 @@ export const useBuilderStore = defineStore('builder', () => {
       }
     }
     if (changed) touch();
+  }
+
+  /** Desktop layout: every grid of the page moved up to close empty rows (one undo step). */
+  function closeGaps(): number {
+    const moved = closePageGaps(selectedPage.value?.components ?? []);
+    updateLayouts(moved);
+    return moved.length;
   }
 
   // ------------------------------------------------------------------ phone layout
@@ -878,6 +900,7 @@ export const useBuilderStore = defineStore('builder', () => {
     moveComponent,
     clearPage,
     updateLayouts,
+    closeGaps,
     ensureWorkflowAlias,
     saveRunnable,
     deleteRunnable,

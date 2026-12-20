@@ -274,6 +274,24 @@ describe('builderStore', () => {
     expect(toast.error).toHaveBeenCalled();
   });
 
+  it('closes the gaps on the page as one undo step', async () => {
+    const store = await loaded();
+    await Promise.resolve();
+    store.addComponent('kpi', { x: 0, y: 6, w: 3, h: 2 }, { name: 'Open', props: {} });
+    await Promise.resolve();
+    const before = JSON.parse(JSON.stringify(store.selectedPage!.components));
+
+    expect(store.closeGaps()).toBe(1);
+    const kpi = store.selectedPage!.components.find((c) => c.id === 'kpi1')!;
+    expect(kpi.layout).toEqual({ x: 0, y: 1, w: 3, h: 2 });
+    expect(store.closeGaps()).toBe(0);
+    expectValid(store);
+
+    await Promise.resolve();
+    store.undo();
+    expect(store.selectedPage!.components).toEqual(before);
+  });
+
   describe('undo / redo', () => {
     it('undoes and redoes edits, one step per interaction', async () => {
       const store = await loaded();

@@ -810,6 +810,10 @@
       "paused": "{name} está pendiente de aprobación",
       "canceled": "{name} se canceló"
     },
+    "dataAsOf": {
+      "tooltip": "De {age} · {date}",
+      "justNow": "hace un momento"
+    },
     "runStatus": {
       "running": "Ejecutando",
       "steps": "ningún paso aún | 1 paso | {n} pasos",
@@ -2013,6 +2017,7 @@
       "empty": "Aún no hay actualizaciones del hub. Aquí aparecerán las actualizaciones y lo que necesite tu atención.",
       "needsYou": "Requiere tu atención",
       "history": "Actualizados recientemente",
+      "noHub": "Hub desconocido",
       "open": "Abrir",
       "notifyTitle": "Actualización del hub",
       "notifyMany": "{count} actualizaciones del hub",
@@ -2608,6 +2613,10 @@
       "refreshShort": "renovado"
     },
     "componentName": "Nombre del componente",
+    "closeGaps": {
+      "label": "Cerrar huecos",
+      "hint": "Sube los componentes para llenar las filas vacías, en todas las cuadrículas de esta página"
+    },
     "clearPage": {
       "title": "Vaciar página",
       "description": "¿Quitar todos los componentes de \"{name}\"? Se guarda de inmediato y no se puede deshacer."
@@ -2677,6 +2686,7 @@
       "display": "Presentación",
       "defaultRange": "Inicial (p. ej. last7Days)",
       "hidePresets": "Ocultar atajos",
+      "fitHeight": "Ajustar alto al contenido",
       "itemsPerRow": "Elementos por fila",
       "itemName": "Nombre del elemento (por defecto item)",
       "indexName": "Nombre del índice (por defecto index)",
@@ -3054,9 +3064,19 @@
       "card": "Tarjeta",
       "none": "Ninguno"
     },
+    "fitHeight": {
+      "button": "Ajustar alto al contenido",
+      "fits": "Ya cabe su texto con este ancho",
+      "done": "Alto {from} → {to} filas, para que quepa su texto con este ancho"
+    },
+    "dataAsOf": {
+      "label": "Antigüedad de los datos",
+      "placeholder": "{'{'}= runnables.nombre.cachedAt ={'}'}",
+      "hint": "Cuándo se generaron sus datos (una fecha ISO o milisegundos epoch, normalmente un enlace). Una fecha muestra un pequeño reloj en la esquina con la antigüedad de los datos."
+    },
     "fill": {
       "label": "Llenar hasta abajo",
-      "hint": "Si no hay nada debajo, crece hasta el final de la página, el contenedor o la pestaña.",
+      "hint": "Si no hay nada debajo, llega hasta el final de la página, el contenedor o la pestaña, creciendo o encogiéndose para caber.",
       "marker": "Llena hasta abajo"
     },
     "location": {
