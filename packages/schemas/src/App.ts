@@ -1494,9 +1494,9 @@ const componentOf = <T extends AppComponentType, P extends z.ZodObject>(type: T,
       parent: appComponentParentSchema.optional(),
       frame: z.enum(APP_COMPONENT_FRAMES).optional(),
       /**
-       * Stretch down to the bottom of the page, container or tab when nothing sits
-       * below it in its columns (never shorter than `layout.h`). In dialogs, whose
-       * height follows their content, it reaches the lowest component instead.
+       * End on the bottom of the page, container or tab when nothing sits below it in
+       * its columns: grows, or shrinks to fit (down to 20 rows). In dialogs, whose
+       * height follows their content, it grows to the lowest component instead.
        */
       fill: z.boolean().optional(),
       /** Phones only: hidden, or a place of its own on the phone grid. */

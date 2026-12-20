@@ -3060,7 +3060,7 @@
     },
     "fill": {
       "label": "Llenar hasta abajo",
-      "hint": "Si no hay nada debajo, crece hasta el final de la página, el contenedor o la pestaña.",
+      "hint": "Si no hay nada debajo, llega hasta el final de la página, el contenedor o la pestaña, creciendo o encogiéndose para caber.",
       "marker": "Llena hasta abajo"
     },
     "location": {
