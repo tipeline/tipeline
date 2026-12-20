@@ -52,8 +52,13 @@ function click(item: Item) {
 </script>
 
 <template>
+  <!-- Frameless (`frame: none`, its default): no card around it, so no card padding either. -->
   <!-- row: the buttons share the width -->
-  <div v-if="!menu" class="h-full flex items-center gap-2 px-(--app-pad) py-2" role="group">
+  <div
+    v-if="!menu"
+    class="h-full flex items-center gap-2 px-(--app-pad) py-2 in-[.is-frameless]:p-0"
+    role="group"
+  >
     <Button
       v-for="item in items"
       :key="item.id"
@@ -70,7 +75,7 @@ function click(item: Item) {
   </div>
 
   <!-- menu: one button, the items in a list -->
-  <div v-else class="h-full flex items-center px-(--app-pad) py-2">
+  <div v-else class="h-full flex items-center px-(--app-pad) py-2 in-[.is-frameless]:p-0">
     <DropdownMenu>
       <DropdownMenuTrigger as-child :disabled="editable">
         <Button class="w-full" :variant="props.props.variant ?? 'outline'" data-testid="group-menu">
