@@ -2013,6 +2013,7 @@
       "empty": "No hub updates yet. Updates and anything that needs you will appear here.",
       "needsYou": "Needs you",
       "history": "Recently updated",
+      "noHub": "Unknown hub",
       "open": "Open",
       "notifyTitle": "Hub update",
       "notifyMany": "{count} hub updates",

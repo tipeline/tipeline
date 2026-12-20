@@ -2013,6 +2013,7 @@
       "empty": "Aún no hay actualizaciones del hub. Aquí aparecerán las actualizaciones y lo que necesite tu atención.",
       "needsYou": "Requiere tu atención",
       "history": "Actualizados recientemente",
+      "noHub": "Hub desconocido",
       "open": "Abrir",
       "notifyTitle": "Actualización del hub",
       "notifyMany": "{count} actualizaciones del hub",
