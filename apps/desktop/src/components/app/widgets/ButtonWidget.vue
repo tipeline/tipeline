@@ -25,7 +25,8 @@ const disabled = computed(
 </script>
 
 <template>
-  <div class="h-full flex items-center px-(--app-pad) py-2">
+  <!-- Frameless (`frame: none`, its default): no card around it, so no card padding either. -->
+  <div class="h-full flex items-center px-(--app-pad) py-2 in-[.is-frameless]:p-0">
     <Button
       class="w-full"
       :variant="props.props.variant ?? 'default'"
