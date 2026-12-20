@@ -1632,13 +1632,15 @@ export default class Core {
       );
       return vars.map((v) => {
         const pipeline = pipelines.find((p) => p.id === v.pipeline_id);
+        // The real value: a list or object variable stays a list or object, so an app can
+        // keep it in state or loop over it. Tables show such a cell as JSON text themselves.
         let value: any;
         try { value = JSON.parse(v.value); } catch { value = v.value; }
         return {
           pipeline_identifier: pipeline?.identifier ?? '',
           pipeline_started_at: pipeline?.started_at ?? '',
           name: v.name,
-          value: typeof value === 'object' ? JSON.stringify(value) : value,
+          value,
           type: v.type,
           scope: v.scope,
         };
