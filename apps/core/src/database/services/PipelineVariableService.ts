@@ -70,10 +70,17 @@ export class PipelineVariableService {
     return await PipelineVariableModel.query().where({ pipeline_id }).whereNull('block_id');
   }
 
+  /**
+   * Each variable's final value in these runs (newest run first): one row per variable
+   * per run. The copies kept per block (a step's history, see getHistoryByPipelineId)
+   * are left out — they hold earlier values, sometimes only part of one.
+   */
   static async getByPipelineIds(pipelineIds: number[], variableName?: string) {
     let query = PipelineVariableModel.query()
       .whereIn('pipeline_id', pipelineIds)
-      .orderBy('pipeline_id', 'desc');
+      .whereNull('block_id')
+      .orderBy('pipeline_id', 'desc')
+      .orderBy('id', 'asc');
     if (variableName) query = query.where('name', variableName);
     const rows = await query;
     for (const row of rows) if (isSealed(row.value)) row.value = REDACTED_JSON as typeof row.value;
