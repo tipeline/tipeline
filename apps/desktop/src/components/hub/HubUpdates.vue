@@ -66,6 +66,22 @@ const ago = (value: string) => {
   return formatDistanceToNow(date, { addSuffix: true });
 };
 
+// One block per hub, so updates from several hubs don't mix. Hubs keep the order of their
+// newest event; what needs you comes first inside each.
+const byHub = computed(() => {
+  const groups = new Map<string, { name: string | null; needsYou: HubUpdateEvent[]; history: HubUpdateEvent[] }>();
+  const add = (event: HubUpdateEvent, list: 'needsYou' | 'history') => {
+    const key = event.hub_name ?? '';
+    if (!groups.has(key)) groups.set(key, { name: event.hub_name, needsYou: [], history: [] });
+    groups.get(key)![list].push(event);
+  };
+  const newest = (e: HubUpdateEvent) => e.created_at;
+  [...needsYou.value, ...history.value]
+    .sort((a, b) => newest(b).localeCompare(newest(a)))
+    .forEach((event) => add(event, event.kind === 'updated' ? 'history' : 'needsYou'));
+  return [...groups.values()];
+});
+
 const describe = (event: HubUpdateEvent) =>
   t(`hub.updates.kind.${event.kind}`, { from: event.from_version ?? '—', to: event.to_version ?? '—' });
 
@@ -76,7 +92,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-full overflow-y-auto scroll-fade space-y-6 pb-4">
+  <div class="h-full overflow-y-auto scroll-fade space-y-8 pb-4">
     <div v-if="!loaded" class="flex justify-center py-12">
       <Loader2Icon class="size-5 animate-spin text-muted-foreground" />
     </div>
@@ -86,49 +102,56 @@ onMounted(async () => {
     </p>
 
     <template v-else>
-      <section v-if="needsYou.length" class="space-y-2">
-        <h3 class="text-sm font-semibold m-0">{{ t('hub.updates.needsYou') }}</h3>
-        <div
-          v-for="event in needsYou"
-          :key="event.id"
-          class="flex items-center gap-3 rounded-md border p-3"
-          :class="['failed', 'blocked', 'not_bumped', 'breaks_workflows'].includes(event.kind) ? 'border-destructive/40' : ''"
-        >
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <p class="text-sm m-0 truncate">
-              <RouterLink :to="itemLink(event)" class="font-medium hover:underline">
+      <section v-for="group in byHub" :key="group.name ?? ''" class="space-y-4" data-testid="hub-updates-group">
+        <h2 class="text-base font-semibold m-0 pb-2 border-b">{{ group.name ?? t('hub.updates.noHub') }}</h2>
+
+        <div v-if="group.needsYou.length" class="space-y-2">
+          <h3 class="text-sm font-medium text-muted-foreground m-0">{{ t('hub.updates.needsYou') }}</h3>
+          <div
+            v-for="event in group.needsYou"
+            :key="event.id"
+            class="flex items-center gap-3 rounded-md border p-3"
+            :class="['failed', 'blocked', 'not_bumped', 'breaks_workflows'].includes(event.kind) ? 'border-destructive/40' : ''"
+          >
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <p class="text-sm m-0 truncate">
+                <RouterLink :to="itemLink(event)" class="font-medium hover:underline">
+                  {{ event.item_name ?? event.item_identifier }}
+                </RouterLink>
+                <span class="text-xs text-muted-foreground"> · {{ typeLabel(event) }}</span>
+              </p>
+              <p class="text-sm text-muted-foreground m-0">{{ describe(event) }}</p>
+              <p v-if="event.kind === 'failed' && event.message" class="text-xs text-destructive m-0 break-words">
+                {{ event.message }}
+              </p>
+              <p v-if="brokenWorkflows(event).length" class="text-xs text-destructive m-0 break-words">
+                {{ t('hub.review.wouldBreak', { names: brokenWorkflows(event).join(', ') }) }}
+              </p>
+              <PluginPermissionsList v-if="addedPermissions(event).length" :added="addedPermissions(event)" compact />
+              <ul v-if="addedCapabilities(event).length" class="text-xs text-muted-foreground m-0 pl-4 list-disc">
+                <li v-for="capability in addedCapabilities(event)" :key="capability">
+                  {{ t(`capabilities.can.${capabilityKey(capability)}`) }}
+                </li>
+              </ul>
+            </div>
+            <Button v-if="canInstall(event)" variant="outline" size="sm" @click="reviewing = event">
+              {{ t('hub.reviewUpdate') }}
+            </Button>
+          </div>
+        </div>
+
+        <div v-if="group.history.length" class="space-y-2">
+          <h3 class="text-sm font-medium text-muted-foreground m-0">{{ t('hub.updates.history') }}</h3>
+          <div class="rounded-md border divide-y">
+            <div v-for="event in group.history" :key="event.id" class="flex items-baseline gap-3 px-3 py-2 text-sm">
+              <RouterLink :to="itemLink(event)" class="font-medium hover:underline truncate">
                 {{ event.item_name ?? event.item_identifier }}
               </RouterLink>
-              <span class="text-xs text-muted-foreground"> · {{ typeLabel(event) }} · {{ event.hub_name }}</span>
-            </p>
-            <p class="text-sm text-muted-foreground m-0">{{ describe(event) }}</p>
-            <p v-if="event.kind === 'failed' && event.message" class="text-xs text-destructive m-0 break-words">
-              {{ event.message }}
-            </p>
-            <p v-if="brokenWorkflows(event).length" class="text-xs text-destructive m-0 break-words">
-              {{ t('hub.review.wouldBreak', { names: brokenWorkflows(event).join(', ') }) }}
-            </p>
-            <PluginPermissionsList v-if="addedPermissions(event).length" :added="addedPermissions(event)" compact />
-            <ul v-if="addedCapabilities(event).length" class="text-xs text-muted-foreground m-0 pl-4 list-disc">
-              <li v-for="capability in addedCapabilities(event)" :key="capability">
-                {{ t(`capabilities.can.${capabilityKey(capability)}`) }}
-              </li>
-            </ul>
+              <span class="text-xs text-muted-foreground shrink-0">{{ typeLabel(event) }}</span>
+              <span class="text-muted-foreground truncate">{{ describe(event) }}</span>
+              <span class="ml-auto text-xs text-muted-foreground shrink-0">{{ ago(event.created_at) }}</span>
+            </div>
           </div>
-          <Button v-if="canInstall(event)" variant="outline" size="sm" @click="reviewing = event">
-            {{ t('hub.reviewUpdate') }}
-          </Button>
-        </div>
-      </section>
-
-      <section v-if="history.length" class="space-y-2">
-        <h3 class="text-sm font-semibold m-0">{{ t('hub.updates.history') }}</h3>
-        <div v-for="event in history" :key="event.id" class="flex items-baseline gap-3 text-sm">
-          <RouterLink :to="itemLink(event)" class="font-medium hover:underline truncate">
-            {{ event.item_name ?? event.item_identifier }}
-          </RouterLink>
-          <span class="text-muted-foreground truncate">{{ describe(event) }}</span>
-          <span class="ml-auto text-xs text-muted-foreground shrink-0">{{ ago(event.created_at) }}</span>
         </div>
       </section>
     </template>
