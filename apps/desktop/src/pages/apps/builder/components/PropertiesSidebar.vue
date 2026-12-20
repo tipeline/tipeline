@@ -161,7 +161,7 @@ const problemsAtEvent = (name: string) => componentProblems.value.filter((p) => 
 const hasErrorAt = (key: string) => problemsAtProp(key).some((p) => p.severity === 'error');
 // Anything not shown under a field or an event goes at the top of the panel.
 const otherComponentProblems = computed(() => {
-  const keys = new Set(fields.value.map((f) => f.key));
+  const keys = new Set([...fields.value.map((f) => f.key), 'dataAsOf']);
   const events = new Set(componentEvents.value.map((e) => e.name));
   return componentProblems.value.filter(
     (p) => !(p.prop && keys.has(p.prop)) && !(p.event && events.has(p.event))
@@ -601,6 +601,22 @@ function saveState() {
                     />
                   </div>
                   <p class="text-xs text-muted-foreground m-0">{{ t('builder.fill.hint') }}</p>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <Label class="text-xs flex items-center gap-1">
+                    {{ t('builder.dataAsOf.label') }}
+                    <BindingHint />
+                  </Label>
+                  <BindingInput
+                    :model-value="component.dataAsOf === undefined ? '' : String(component.dataAsOf)"
+                    :suggestions="pageSuggestions"
+                    value-field
+                    :placeholder="t('builder.dataAsOf.placeholder')"
+                    @commit="(v) => builderStore.updateComponent(component!.id, { dataAsOf: v })"
+                  />
+                  <p class="text-xs text-muted-foreground m-0">{{ t('builder.dataAsOf.hint') }}</p>
+                  <ProblemNotes :problems="problemsAtProp('dataAsOf')" />
                 </div>
 
                 <Separator />
