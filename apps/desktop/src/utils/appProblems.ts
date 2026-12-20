@@ -378,6 +378,10 @@ export function analyzeApp(
         check(bindingReferences(value), { ...where, prop }, inItem);
         checkSyntax(value, { ...where, prop });
       }
+      if (c.dataAsOf !== undefined) {
+        check(bindingReferences(c.dataAsOf), { ...where, prop: 'dataAsOf' }, inItem);
+        checkSyntax(c.dataAsOf, { ...where, prop: 'dataAsOf' });
+      }
       for (const [event, actions] of Object.entries(c.events ?? {})) {
         check(bindingReferences(actions), { ...where, event }, inItem);
         checkSyntax(actions, { ...where, event });

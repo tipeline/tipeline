@@ -810,6 +810,10 @@
       "paused": "{name} está pendiente de aprobación",
       "canceled": "{name} se canceló"
     },
+    "dataAsOf": {
+      "tooltip": "De {age} · {date}",
+      "justNow": "hace un momento"
+    },
     "runStatus": {
       "running": "Ejecutando",
       "steps": "ningún paso aún | 1 paso | {n} pasos",
@@ -3064,6 +3068,11 @@
       "button": "Ajustar alto al contenido",
       "fits": "Ya cabe su texto con este ancho",
       "done": "Alto {from} → {to} filas, para que quepa su texto con este ancho"
+    },
+    "dataAsOf": {
+      "label": "Antigüedad de los datos",
+      "placeholder": "{'{'}= runnables.nombre.cachedAt ={'}'}",
+      "hint": "Cuándo se generaron sus datos (una fecha ISO o milisegundos epoch, normalmente un enlace). Una fecha muestra un pequeño reloj en la esquina con la antigüedad de los datos."
     },
     "fill": {
       "label": "Llenar hasta abajo",
