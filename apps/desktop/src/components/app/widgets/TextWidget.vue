@@ -32,10 +32,13 @@ const html = computed(() => (props.props.markdown ? renderMarkdown(String(props.
 <template>
   <!-- Frameless (`frame: none`): no card around it, so no card padding either. -->
   <div class="h-full overflow-auto p-(--app-pad) in-[.is-frameless]:p-0">
-    <!-- eslint-disable-next-line vue/no-v-html -- sanitized in renderMarkdown -->
-    <div v-if="props.props.markdown" class="app-markdown" :style="style" v-html="html" />
-    <p v-else class="m-0 whitespace-pre-wrap" :style="style">
-      {{ props.props.content ?? '' }}
-    </p>
+    <!-- data-app-fit: what a `fitHeight` grid cell measures -->
+    <div data-app-fit class="flow-root">
+      <!-- eslint-disable-next-line vue/no-v-html -- sanitized in renderMarkdown -->
+      <div v-if="props.props.markdown" class="app-markdown" :style="style" v-html="html" />
+      <p v-else class="m-0 whitespace-pre-wrap" :style="style">
+        {{ props.props.content ?? '' }}
+      </p>
+    </div>
   </div>
 </template>

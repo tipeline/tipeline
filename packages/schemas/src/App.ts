@@ -542,6 +542,11 @@ export const appComponentPropsSchemas = {
        * Raw HTML is shown as text, links open in the browser.
        */
       markdown: z.boolean().optional(),
+      /**
+       * Running app: the cell's height follows the text — taller when a narrow window
+       * wraps it onto more lines, shorter when a wide one doesn't; components below move.
+       */
+      fitHeight: z.boolean().optional(),
     })
     .strict(),
   button: z
@@ -1011,8 +1016,11 @@ export const appComponentPropsSchemas = {
       title: z.string().optional(),
       message: z.string().prefault(''),
       variant: z.enum(['info', 'success', 'warning', 'error']).optional(),
-      /** Icon and text in the middle of a taller cell: same space above and below. */
-      centerVertically: z.boolean().optional(),
+      /**
+       * Running app: the cell's height follows the text — taller when a narrow window
+       * wraps it onto more lines, shorter when a wide one doesn't; components below move.
+       */
+      fitHeight: z.boolean().optional(),
       /** Hidden when this resolves to false, "false" or empty. */
       visible: bindable(z.boolean()).optional(),
     })

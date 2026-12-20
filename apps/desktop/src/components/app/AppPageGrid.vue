@@ -34,10 +34,18 @@ const items = computed(() =>
   )
 );
 const frameless = (item: { id: string }) => frameOf(item as AppComponent) === 'none';
+// `fitHeight` (alert, text): the cell's height follows the content.
+const fits = (item: { id: string }) => resolve(item as AppComponent).fitHeight === true;
 </script>
 
 <template>
-  <component :is="scope ? StaticGrid : AppGrid" :items="items" :nested="!!parentId" :frameless="frameless">
+  <component
+    :is="scope ? StaticGrid : AppGrid"
+    :items="items"
+    :nested="!!parentId"
+    :frameless="frameless"
+    :fits="fits"
+  >
     <template #default="{ item }">
       <AppWidget
         :component="item as AppComponent"
