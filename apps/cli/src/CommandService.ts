@@ -1542,7 +1542,22 @@ export default class CommandService {
     rawType: 'workflow' | 'task' | 'app' | 'plugin',
     hubId: string,
     itemIdentifier: string,
-    { pluginChoices = {}, separateCopies = false }: { pluginChoices?: Record<string, string>; separateCopies?: boolean } = {}
+    {
+      pluginChoices = {},
+      separateCopies = false,
+      withPlugins = false,
+      enablePlugins = false,
+      pluginHubs = {},
+    }: {
+      pluginChoices?: Record<string, string>;
+      separateCopies?: boolean;
+      /** Apps: install the plugins its workflows need (they start off). */
+      withPlugins?: boolean;
+      /** Apps: turn on its plugins (new and off ones), after printing what each can do. */
+      enablePlugins?: boolean;
+      /** Apps: which hub to install a plugin from, by group, when several have it. */
+      pluginHubs?: Record<string, string>;
+    } = {}
   ) {
     // "workflow" is the user-facing name; hub items and IPC channels still use "task".
     const type = rawType === 'workflow' ? 'task' : rawType;
@@ -1597,6 +1612,27 @@ export default class CommandService {
         }
       }
     }
+    // An app: its workflows and every plugin they need, before anything is installed.
+    let appPlugins: { install: { hubId: string; identifier: string }[]; enable: string[] } | undefined;
+    if (type === 'app') {
+      let plan: AppPlanView | null = null;
+      try {
+        plan = await CommandService.request<AppPlanView>('hubPlanApp', 'onHubPlanApp', { hubId, itemIdentifier });
+      } catch {
+        // The install below reports what's wrong (unknown hub or item, unreachable hub…).
+      }
+      if (plan) {
+        const decided = planAppPlugins(plan, { withPlugins, enablePlugins, pluginHubs, pluginChoices });
+        // What it would do only matters when it goes ahead.
+        if (!decided.errors.length) for (const line of decided.lines) Printer.printMessage(line);
+        if (decided.errors.length) {
+          for (const line of decided.errors) Printer.printError(line);
+          Printer.printMessage('Nothing was installed.');
+          return process.exit(1);
+        }
+        if (decided.install.length || decided.enable.length) appPlugins = { install: decided.install, enable: decided.enable };
+      }
+    }
     const correlationId = generateIdentifier();
     const payload = await IpcMessageService.generatePayload(
       correlationId,
@@ -1605,6 +1641,7 @@ export default class CommandService {
         itemIdentifier,
         ...(Object.keys(pluginChoices).length ? { pluginChoices } : {}),
         ...(separateCopies ? { separateCopies: true } : {}),
+        ...(appPlugins ? { plugins: appPlugins } : {}),
       }
     );
     CommandService.connectAndHandle(channel, payload, {
@@ -1618,6 +1655,22 @@ export default class CommandService {
             // One connection at a time: this one is done, and the lookup opens its own.
             CommandService.closeConnection();
             await CommandService.printPluginPermissions(response.data?.identifier);
+          }
+          // What an app brought along.
+          const deps = response.data?.dependencies as
+            | { installedPlugins: { name: string; key: string }[]; enabledPlugins: { key: string }[]; installedWorkflows: { name: string }[] }
+            | undefined;
+          if (deps) {
+            for (const wf of deps.installedWorkflows) Printer.printMessage(`  Installed workflow "${wf.name}".`);
+            for (const plugin of deps.installedPlugins) {
+              const on = deps.enabledPlugins.some((e) => e.key === plugin.key);
+              Printer.printMessage(
+                `  Installed plugin ${plugin.name} (${plugin.key})${on ? ', turned on' : `, off. Turn it on with: tipeline plugin enable ${plugin.key}`}.`
+              );
+            }
+            for (const plugin of deps.enabledPlugins.filter((e) => !deps.installedPlugins.some((p) => p.key === e.key))) {
+              Printer.printMessage(`  Turned on ${plugin.key}.`);
+            }
           }
           // Plugins run their own code, so they stay off until someone turns them on.
           if (type === 'plugin' && !response.data?.enabled) {
@@ -2345,6 +2398,10 @@ export interface PluginOfferView {
   version?: string;
   sameHub?: boolean;
   signed?: boolean;
+  /** What it declares it needs, as the hub lists it (null: nothing declared); absent when not listed. */
+  permissions?: PluginPermissions | null;
+  /** Why the organization's policy doesn't allow it (an app's plan). */
+  blockedByPolicy?: string;
 }
 export interface PluginUseView {
   group: string;
@@ -2445,4 +2502,103 @@ function scheduleTiming(parsed: Extract<ReturnType<typeof parseSchedule>, { ok: 
     : parsed.kind === 'interval'
       ? { everySeconds: parsed.seconds }
       : { runAt: parsed.runAt.toISOString() };
+}
+
+/** Mirrors AppDependencyPlan in apps/core/src/hub/HubAppPlan.ts. */
+export interface AppPlanView {
+  name?: string;
+  hubName?: string;
+  workflows: Array<{ alias?: string; name: string; state: string; calledBy?: string }>;
+  plugins: Array<
+    HubTaskPreview['missingPlugins'][number] & {
+      permissions?: PluginPermissions | null;
+      blockedByPolicy?: string;
+      usedBy?: string[];
+    }
+  >;
+  problems: string[];
+}
+
+/**
+ * What `tipeline hub install app` does about an app's plugins: without --with-plugins it
+ * names the missing ones and stops; with it, each is installed from its app's hub (or the
+ * one --plugin-hub names) and starts off. --enable-plugins prints what each can do, then
+ * turns it on (new ones, and ones installed but off). Lines to print, errors that stop the
+ * install, and the decisions sent with it.
+ */
+export function planAppPlugins(
+  plan: AppPlanView,
+  opts: { withPlugins: boolean; enablePlugins: boolean; pluginHubs: Record<string, string>; pluginChoices: Record<string, string> }
+) {
+  const lines: string[] = [];
+  const errors: string[] = [...plan.problems];
+  const install: { hubId: string; identifier: string }[] = [];
+  const enable: string[] = [];
+  const permissionLines = (permissions: PluginPermissions | null | undefined) =>
+    permissions === undefined
+      ? ["      The hub doesn't list what it can do: it may have full access"]
+      : pluginPermissionLines({ permissions }).map((line) => `      ${line}`);
+
+  for (const wf of plan.workflows) {
+    const what = { install: 'Installs', link: 'Links your copy of', update: 'Updates', installed: 'Uses' }[wf.state];
+    if (what) lines.push(`${what} workflow "${wf.name}"${wf.calledBy ? ` (called by "${wf.calledBy}")` : ''}.`);
+  }
+
+  const missing: string[] = [];
+  for (const plugin of plan.plugins) {
+    const name = plugin.pluginName ?? plugin.hubPlugin?.name ?? plugin.group;
+    const usedBy = plugin.usedBy?.length ? ` (used by ${plugin.usedBy.join(', ')})` : '';
+    if (plugin.state === 'notInstalled') {
+      const offers = plugin.hubPlugins ?? [];
+      const wanted = opts.pluginHubs[plugin.group];
+      const offer = wanted ? offers.find((o) => o.hubId === wanted) : (offers.find((o) => !o.blockedByPolicy) ?? offers[0]);
+      if (!offers.length) {
+        errors.push(`Needs ${name} (${plugin.group})${usedBy}, which isn't installed or on any of your hubs.`);
+        continue;
+      }
+      if (!offer) {
+        errors.push(`--plugin-hub ${plugin.group}=${wanted}: that hub doesn't have ${name}. It's on: ${offers.map((o) => o.hubId).join(', ')}.`);
+        continue;
+      }
+      if (offer.blockedByPolicy) {
+        errors.push(offer.blockedByPolicy);
+        continue;
+      }
+      if (!opts.withPlugins) {
+        const where = offers.map((o) => `${o.hubName} (${o.hubId})`).join(', ');
+        missing.push(`  ${name}${usedBy}: on ${where}`);
+        continue;
+      }
+      install.push({ hubId: offer.hubId, identifier: offer.identifier });
+      lines.push(`Installs plugin ${name} from ${offer.hubName} (${offer.key})${usedBy}${opts.enablePlugins ? ' and turns it on. It can:' : '. It starts off.'}`);
+      if (opts.enablePlugins) {
+        lines.push(...permissionLines(offer.permissions));
+        enable.push(offer.key);
+      }
+      if (offers.length > 1 && !wanted) {
+        lines.push(`  Also on: ${offers.filter((o) => o !== offer).map((o) => o.hubId).join(', ')} (pick with --plugin-hub ${plugin.group}=<hub>).`);
+      }
+    } else if (plugin.state === 'disabled') {
+      if (plugin.blockedByPolicy) {
+        lines.push(`${name} is off, and your organization doesn't allow turning it on: ${plugin.blockedByPolicy}`);
+      } else if (opts.enablePlugins && plugin.key) {
+        lines.push(`Turns on ${name} (${plugin.key})${usedBy}. It can:`, ...permissionLines(plugin.permissions));
+        enable.push(plugin.key);
+      } else {
+        lines.push(`${name} is installed but off${usedBy}. Turn it on with: tipeline plugin enable ${plugin.key ?? plugin.group} (or --enable-plugins).`);
+      }
+    } else if (plugin.state === 'ambiguous' && !opts.pluginChoices[plugin.group]) {
+      errors.push(describeMissingPlugin(plugin));
+    } else if (plugin.state === 'missing' || plugin.state === 'notLoaded') {
+      lines.push(describeMissingPlugin(plugin));
+    }
+  }
+  if (missing.length) {
+    errors.push(
+      `"${plan.name ?? 'This app'}" needs plugins that aren't installed:`,
+      ...missing,
+      'Run again with --with-plugins to install them with it (they start off; add --enable-plugins to turn them on).'
+    );
+  }
+  return { lines, errors, install, enable };
 }

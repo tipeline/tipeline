@@ -9,10 +9,16 @@ vi.mock('@database/services/HubService', () => ({
   HubService: { getById: vi.fn(), listEnabled: vi.fn() },
 }));
 vi.mock('@database/services/TaskService', () => ({
-  TaskService: { getAll: vi.fn(), getByIdentifier: vi.fn() },
+  TaskService: {
+    getAll: vi.fn(),
+    getByIdentifier: vi.fn(),
+    getByHubRef: vi.fn(async () => undefined),
+    getUnchangedLocalCopies: vi.fn(async () => []),
+    findHubCopy: vi.fn(async () => null),
+  },
 }));
 vi.mock('@database/services/PluginService', () => ({
-  PluginService: { getByGroup: vi.fn(), getHubLink: vi.fn(), getAll: vi.fn(async () => []) },
+  PluginService: { getByGroup: vi.fn(), getHubLink: vi.fn(), getAll: vi.fn(async () => []), getByIdentifier: vi.fn() },
 }));
 vi.mock('@action/ActionRegistry', () => ({
   ActionRegistry: { system: {}, ai: {}, string: {}, flow: {} },
@@ -170,11 +176,13 @@ describe('hubItemDetail', () => {
       { id: 'edit', name: 'edit' },
     ]);
     expect(detail.workflows).toEqual([
-      { alias: 'list', name: 'List records', hubIdentifier: 'list-records' },
-      { alias: 'sum', name: 'Summarize', hubIdentifier: 'summarize' },
-      { alias: 'gone', name: 'not-listed', hubIdentifier: 'not-listed', notOnHub: true },
-      { alias: 'local', name: 'abc-123' },
+      { alias: 'list', name: 'List records', hubIdentifier: 'list-records', state: 'install' },
+      { alias: 'sum', name: 'Summarize', hubIdentifier: 'summarize', state: 'install' },
+      { alias: 'gone', name: 'not-listed', hubIdentifier: 'not-listed', notOnHub: true, state: 'notOnHub' },
+      // Expected to be installed already, and it isn't.
+      { alias: 'local', name: 'abc-123', state: 'missing' },
     ]);
+    expect(detail.plan.problems).toEqual(['Workflow "not-listed" (used by "gone") is not on hub "Team Hub".']);
     expect(detail.capabilities.capabilities.map((c: any) => c.capability)).toContain(
       'network.send'
     );

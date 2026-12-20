@@ -13,6 +13,7 @@ import {
 } from '@/hub/HubWorkflowCatalog';
 import { combinedCapabilityReport, type CapabilityReport } from '@engine/WorkflowCapabilities';
 import type { Hub } from '@database/models/Hub';
+import { planAppDependencies, type AppDependencyPlan, type AppPlanWorkflow } from '@/hub/HubAppPlan';
 import type { HubCatalogItem, HubCatalogItemType } from '@/hub/HubProvider';
 
 /**
@@ -35,6 +36,8 @@ export interface HubAppWorkflow {
   hubIdentifier?: string;
   /** Set when the app names a hub workflow this hub doesn't list. */
   notOnHub?: true;
+  /** What installing the app does with it (see AppPlanWorkflow). */
+  state?: AppPlanWorkflow['state'];
 }
 
 export interface HubAppDetail {
@@ -46,6 +49,8 @@ export interface HubAppDetail {
   missingPlugins: MissingPlugin[];
   /** The installed plugins its workflows will use, each with where it came from. */
   usesPlugins: PluginUse[];
+  /** Everything installing it needs, sub-workflows included (HubAppPlan). */
+  plan: AppDependencyPlan;
 }
 
 export interface HubPluginDetail {
@@ -114,35 +119,28 @@ async function appDetail(hub: Hub, itemIdentifier: string): Promise<HubAppDetail
     .filter((page: any) => page?.id)
     .map((page: any) => ({ id: String(page.id), name: String(page.name ?? page.id) }));
 
-  const declared: Record<string, any> =
-    app?.workflows && typeof app.workflows === 'object' ? app.workflows : {};
-  const workflows: HubAppWorkflow[] = [];
-  const read: { identifier: string; name: string; source: unknown }[] = [];
-  const groups: string[] = [];
-  for (const [alias, ref] of Object.entries(declared)) {
-    if (ref && typeof ref === 'object' && typeof ref.hub === 'string') {
-      try {
-        const file = await HubWorkflowCatalog.workflowFile(hub.id, ref.hub);
-        workflows.push({ alias, name: file.name, hubIdentifier: ref.hub });
-        read.push({
-          identifier: ref.hub,
-          name: file.name,
-          source: { pipeline: { actions: file.actions } },
-        });
-        groups.push(...file.groups);
-      } catch {
-        workflows.push({ alias, name: ref.hub, hubIdentifier: ref.hub, notOnHub: true });
-      }
-    } else {
-      workflows.push({ alias, name: String(ref?.identifier ?? ref ?? alias) });
-    }
-  }
-
-  const [capabilities, { missingPlugins, usesPlugins }] = await Promise.all([
-    combinedCapabilityReport(read),
-    HubWorkflowCatalog.pluginStatus(groups, hub.id),
-  ]);
-  return { type: 'app', pages, workflows, capabilities, missingPlugins, usesPlugins };
+  // Everything it needs, worked out as the install will (HubAppPlan): its workflows, the
+  // ones they call, and every plugin all of them use.
+  const { plan, read } = await planAppDependencies(hub, app, { mode: 'install' });
+  const workflows: HubAppWorkflow[] = plan.workflows
+    .filter((w) => w.alias)
+    .map((w) => ({
+      alias: w.alias!,
+      name: w.name,
+      ...(w.hubIdentifier ? { hubIdentifier: w.hubIdentifier } : {}),
+      ...(w.state === 'notOnHub' ? { notOnHub: true as const } : {}),
+      state: w.state,
+    }));
+  const capabilities = await combinedCapabilityReport(read);
+  return {
+    type: 'app',
+    pages,
+    workflows,
+    capabilities,
+    missingPlugins: plan.plugins,
+    usesPlugins: plan.usesPlugins,
+    plan,
+  };
 }
 
 async function pluginDetail(hub: Hub, itemIdentifier: string): Promise<HubPluginDetail> {

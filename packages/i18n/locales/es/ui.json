@@ -1140,6 +1140,28 @@
       "viewHint": {
         "yaml": "La app completa como se guardó."
       }
+    },
+    "needs": {
+      "title": "Esta app necesita algunas cosas antes de funcionar",
+      "runBlocked": "Aún no puede ejecutarse: mira el mensaje arriba de la app.",
+      "plugin": {
+        "notInstalled": "Necesita {name}, que no está instalado.",
+        "notOnHub": "Necesita {name}, que no está instalado, y ninguno de tus hubs lo ofrece.",
+        "disabled": "Necesita {name}, que está desactivado.",
+        "missing": "Necesita {name}, pero no se encuentra su carpeta. Instálalo de nuevo desde el Hub.",
+        "notLoaded": "Necesita {name}, que está instalado pero aún no se ha cargado: reinicia Core.",
+        "ambiguous": "Hay varios plugins llamados {name} instalados y sus flujos no dicen cuál usar.",
+        "choice": "Usa {name}."
+      },
+      "turnOn": "Activar {name}",
+      "install": "Instalar {name}",
+      "turnOnTitle": "¿Activar {name}?",
+      "installTitle": "Instalar {name}",
+      "installWorkflowsTitle": "Instalar los flujos que faltan",
+      "workflowsGone": "Se eliminaron sus flujos: {names}. {hub} los tiene.",
+      "installWorkflows": "Instalarlo | Instalarlos",
+      "workflowLost": "Falta el flujo \"{name}\" y ningún hub lo tiene.",
+      "confirmInstall": "Instalar"
     }
   },
   "plugins": {
@@ -2142,6 +2164,40 @@
       "installed": "Ya instalado desde este hub",
       "notOnHub": "No está en este hub",
       "separateCopies": "Instalar copias aparte en vez de vincular las que instalaste desde un archivo"
+    },
+    "appPlan": {
+      "title": "Plugins que necesita",
+      "usedBy": "Lo usa: {workflows}",
+      "calledBy": "Lo llama {name}",
+      "turnOn": "Activarlo",
+      "turnOnAfterInstall": "Activarlo después de instalarlo",
+      "note": "Los plugins que no actives se instalan desactivados. Cuando la app necesite uno, te lo dirá, con un botón para activarlo.",
+      "installWithPlugins": "Instalar con 1 plugin | Instalar con {count} plugins",
+      "updateWorkflows": "Flujos que añade o actualiza",
+      "state": {
+        "notInstalled": "{name} no está instalado.",
+        "notOnHub": "{name} ({group}) no está instalado y ninguno de tus hubs lo ofrece, así que la app no se puede instalar.",
+        "disabled": "{name} está instalado pero desactivado.",
+        "missing": "{name} está instalado, pero no se encuentra su carpeta.",
+        "notLoaded": "{name} está instalado pero aún no se ha cargado: reinicia Core.",
+        "ambiguous": "Hay varios plugins llamados {name} instalados. Elige el que debe usar esta app:",
+        "choice": "El hub de esta app tiene su propio {name}. Quédate con el que tienes o instala el del hub:"
+      },
+      "workflow": {
+        "installed": "ya instalado",
+        "update": "se actualiza a la versión del hub",
+        "link": "tu copia, enlazada al hub",
+        "install": "se instala",
+        "notOnHub": "no está en este hub",
+        "missing": "no instalado"
+      },
+      "done": {
+        "title": "{name} instalada",
+        "workflows": "Flujos: {names}",
+        "plugins": "Plugins instalados: {names}",
+        "enabled": "Activados: {names}",
+        "off": "Instalados pero desactivados (la app ofrece activarlos): {names}"
+      }
     }
   },
   "search": {
