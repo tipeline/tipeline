@@ -158,7 +158,7 @@ function buildMenu(): Menu {
   if (state.needs.length) {
     items.push({ label: `${state.labels.needsTitle} (${state.count})`, enabled: false });
     for (const item of state.needs) items.push({ label: item.label, click: open(item.path) });
-    if (state.needsMore) items.push({ label: `${state.labels.seeAll} (${state.needs.length + state.needsMore})`, click: open('/') });
+    if (state.needsMore) items.push({ label: `${state.labels.seeAll} (${state.needs.length + state.needsMore})`, click: open('/alerts') });
   } else {
     items.push({ label: state.labels.allClear, enabled: false });
   }
