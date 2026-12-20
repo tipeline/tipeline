@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { coreValidations } from '@tipeline/schemas';
-import { GRID_MARGIN } from './gridGeometry';
+import { GRID_MARGIN, fitLayouts } from './gridGeometry';
+import { useFitRows } from './useFitRows';
 
 // The same 12-column grid as AppGrid, laid out with plain CSS — no gridstack, so it is
 // cheap to repeat (a list view draws one per item). Read-only: nothing moves.
@@ -15,10 +16,18 @@ const props = defineProps<{
   items: Array<{ id: string; layout: Layout }>;
   /** Items drawn without the card (no background, no border). */
   frameless?: (item: { id: string; layout: Layout }) => boolean;
+  /** Items whose height follows their content (`fitHeight`, see fitLayouts). */
+  fits?: (item: { id: string; layout: Layout }) => boolean;
 }>();
 
+const root = ref<HTMLElement | null>(null);
+const fitRows = useFitRows(root, () =>
+  props.fits ? props.items.filter(props.fits).map((i) => i.id) : []
+);
+const placed = computed(() => fitLayouts(props.items, (i) => fitRows.value[i.id]));
+
 const ROW = coreValidations.appObject.APP_GRID_ROW_HEIGHT;
-const rows = computed(() => props.items.reduce((max, i) => Math.max(max, i.layout.y + i.layout.h), 0));
+const rows = computed(() => placed.value.reduce((max, i) => Math.max(max, i.layout.y + i.layout.h), 0));
 
 const cell = (l: Layout) => ({
   left: `${(l.x / 12) * 100}%`,
@@ -30,9 +39,13 @@ const cell = (l: Layout) => ({
 </script>
 
 <template>
-  <div class="static-grid" :style="{ height: `${rows * ROW}px` }">
-    <div v-for="item in items" :key="item.id" class="static-grid-cell" :style="cell(item.layout)">
-      <div class="static-grid-content" :class="{ 'is-frameless': frameless?.(item) }">
+  <div ref="root" class="static-grid" :style="{ height: `${rows * ROW}px` }">
+    <div v-for="item in placed" :key="item.id" class="static-grid-cell" :style="cell(item.layout)">
+      <div
+        class="static-grid-content"
+        :data-app-item="item.id"
+        :class="{ 'is-frameless': frameless?.(item) }"
+      >
         <slot :item="item" />
       </div>
     </div>

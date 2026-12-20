@@ -2682,7 +2682,7 @@
       "display": "Presentación",
       "defaultRange": "Inicial (p. ej. last7Days)",
       "hidePresets": "Ocultar atajos",
-      "centerVertically": "Centrar verticalmente",
+      "fitHeight": "Ajustar alto al contenido",
       "itemsPerRow": "Elementos por fila",
       "itemName": "Nombre del elemento (por defecto item)",
       "indexName": "Nombre del índice (por defecto index)",
@@ -3059,6 +3059,11 @@
       "label": "Marco",
       "card": "Tarjeta",
       "none": "Ninguno"
+    },
+    "fitHeight": {
+      "button": "Ajustar alto al contenido",
+      "fits": "Ya cabe su texto con este ancho",
+      "done": "Alto {from} → {to} filas, para que quepa su texto con este ancho"
     },
     "fill": {
       "label": "Llenar hasta abajo",

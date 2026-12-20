@@ -193,7 +193,7 @@ secret) is held for your review, like a plugin update that would break workflows
 
 | Type | Props | Events | Exposes |
 |---|---|---|---|
-| `text` | `content`, `markdown`, `fontSize`, `fontWeight` (`normal`/`medium`/`semibold`/`bold`), `color` | — | — |
+| `text` | `content`, `markdown`, `fontSize`, `fontWeight` (`normal`/`medium`/`semibold`/`bold`), `color`, `fitHeight` | — | — |
 | `button` | `label`, `variant`, `disabled`, `icon` | `click` | — |
 | `kpi` | `label`, `value`, `format` (`text`/`number`/`currency`/`percent`), `currency`, `trend`, `trendDirection`, `spark`, `sparkKey`, `linkText`, `color`, `colorRules` | `click` (with actions, the card shows a link line — `linkText`, or “View details” — and the whole card is clickable) | — |
 | `table` | `data`, `columns` (`key`, `header`, `sortable`, `format`, `currency`, `colors`, `linkText`, `filter`, `copy`, `highlight`, `editable`, `editor`, `options`, `required`, `default`, `width`, `minWidth`), `fit`, `expandable`, `detailFields`, `rowActions` (`id`, `label`, `variant`), `multiSelect`, `bulkActions` (`id`, `label`, `variant`), `searchable`, `exportable`, `sortable`, `sortBy`, `sortOrder`, `pageSize`, `pagination`, `total`, `rowKey`, `allowAdd`, `allowDelete`, `saveLabel` | `rowClick`, `pageChange`, `action:<rowActionId>`, `bulk:<bulkActionId>`, `selectionChange`, `save` | `selectedRow`, `selectedRows`, `page`, `pageSize`, `changes` (`added`, `updated`, `deleted`), `hasChanges` |
@@ -202,7 +202,7 @@ secret) is held for your review, like a plugin update that would break workflows
 | `select` | `options`, `multiple`, `display` (`dropdown`/`list`/`buttons`), `search` (`off`/`local`/`remote`), `label`, `placeholder`, `description`, `required`, `default` | `change`, `search` (remote) | `value`, `selectedOptions`, `search` |
 | `checkbox` | `label`, `description`, `default`, `display` (`switch`/`checkbox`) | `change` | `value` |
 | `dateRange` | `label`, `placeholder`, `description`, `required`, `default` (a preset or `{ from, to }`), `hidePresets` | `change` | `value` (`{ from, to }` or null), `from`, `to` |
-| `alert` | `title`, `message`, `variant` (`info`/`success`/`warning`/`error`), `centerVertically`, `visible` | — | — |
+| `alert` | `title`, `message`, `variant` (`info`/`success`/`warning`/`error`), `fitHeight`, `visible` | — | — |
 | `chart` | `chartType` (`bar`/`line`/`area`/`pie`/`doughnut`/`hbar`/`scatter`/`funnel`/`heatmap`), `title`, `data`, `xKey`, `yKey`, `labelKey`, `series` (`key`, `label`), `stacked`, `format`, `currency` | `pointClick` | `selectedPoint` |
 | `runConsole` | `runnable`, `title` | — | — |
 | `approvals` | `title`, `workflows` (aliases; all of the app's when empty) | `decided` | `lastDecision` (`approved`, `comment`, `title`, `workflow`, `pipelineIdentifier`) |
@@ -382,9 +382,32 @@ their values while hidden, or while their tab isn't open.
 
 A hidden component takes no room in a running app: the rows it frees up close, and the
 components below move up. An alert is also hidden while it has no `title` or `message`, so
-`message: "{{ runnables.save.error }}"` shows only once there is an error. In a cell taller
-than its text, `centerVertically: true` puts the text in the middle, with the same space
-above and below it.
+`message: "{{ runnables.save.error }}"` shows only once there is an error.
+
+### Fit height to content
+
+An alert or a text whose message fits on two lines in a wide window needs four in a narrow
+one, and scrolls inside its cell when that cell was sized for the wide window. Turn on
+**Fit height to content**, or set `fitHeight: true` in its `props`:
+
+```yaml
+- id: notice
+  type: alert
+  layout: { x: 0, y: 0, w: 12, h: 7 }
+  props:
+    message: '{{ runnables.load.notice }}'
+    fitHeight: true
+```
+
+When the app runs, the cell takes the height of its text, whatever the window's width:
+taller when the text wraps onto more lines, shorter when it doesn't. Components below it
+move down or up to match, the way they close up under a hidden component. The builder
+canvas keeps the height you set.
+
+To size it on the canvas instead, hover an alert or a text in the builder and click
+**Fit height to content** (the fold icon, next to Duplicate): its saved height becomes what
+the text needs at the canvas's width, and the components below move to match. This works
+whether `fitHeight` is on or not.
 
 ### Forms
 
