@@ -266,15 +266,16 @@ Turn on **Properties → Fill to bottom**, or set `fill: true` next to `layout`:
   layout: { x: 0, y: 10, w: 12, h: 35 }
 ```
 
-When the app runs, the component grows down to the bottom of the page (or of the
-container or tab it sits in, minus its padding) and follows the window as it resizes.
-It only grows when nothing sits below it in its own columns: a directory list on the left
-can fill while a details card and a table share the right. It never gets shorter than
-its `h`, and when the page is taller than the window it reaches down to the lowest
-component instead, so the page scrolls as before. In a dialog (`openModal`), whose height
-follows its content, it also reaches the lowest component; drawers fill to their bottom.
-The builder canvas keeps the height you set
-and marks the component "Fills to bottom".
+When the app runs, the component's bottom edge follows the bottom of the page (or of the
+container or tab it sits in, minus its padding) as the window resizes. It only does this
+when nothing sits below it in its own columns: a directory list on the left can fill while
+a details card and a table share the right. When the window is shorter than its `h`, it
+shrinks to fit, down to 200px (20 rows); its content scrolls inside it. When the page is
+taller than the window because of other components, it reaches down to the lowest of them
+instead, so the page scrolls as before. In a dialog (`openModal`), whose height follows
+its content, it reaches the lowest component and never gets shorter than its `h`; drawers
+fill to their bottom. The builder canvas keeps the height you set and marks the component
+"Fills to bottom".
 
 ### On phones
 

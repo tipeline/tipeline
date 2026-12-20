@@ -3060,7 +3060,7 @@
     },
     "fill": {
       "label": "Fill to bottom",
-      "hint": "When nothing sits below it, it grows to the bottom of the page, container or tab.",
+      "hint": "When nothing sits below it, it reaches the bottom of the page, container or tab, growing or shrinking to fit.",
       "marker": "Fills to bottom"
     },
     "location": {
