@@ -1054,7 +1054,35 @@ recent:
   variableName: totals
 ```
 
-Rows are available as `runnables.recent.data`. Secret variables are never included.
+Rows are available as `runnables.recent.data`. Secret variables, and variables read from
+the environment, are never included.
+
+With `source: variables`, each row is one variable from one run:
+
+| Field | Value |
+|---|---|
+| `name` | The variable's name |
+| `value` | Its value at the end of that run. A list or object variable stays a list or object; a table shows it as JSON text |
+| `type`, `scope` | The variable's type, and where its value came from |
+| `pipeline_identifier` | The run |
+| `pipeline_started_at` | When that run started |
+
+To use the last run of a workflow as the app's data, read one variable from the latest run
+and keep it in state. `result.data[0]` is the first row, so this stores the real list:
+
+```yaml
+lastCheck:
+  mode: history
+  workflow: checkAll
+  source: variables
+  variableName: sites
+  filter: { mode: latest, count: 1 }
+  onSuccess:
+    - { type: setState, key: sites, value: "{= result.data[0].value =}" }
+    - { type: setState, key: lastCheckAt, value: "{= result.data[0].pipeline_started_at =}" }
+```
+
+If the workflow never ran, `result.data` is empty and both keys are set to nothing.
 
 Filter values may be bindings, resolved each time the runnable runs. With
 `mode: dateRange`, `dateFrom` / `dateTo` take a date (`2026-10-01`) or an exact time; a
