@@ -23,9 +23,12 @@ defineProps<{
         <slot name="menu" />
       </div>
     </div>
+    <!-- flex-1, not h-full: the content gets the height left under the header row. With
+         h-full it was as tall as the whole page, so its bottom (the header's height) was
+         cut off — e.g. app components set to fill to the bottom. -->
     <div
-      class="flex flex-col mt-0 mx-auto w-full"
-      :class="scrollable ? 'overflow-y-auto scroll-fade flex-1 min-h-0 pb-6' : 'h-full overflow-y-hidden'"
+      class="flex flex-col flex-1 min-h-0 mt-0 mx-auto w-full"
+      :class="scrollable ? 'overflow-y-auto scroll-fade pb-6' : 'overflow-y-hidden'"
     >
       <slot name="content" />
     </div>
