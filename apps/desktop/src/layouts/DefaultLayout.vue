@@ -38,9 +38,14 @@ onUnmounted(() => window.ipcRenderer.off('workspace-changed', onWorkspaceChanged
   <div class="flex h-screen flex-row">
     <SidebarProvider :default-open="sidebarOpen">
       <Sidebar />
-      <main class="min-w-0 hidden h-full flex-1 flex-col space-y-4 p-6 md:flex">
+      <main class="min-w-0 min-h-0 hidden h-full flex-1 flex-col space-y-4 p-6 md:flex">
         <Header />
-        <router-view :key="viewKey" />
+        <!-- The page gets the height left under the header: pages are h-full, and
+             directly in <main> they were a whole screen tall, so their bottom (the
+             header's height) was cut off. -->
+        <div class="flex-1 min-h-0">
+          <router-view :key="viewKey" />
+        </div>
       </main>
       <AssistantPanel />
     </SidebarProvider>
