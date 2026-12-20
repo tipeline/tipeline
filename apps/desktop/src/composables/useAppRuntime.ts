@@ -381,6 +381,15 @@ export function useAppRuntime(options: {
   }
 
   /**
+   * When a component's data was produced (`dataAsOf`), resolved like its props — inside
+   * a list view, for one item. undefined when it has none.
+   */
+  function resolveDataAsOf(component: AppComponent, scope?: ItemScope): unknown {
+    if (component.dataAsOf === undefined || component.dataAsOf === '') return undefined;
+    return resolveBinding(component.dataAsOf, context(scope ? itemContext(scope) : {}));
+  }
+
+  /**
    * A form's starting values, one per field. Written-out fields resolve their own
    * (bindable) defaults; bound fields come resolved already, and their defaults are
    * taken as they are (a default may be text such as a template with `{{ }}` in it).
@@ -1201,6 +1210,7 @@ export function useAppRuntime(options: {
     pendingConfirm,
     context,
     resolveProps,
+    resolveDataAsOf,
     run,
     runActions,
     navigate,

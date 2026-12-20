@@ -53,6 +53,7 @@ const fits = (item: { id: string }) => resolve(item as AppComponent).fitHeight =
         :state="ctx.runtime.components[item.id]"
         :busy="ctx.isBusy(item as AppComponent, scope ?? undefined)"
         :run="ctx.runStatus(item as AppComponent)"
+        :data-as-of="ctx.runtime.resolveDataAsOf(item as AppComponent, scope ?? undefined)"
         @event="
           (name, payload) =>
             ctx.runtime.handleComponentEvent(item as AppComponent, name, payload, scope ?? undefined)

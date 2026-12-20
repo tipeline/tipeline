@@ -83,6 +83,7 @@ What you can reference:
 | `runnables.NAME.outputs.VAR` | A run's returned variable |
 | `runnables.NAME.data` | Rows read by a history runnable |
 | `runnables.NAME.isRunning` / `.error` | Status of a runnable |
+| `runnables.NAME.cachedAt` | When the outputs were stored, if the last run came from the [workflow cache](/workflows/caching) (epoch ms); empty after a real run |
 | `COMPONENT_ID.selectedRow` | The row last clicked in a table |
 | `page.params.KEY` | Parameters passed when navigating to this page |
 | `result` / `error.message` | Inside a runnable's *On success* / *On error* actions |
@@ -276,6 +277,42 @@ instead, so the page scrolls as before. In a dialog (`openModal`), whose height 
 its content, it reaches the lowest component and never gets shorter than its `h`; drawers
 fill to their bottom. The builder canvas keeps the height you set and marks the component
 "Fills to bottom".
+
+### Data age
+
+When a component may show data that isn't fresh, it can say how old the data is. Set
+**Properties → Age of data**, or `dataAsOf` next to `layout`, to when the data was
+produced: an ISO date or epoch milliseconds, usually a binding. When it resolves to a
+date, the running app shows a small clock in the component's top-right corner (framed or
+not). Its tooltip reads like "From 40 minutes ago · Mar 3, 2:05 PM" and keeps up as time
+passes. When it's empty, nothing shows.
+
+A workflow [cache](/workflows/caching) hit. `cachedAt` is empty after a real run, so the
+clock only shows while the outputs come from the cache:
+
+```yaml
+- id: salesTable
+  type: table
+  dataAsOf: "{= runnables.report.cachedAt =}"
+  layout: { x: 0, y: 0, w: 12, h: 30 }
+  props:
+    data: "{= runnables.report.outputs.rows =}"
+```
+
+The latest run read from history and kept in state. Store the run's start time next to
+the data (see [History runnables](#history-runnables)), then point the components that
+show it at that key:
+
+```yaml
+- id: sitesTable
+  type: table
+  dataAsOf: "{= state.lastCheckAt =}"
+  layout: { x: 0, y: 0, w: 12, h: 30 }
+  props:
+    data: "{= state.sites =}"
+```
+
+Clear the key (or set it to nothing) when fresh data arrives, and the clock goes away.
 
 ### On phones
 
