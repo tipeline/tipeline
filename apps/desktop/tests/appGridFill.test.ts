@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { coreValidations } from '@tipeline/schemas';
-import { fillLayouts } from '@/components/app/gridGeometry';
+import { FILL_MIN_ROWS, fillLayouts } from '@/components/app/gridGeometry';
 
 const item = (id: string, y: number, h: number, fill?: boolean, x = 0, w = 12) => ({
   id,
@@ -37,10 +37,29 @@ describe('fillLayouts', () => {
     expect(fillLayouts(items, 100)[2]).toBe(items[2]);
   });
 
-  it('never shrinks an item below its own height', () => {
+  it('shrinks to the area when its height does not fit, down to the minimum', () => {
+    const items = [item('kpi', 0, 10), item('table', 10, 70, true)];
+    // Approvals page: 70 rows saved, 50 rows of window.
+    expect(fillLayouts(items, 50)[1].layout.h).toBe(40);
+    // Never below FILL_MIN_ROWS…
+    expect(fillLayouts(items, 15)[1].layout.h).toBe(FILL_MIN_ROWS);
+    // …or its own height, when that is smaller.
+    const small = [item('note', 0, 10, true)];
+    expect(fillLayouts(small, 5)).toEqual(small);
+  });
+
+  it('shrinks side-by-side fill items together, but not below other items', () => {
+    const items = [item('inbox', 0, 70, true, 0, 5), item('runs', 0, 70, true, 5, 5)];
+    const placed = fillLayouts(items, 50);
+    expect(placed.map((i) => i.layout.h)).toEqual([50, 50]);
+    // A taller plain item beside them keeps the page that tall.
+    const withChart = [...items, item('chart', 0, 60, false, 10, 2)];
+    expect(fillLayouts(withChart, 50)[0].layout.h).toBe(60);
+  });
+
+  it('never shrinks when the area is not measured', () => {
     const items = [item('table', 10, 35, true)];
-    expect(fillLayouts(items, 45)).toEqual(items);
-    expect(fillLayouts(items, 30)).toEqual(items);
+    expect(fillLayouts(items, null)).toEqual(items);
   });
 
   it('stretches the lowest fill item of each column', () => {
