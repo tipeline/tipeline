@@ -123,6 +123,7 @@ export const WIDGETS: WidgetDefinition[] = [
         options: ['normal', 'medium', 'semibold', 'bold'],
       },
       { key: 'color', label: 'color', type: 'text' },
+      { key: 'fitHeight', label: 'fitHeight', type: 'switch' },
     ],
   },
   {
@@ -812,7 +813,7 @@ export const WIDGETS: WidgetDefinition[] = [
         type: 'select',
         options: ['info', 'success', 'warning', 'error'],
       },
-      { key: 'centerVertically', label: 'centerVertically', type: 'switch' },
+      { key: 'fitHeight', label: 'fitHeight', type: 'switch' },
       { key: 'visible', label: 'visible', type: 'text' },
     ],
   },

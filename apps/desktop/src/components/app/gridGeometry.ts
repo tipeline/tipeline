@@ -50,3 +50,50 @@ export function fillLayouts<T extends { layout: Layout; fill?: boolean }>(
     return next === h ? i : { ...i, layout: { ...i.layout, h: next } };
   });
 }
+
+/**
+ * Items with `fitHeight` cells at the rows their content needs (`rows(item)`, undefined:
+ * not measured, left alone). A cell that grows pushes everything that starts below its
+ * old bottom edge down by the rows it gained. One that shrinks frees its bottom rows, and
+ * like a hidden component (collapseHidden) a freed row closes only when no other item
+ * covers it, moving the items below it up. Lowest cells first, so each change only moves
+ * items further down than the cells still to do.
+ */
+export function fitLayouts<T extends { id: string; layout: Layout }>(
+  items: T[],
+  rows: (item: T) => number | undefined
+): T[] {
+  const targets = new Map<string, number>();
+  for (const i of items) {
+    const r = rows(i);
+    if (r !== undefined && r > 0 && r !== i.layout.h) targets.set(i.id, r);
+  }
+  if (!targets.size) return items;
+  const work = items.map((i) => ({ item: i, ...i.layout }));
+  const order = work
+    .filter((w) => targets.has(w.item.id))
+    .sort((a, b) => b.y + b.h - (a.y + a.h));
+  for (const cell of order) {
+    const target = targets.get(cell.item.id)!;
+    const bottom = cell.y + cell.h;
+    if (target > cell.h) {
+      const gained = target - cell.h;
+      for (const w of work) if (w !== cell && w.y >= bottom) w.y += gained;
+    } else {
+      const covered = (r: number) => work.some((w) => w !== cell && w.y <= r && r < w.y + w.h);
+      const freed: number[] = [];
+      for (let r = cell.y + target; r < bottom; r++) if (!covered(r)) freed.push(r);
+      for (const w of work) {
+        if (w === cell) continue;
+        const shift = freed.filter((r) => r < w.y).length;
+        w.y -= shift;
+      }
+    }
+    cell.h = target;
+  }
+  return work.map((w) => {
+    const { x, y, h } = w;
+    const l = w.item.layout;
+    return l.x === x && l.y === y && l.h === h ? w.item : { ...w.item, layout: { ...l, y, h } };
+  });
+}

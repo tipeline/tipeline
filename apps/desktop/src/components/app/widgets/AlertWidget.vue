@@ -32,16 +32,15 @@ const variant = computed<keyof typeof ICONS>(() =>
   props.props.variant in ICONS ? props.props.variant : 'info'
 );
 const visible = computed(() => props.editable || !isHidden('alert', props.props));
-// `centerVertically`: icon and text sit in the middle of a taller cell, with the same space
-// above and below. Auto margins (not items-center) so long text still scrolls from its top.
-const centered = computed(() => props.props.centerVertically === true);
 </script>
 
 <template>
   <!-- Frameless (`frame: none`): no card around it, so the banner fills the whole cell. -->
   <div v-if="visible" class="h-full px-(--app-pad) py-2 in-[.is-frameless]:p-0">
     <div class="h-full flex rounded-md border px-3 py-2 overflow-auto" :class="STYLES[variant]">
-      <div class="flex gap-2 min-w-0" :class="{ 'my-auto': centered }">
+      <!-- data-app-fit: what a `fitHeight` grid cell measures (self-start: its own height,
+           not stretched to the banner's) -->
+      <div class="flex gap-2 min-w-0 self-start" data-app-fit>
         <component :is="ICONS[variant]" class="size-4 mt-0.5 shrink-0" />
         <div class="min-w-0">
           <p v-if="props.props.title" class="text-sm font-semibold m-0">

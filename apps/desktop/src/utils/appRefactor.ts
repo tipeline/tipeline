@@ -89,6 +89,8 @@ const LIQUID_WORDS = new Set([
   'cycle',
   'tablerow',
   'endtablerow',
+  'increment',
+  'decrement',
   'raw',
   'endraw',
   'comment',
@@ -132,8 +134,9 @@ const blank = (s: string) => ' '.repeat(s.length);
 
 /**
  * Every dotted path referenced by the bindings in `text`, with where it sits — string
- * literals, filter names (`| default:`), Liquid keywords and loop variables (declared
- * anywhere in the same string) are left out.
+ * literals, filter names (`| default:`), Liquid keywords and the template's own variables
+ * (loop variables, `assign`, `capture`, `increment`/`decrement`, declared anywhere in the
+ * same string, and `forloop` / `tablerowloop`) are left out.
  */
 export function bindingReferenceTokens(
   text: string
@@ -145,18 +148,24 @@ export function bindingReferenceTokens(
       .replace(new RegExp(STRING_LITERAL, 'g'), blank)
       .replace(/\|\s*\w+/g, blank),
   }));
-  const loopVars = new Set(
-    segments.flatMap(({ body }) =>
-      [...body.matchAll(/\bfor\s+(\w+)\s+in\b/g)].map((m) => m[1])
-    )
-  );
+  const locals = new Set([
+    'forloop',
+    'tablerowloop',
+    ...segments.flatMap(({ body }) =>
+      [
+        ...body.matchAll(
+          /\b(?:(?:for|tablerow)\s+(\w+)\s+in\b|assign\s+(\w+)\s*=|(?:capture|increment|decrement)\s+(\w+))/g
+        ),
+      ].map((m) => m[1] ?? m[2] ?? m[3])
+    ),
+  ]);
   const tokens: { from: number; to: number; path: string }[] = [];
   for (const { at, body } of segments) {
     for (const m of body.matchAll(
       /(?<![\w.])[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*|\[\d+\])*/g
     )) {
       const root = m[0].split(/[.[]/)[0];
-      if (LIQUID_WORDS.has(root) || loopVars.has(root)) continue;
+      if (LIQUID_WORDS.has(root) || locals.has(root)) continue;
       const from = at + (m.index ?? 0);
       tokens.push({ from, to: from + m[0].length, path: m[0] });
     }
