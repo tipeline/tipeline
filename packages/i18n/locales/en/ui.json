@@ -2682,7 +2682,7 @@
       "display": "Display",
       "defaultRange": "Default (e.g. last7Days)",
       "hidePresets": "Hide presets",
-      "centerVertically": "Center vertically",
+      "fitHeight": "Fit height to content",
       "itemsPerRow": "Items per row",
       "itemName": "Item name (default item)",
       "indexName": "Index name (default index)",
@@ -3059,6 +3059,11 @@
       "label": "Frame",
       "card": "Card",
       "none": "None"
+    },
+    "fitHeight": {
+      "button": "Fit height to content",
+      "fits": "Already fits its text at this width",
+      "done": "Height {from} → {to} rows, to fit its text at this width"
     },
     "fill": {
       "label": "Fill to bottom",

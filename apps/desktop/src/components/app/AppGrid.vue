@@ -10,7 +10,8 @@ const movedOut = new Set<string>();
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import 'gridstack/dist/gridstack.min.css';
 import { GridStack } from 'gridstack';
-import { GRID_MARGIN, fillLayouts } from './gridGeometry';
+import { GRID_MARGIN, fillLayouts, fitLayouts } from './gridGeometry';
+import { useFitRows } from './useFitRows';
 import type { GridItemHTMLElement, GridStackNode } from 'gridstack';
 import { coreValidations } from '@tipeline/schemas';
 
@@ -39,6 +40,8 @@ const props = defineProps<{
   nested?: boolean;
   /** Items drawn without the card (no background, no border). */
   frameless?: (item: { id: string; layout: GridLayout }) => boolean;
+  /** Running app: items whose height follows their content (`fitHeight`, see fitLayouts). */
+  fits?: (item: { id: string; layout: GridLayout }) => boolean;
   /**
    * The builder's phone canvas: `columns` phone columns, items packed upwards, and
    * only rearranged — nothing dropped in from the palette or moved between grids.
@@ -86,7 +89,17 @@ function measureFill() {
   fillRows.value = Math.floor(height / ROW);
 }
 
-const placed = computed(() => fillLayouts(props.items, fillRows.value));
+// The builder keeps the height you set.
+const fitRows = useFitRows(gridEl, () =>
+  props.editable || !props.fits ? [] : props.items.filter(props.fits).map((i) => i.id)
+);
+
+const placed = computed(() =>
+  fillLayouts(
+    fitLayouts(props.items, (i) => fitRows.value[i.id]),
+    fillRows.value
+  )
+);
 
 // In nested grids a click reaches every enclosing item too — only the innermost one
 // is selected.
@@ -235,9 +248,18 @@ watch(
     await nextTick();
     if (!grid) return;
     grid.batchUpdate();
-    // Top first: when several items move up together (Close gaps), each lands in rows
-    // the ones above it have already left, so gridstack never pushes one aside.
-    for (const item of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    // Items moving down go first, lowest first; then the rest top first. So each lands in
+    // rows the others have already left (Close gaps moves several up; a cell that fits
+    // its content moves those below it down) and gridstack never pushes one aside.
+    const down = (i: (typeof items)[number]) => {
+      const n = itemEls.get(i.id)?.gridstackNode;
+      return !!n && n.y !== undefined && i.y > n.y;
+    };
+    const order = [
+      ...items.filter(down).sort((a, b) => b.y - a.y || a.x - b.x),
+      ...items.filter((i) => !down(i)).sort((a, b) => a.y - b.y || a.x - b.x),
+    ];
+    for (const item of order) {
       const el = itemEls.get(item.id);
       if (!el) continue;
       if (!el.gridstackNode) {
@@ -292,6 +314,7 @@ onBeforeUnmount(() => {
     >
       <div
         class="grid-stack-item-content"
+        :data-app-item="item.id"
         :class="{
           'is-selected': editable && selectedId === item.id,
           'is-frameless': frameless?.(item),
