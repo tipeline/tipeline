@@ -33,7 +33,8 @@ function open(step: Step) {
 </script>
 
 <template>
-  <nav class="h-full flex items-center px-(--app-pad) min-w-0" :aria-label="t('apps.breadcrumbs.label')" data-testid="breadcrumbs">
+  <!-- Frameless (`frame: none`): no card around it, so no card padding either. -->
+  <nav class="h-full flex items-center px-(--app-pad) min-w-0 in-[.is-frameless]:p-0" :aria-label="t('apps.breadcrumbs.label')" data-testid="breadcrumbs">
     <ol class="m-0 p-0 list-none flex w-full items-center gap-1 min-w-0 text-sm">
       <!-- Earlier steps give way first; where you are keeps at least 60% of the room. -->
       <li v-for="(step, i) in steps" :key="i" class="flex items-center gap-1 min-w-0" :class="i < steps.length - 1 ? 'shrink' : 'shrink-0 max-w-[60%]'">
