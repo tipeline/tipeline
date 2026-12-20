@@ -115,3 +115,75 @@ describe('Core.tableDataFetch — variables source', () => {
     ]);
   });
 });
+
+describe('Core.tableDataFetch — variable values', () => {
+  beforeEach(() => {
+    vi.mocked(TaskService.getByIdentifier).mockResolvedValue({ id: 1 } as any);
+    vi.mocked(GlobalVariableService.getAll).mockResolvedValue([] as any);
+  });
+
+  it('returns list and object variables as real values, not JSON text', async () => {
+    const sites = [
+      { name: 'Example', url: 'https://example.com', ok: true },
+      { name: 'Docs', url: 'https://docs.example.com', ok: false },
+    ];
+    vi.mocked(PipelineService.getFilteredByTask).mockResolvedValue([
+      pipeline(1, [
+        { name: 'sites', type: 'array' },
+        { name: 'summary', type: 'object' },
+      ]),
+    ] as any);
+    vi.mocked(PipelineVariableService.getByPipelineIds).mockResolvedValue([
+      row(1, 'sites', sites),
+      row(1, 'summary', { checked: 2, failed: 1 }),
+    ] as any);
+
+    const result = await fetchVariables();
+
+    expect(result).toEqual([
+      expect.objectContaining({ name: 'sites', value: sites }),
+      expect.objectContaining({ name: 'summary', value: { checked: 2, failed: 1 } }),
+    ]);
+  });
+
+  it('keeps plain values as they are, and text that is not JSON as text', async () => {
+    vi.mocked(PipelineService.getFilteredByTask).mockResolvedValue([
+      pipeline(1, [
+        { name: 'total', type: 'number' },
+        { name: 'label', type: 'string' },
+        { name: 'raw', type: 'string' },
+        { name: 'nothing', type: 'object' },
+      ]),
+    ] as any);
+    vi.mocked(PipelineVariableService.getByPipelineIds).mockResolvedValue([
+      row(1, 'total', 42),
+      row(1, 'label', 'Weekly check'),
+      { pipeline_id: 1, name: 'raw', value: 'not json {', type: 'string', scope: 'task' },
+      row(1, 'nothing', null),
+    ] as any);
+
+    const values = Object.fromEntries((await fetchVariables()).map((r: any) => [r.name, r.value]));
+
+    expect(values).toEqual({ total: 42, label: 'Weekly check', raw: 'not json {', nothing: null });
+  });
+
+  it('reads one variable when variableName is set', async () => {
+    vi.mocked(PipelineService.getFilteredByTask).mockResolvedValue([
+      pipeline(1, [{ name: 'sites', type: 'array' }]),
+    ] as any);
+    vi.mocked(PipelineVariableService.getByPipelineIds).mockResolvedValue([
+      row(1, 'sites', [{ url: 'https://example.com' }]),
+    ] as any);
+
+    const result = await Core.tableDataFetch({
+      taskIdentifier: 'task-1',
+      sourceType: 'variables',
+      filterMode: 'latest',
+      count: 1,
+      variableName: 'sites',
+    });
+
+    expect(PipelineVariableService.getByPipelineIds).toHaveBeenCalledWith([1], 'sites');
+    expect((result as any[])[0].value).toEqual([{ url: 'https://example.com' }]);
+  });
+});
