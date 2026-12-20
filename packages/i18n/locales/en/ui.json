@@ -810,6 +810,10 @@
       "paused": "{name} is waiting for approval",
       "canceled": "{name} was canceled"
     },
+    "dataAsOf": {
+      "tooltip": "From {age} · {date}",
+      "justNow": "a moment ago"
+    },
     "runStatus": {
       "running": "Running",
       "steps": "no steps yet | 1 step | {n} steps",
@@ -3064,6 +3068,11 @@
       "button": "Fit height to content",
       "fits": "Already fits its text at this width",
       "done": "Height {from} → {to} rows, to fit its text at this width"
+    },
+    "dataAsOf": {
+      "label": "Age of data",
+      "placeholder": "{'{'}= runnables.name.cachedAt ={'}'}",
+      "hint": "When its data was produced (an ISO date or epoch ms, usually a binding). A date shows a small clock in the corner saying how old the data is."
     },
     "fill": {
       "label": "Fill to bottom",

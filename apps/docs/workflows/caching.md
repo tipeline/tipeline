@@ -98,6 +98,8 @@ It applies when:
 
 Running the workflow yourself from the Desktop or the CLI always runs it: those runs ask for no outputs.
 
+In an app, `runnables.NAME.cachedAt` tells you when the outputs it got were stored. Set a component's `dataAsOf` to it to show a small clock with their age (see [Data age](/apps/#data-age)).
+
 What decides whether two calls are "the same":
 
 - the inputs (all of them, or the ones in `inputs`),
