@@ -15,7 +15,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 
 <template>
   <div class="flex items-center space-x-2">
-    <Switch :checked="modelValue" @update:checked="(v: boolean) => emit('update:modelValue', v)" />
+    <Switch :model-value="!!modelValue" @update:model-value="(v: boolean) => emit('update:modelValue', v)" />
     <label v-if="showLabel" class="text-sm">True</label>
   </div>
 </template>
