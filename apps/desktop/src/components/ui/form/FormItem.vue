@@ -16,7 +16,7 @@ provide(FORM_ITEM_INJECTION_KEY, id)
 <template>
   <div
     data-slot="form-item"
-    :class="cn('grid grid-cols-1 gap-2 *:min-w-0', props.class)"
+    :class="cn('grid grid-cols-1 content-start gap-2 *:min-w-0', props.class)"
   >
     <slot />
   </div>
