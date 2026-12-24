@@ -1398,6 +1398,7 @@
       "typePlaceholder": "Seleccionar un tipo",
       "value": "Valor",
       "trueLabel": "Verdadero",
+      "falseLabel": "Falso",
       "secret": "Secreto",
       "secretDescription": "Ocultar este valor de los registros y la interfaz",
       "required": "Obligatoria",
@@ -1958,6 +1959,8 @@
       "failed": "No se pudo preparar el plugin.",
       "chooseFrom": "{count} hubs lo ofrecen. Instálalo desde:",
       "comesFrom": "Se instala desde:",
+      "keepOrInstall": "Conserva uno que ya tienes, o instálalo desde un hub:",
+      "pickInstalled": "Elige cuál usar:",
       "offerBy": "de {author}",
       "offerSigned": "Firmado",
       "offerSameHub": "El hub de este flujo de trabajo",
@@ -1969,6 +1972,7 @@
       "usesTitle": "Plugins que usará",
       "useOtherSource": "No es del hub de este flujo de trabajo. El flujo queda fijado a exactamente este plugin.",
       "offerInstalled": "Instalado",
+      "offerKeep": "Ya instalado: si lo conservas, no se instala nada.",
       "options": "Opciones:"
     },
     "pluginInstallConfirm": {
