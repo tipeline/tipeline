@@ -176,7 +176,8 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
       <span class="w-8 shrink-0" />
     </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-fade">
+    <!-- -mt cancels the column gap so the first row's hover meets the header's line. -->
+    <div class="-mt-2.5 flex-1 min-h-0 overflow-y-auto scroll-fade">
       <div
         v-for="(row, index) in rows"
         :key="row.key"
@@ -198,10 +199,10 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
           :style="{ left: rows[index + 1]?.depth ? `${66 + rows[index + 1].depth * 22}px` : '0' }"
           data-testid="run-step-separator"
         />
-        <div class="relative flex items-stretch">
+        <div class="relative flex items-stretch transition-colors hover:bg-muted/70">
           <StepTreeLines :guide="guides[index]" :depth="row.depth" :start="70" :indent="22" :tick="12" part="header" />
           <button
-            class="grid min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2 text-left transition-colors hover:bg-muted/70"
+            class="grid min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2 text-left"
             style="grid-template-columns: 16px 20px minmax(0, 1fr) minmax(80px, 180px) 64px"
             :aria-expanded="open.has(row.key)"
             @click="toggle(row.key)"
