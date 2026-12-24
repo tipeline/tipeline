@@ -1398,6 +1398,7 @@
       "typePlaceholder": "Select a type",
       "value": "Value",
       "trueLabel": "True",
+      "falseLabel": "False",
       "secret": "Secret",
       "secretDescription": "Hide this value from logs and UI",
       "required": "Required",
@@ -1958,6 +1959,8 @@
       "failed": "Couldn’t set up the plugin.",
       "chooseFrom": "{count} hubs offer it. Install it from:",
       "comesFrom": "Installs from:",
+      "keepOrInstall": "Keep one you have, or install it from a hub:",
+      "pickInstalled": "Pick the one to use:",
       "offerBy": "by {author}",
       "offerSigned": "Signed",
       "offerSameHub": "This workflow's hub",
@@ -1969,6 +1972,7 @@
       "usesTitle": "Plugins it will use",
       "useOtherSource": "Not from this workflow's hub. The workflow is pinned to exactly this plugin.",
       "offerInstalled": "Installed",
+      "offerKeep": "Already installed: keeping it installs nothing.",
       "options": "Options:"
     },
     "pluginInstallConfirm": {

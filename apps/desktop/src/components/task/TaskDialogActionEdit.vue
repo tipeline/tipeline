@@ -903,8 +903,8 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
               <div v-if="def.type === 'boolean'" class="flex items-center gap-2">
                 <Checkbox
                   :id="def.name"
-                  :checked="!!pluginParamValues[def.name]"
-                  @update:checked="(v: boolean) => (pluginParamValues[def.name] = v)"
+                  :model-value="!!pluginParamValues[def.name]"
+                  @update:model-value="(v: boolean | 'indeterminate') => (pluginParamValues[def.name] = v === true)"
                 />
                 <Label :for="def.name" class="font-normal">{{ t('actionEdit.enablePlugin') }}</Label>
               </div>
