@@ -22,6 +22,7 @@ import { useRecentItemsStore } from '@/store/recentItems';
 import { usePluginStore } from '@/store/pluginStore';
 import { SEND } from '@/ipc-channels';
 import TaskActionsLibrary from '@/components/task/TaskActionsLibrary.vue';
+import { useRecentActions } from '@/composables/useRecentActions';
 import TaskPipelineCanvas from '@/components/task/TaskPipelineCanvas.vue';
 import TaskPipelineCanvasSkeleton from '@/components/task/TaskPipelineCanvasSkeleton.vue';
 import TaskCodeEditor from '@/components/task/TaskCodeEditor.vue';
@@ -793,6 +794,8 @@ function onNewAction() {
   showNewVariable.value = true;
 }
 
+const { recordRecentAction } = useRecentActions();
+
 // The actions library's + / double-click / Enter: the same item a drop would bring,
 // added as the last step, then opened the way a dropped step is.
 function onAddAction(item: any) {
@@ -800,6 +803,7 @@ function onAddAction(item: any) {
   if (!pipeline) return;
   const { type: _type, justDropped: _justDropped, ...step } = JSON.parse(JSON.stringify(item));
   step.identifier = generateIdentifier();
+  recordRecentAction(step);
   pipeline.actions = [...(pipeline.actions ?? []), step];
   markDirty();
   // After the canvas has copied the new list, so its row exists to open.

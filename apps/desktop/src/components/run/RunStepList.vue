@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { ChevronRight, ExternalLink, ListTree, MessageSquareText } from 'lucide-vue-next';
 import RunStepDot from '@/components/run/RunStepDot.vue';
 import RunStepDetail from '@/components/run/RunStepDetail.vue';
+import StepTreeLines from '@/components/run/StepTreeLines.vue';
 import { useOpenRun } from '@/composables/useOpenRun';
 import {
   averageIteration,
@@ -23,6 +24,7 @@ import {
   stepSpan,
   stepStatus,
   stepSummary,
+  treeGuides,
   type StepRow,
 } from '@/utils/runSteps';
 
@@ -46,6 +48,7 @@ const autoOpened = new Set<string>();
 const rows = computed<StepRow[]>(() =>
   flattenSteps(props.actions, (key, action) => !action.childSteps || open.has(key))
 );
+const guides = computed(() => treeGuides(rows.value));
 // The step a live run is on: highlighted, so it's clear which row is running.
 const current = computed(() => currentStepKeys(rows.value));
 
@@ -175,9 +178,9 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
 
     <div class="flex-1 min-h-0 overflow-y-auto scroll-fade">
       <div
-        v-for="row in rows"
+        v-for="(row, index) in rows"
         :key="row.key"
-        class="border-b"
+        class="relative"
         :class="[
           stepStatus(row.action) === 'failed' ? 'bg-destructive/5' : '',
           row.key === focus ? 'ring-1 ring-inset ring-violet-500/60' : '',
@@ -187,7 +190,16 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
         data-testid="run-step-row"
         :data-step="row.key"
       >
-        <div class="flex items-stretch">
+        <StepTreeLines :guide="guides[index]" :depth="row.depth" :start="70" :indent="22" :tick="12" part="outer" />
+        <!-- The line under the row: starts where the next step's name does, so it never
+             crosses the tree lines running down into a block. -->
+        <i
+          class="pointer-events-none absolute bottom-0 right-0 h-px bg-border"
+          :style="{ left: rows[index + 1]?.depth ? `${66 + rows[index + 1].depth * 22}px` : '0' }"
+          data-testid="run-step-separator"
+        />
+        <div class="relative flex items-stretch">
+          <StepTreeLines :guide="guides[index]" :depth="row.depth" :start="70" :indent="22" :tick="12" part="header" />
           <button
             class="grid min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2 text-left transition-colors hover:bg-muted/70"
             style="grid-template-columns: 16px 20px minmax(0, 1fr) minmax(80px, 180px) 64px"
@@ -284,9 +296,15 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
         </div>
         <div
           v-if="open.has(row.key)"
-          class="pb-3.5 pr-2.5 pt-0.5"
-          :style="{ paddingLeft: `${58 + row.depth * 22}px` }"
+          class="relative pb-3.5 pr-2.5 pt-0.5"
+          :style="{ paddingLeft: `${(guides[index].stub ? 84 : 58) + row.depth * 22}px` }"
         >
+          <!-- The line to its listed steps runs past its details (moved right to make room). -->
+          <i
+            v-if="guides[index].stub"
+            class="pointer-events-none absolute inset-y-0 w-px bg-muted-foreground/35"
+            :style="{ left: `${70 + row.depth * 22}px` }"
+          />
           <RunStepDetail :action="row.action" :ended="ended" />
         </div>
       </div>

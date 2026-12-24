@@ -6,10 +6,12 @@ import { useI18n } from 'vue-i18n';
 import { ChevronRight } from 'lucide-vue-next';
 import RunStepDot from '@/components/run/RunStepDot.vue';
 import RunStepDetail from '@/components/run/RunStepDetail.vue';
+import StepTreeLines from '@/components/run/StepTreeLines.vue';
 import {
   axisTicks,
   firstFailed,
   flattenSteps,
+  treeGuides,
   formatClock,
   formatStepDuration,
   formatTick,
@@ -31,6 +33,7 @@ const { t } = useI18n();
 const collapsed = reactive(new Set<string>());
 const rows = computed(() => flattenSteps(props.actions, (key) => !collapsed.has(key)));
 const all = computed(() => flattenSteps(props.actions));
+const guides = computed(() => treeGuides(rows.value));
 
 // Open on the failed step, else the one running; the user's pick wins after that.
 const selectedKey = ref<string | null>(null);
@@ -153,15 +156,16 @@ const selectedSpan = computed(() => (selected.value ? stepSpan(selected.value.ac
           </div>
         </div>
 
-        <template v-for="row in rows" :key="row.key">
+        <template v-for="(row, index) in rows" :key="row.key">
           <button
-            class="flex h-8 min-w-0 items-center gap-2 border-r pr-2 text-left text-[13px] transition-colors"
+            class="relative flex h-8 min-w-0 items-center gap-2 border-r pr-2 text-left text-[13px] transition-colors"
             :class="selectedKey === row.key ? 'bg-muted shadow-[inset_3px_0_0_var(--color-foreground)]' : 'hover:bg-muted/60'"
             :style="{ paddingLeft: `${12 + row.depth * 16}px` }"
             data-testid="run-waterfall-row"
             :data-step="row.key"
             @click="select(row.key)"
           >
+            <StepTreeLines :guide="guides[index]" :depth="row.depth" :start="15" :indent="16" :tick="8" :stub-gap="7" />
             <span
               v-if="row.hasChildren"
               role="button"
