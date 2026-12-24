@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  treeGuides,
   currentStepKeys,
   axisTicks,
   countSteps,
@@ -149,5 +150,30 @@ describe('currentStepKeys', () => {
   });
   it('is nothing once the run is over', () => {
     expect(currentStepKeys(rows([{ identifier: 'a', status: 'completed' }])).size).toBe(0);
+  });
+});
+
+describe('treeGuides', () => {
+  // if            (0)
+  //  ├ a          (1)
+  //  ├ loop       (1)
+  //  │  └ b       (2)
+  //  └ c          (1)
+  // end           (0)
+  const depths = [0, 1, 1, 2, 1, 0].map((depth) => ({ depth }));
+
+  it('starts a line under a parent, ticks each child and ends at the last one', () => {
+    const g = treeGuides(depths);
+    expect(g[0]).toEqual({ through: [], elbow: null, stub: true });
+    expect(g[1]).toEqual({ through: [], elbow: 'mid', stub: false });
+    expect(g[2]).toEqual({ through: [], elbow: 'mid', stub: true });
+    expect(g[3]).toEqual({ through: [0], elbow: 'last', stub: false });
+    expect(g[4]).toEqual({ through: [], elbow: 'last', stub: false });
+    expect(g[5]).toEqual({ through: [], elbow: null, stub: false });
+  });
+
+  it('stops an ancestor line once its block has no more steps', () => {
+    const g = treeGuides([0, 1, 2, 0].map((depth) => ({ depth })));
+    expect(g[2]).toEqual({ through: [], elbow: 'last', stub: false });
   });
 });

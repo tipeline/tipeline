@@ -135,6 +135,35 @@ export function flattenSteps(
   return rows;
 }
 
+/** Tree lines for a listed row: which ancestor levels carry a line past it (`through`),
+ *  its own connector (`mid` ├, `last` └) and whether a line starts under it for its
+ *  listed children (`stub`). Levels count from 0 (the top-level steps' children). */
+export interface TreeGuide {
+  through: number[];
+  elbow: 'mid' | 'last' | null;
+  stub: boolean;
+}
+
+export function treeGuides(rows: Pick<StepRow, 'depth'>[]): TreeGuide[] {
+  // Does a later sibling at depth `level + 1` come before the block ends?
+  const continues = (i: number, level: number): boolean => {
+    for (let j = i + 1; j < rows.length; j++) {
+      if (rows[j].depth <= level) return false;
+      if (rows[j].depth === level + 1) return true;
+    }
+    return false;
+  };
+  return rows.map((row, i) => {
+    const through: number[] = [];
+    for (let level = 0; level < row.depth - 1; level++) if (continues(i, level)) through.push(level);
+    return {
+      through,
+      elbow: row.depth === 0 ? null : continues(i, row.depth - 1) ? 'mid' : 'last',
+      stub: rows[i + 1]?.depth === row.depth + 1,
+    };
+  });
+}
+
 /**
  * Where a live run is, among the listed rows: the deepest step that's running, next
  * (the debugger paused before it) or waiting (failed, the debugger waits). A loop or a
