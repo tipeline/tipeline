@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import PanelCard from '@/components/Card.vue';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -18,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { AppWindow, Workflow, Boxes, Loader2, Puzzle, Search, ShieldAlert, X } from 'lucide-vue-next';
+import { AppWindow, Workflow, Boxes, Check, Loader2, Puzzle, Search, ShieldAlert, X } from 'lucide-vue-next';
 import { storeToRefs } from 'pinia';
 import { useHubStore } from '@/store/hubStore';
 import { invokeCore } from '@/utils/invoke';
@@ -65,6 +64,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const hubStore = useHubStore();
 
 const PLACEHOLDER_ICON = { task: Workflow, app: AppWindow, plugin: Boxes } as const;
@@ -74,7 +74,8 @@ const brokenImages = ref<Set<string>>(new Set());
 const { selectedHubId } = storeToRefs(hubStore);
 const catalogItems = ref<HubCatalogItem[]>([]);
 const catalogLoading = ref(false);
-const installedIdentifiers = ref<Set<string>>(new Set());
+// Hub identifier → the identifier of its copy here, which the Open button goes to.
+const installedIdentifiers = ref<Map<string, string>>(new Map());
 const installingIdentifier = ref<string | null>(null);
 const confirmItem = ref<HubCatalogItem | null>(null);
 // AlertDialogAction's own click handler closes the dialog (firing our
@@ -167,14 +168,37 @@ async function loadCatalog() {
 
 async function loadInstalled() {
   if (!selectedHubId.value) {
-    installedIdentifiers.value = new Set();
+    installedIdentifiers.value = new Map();
     return;
   }
   const all = await invokeCore<any[]>(props.localListChannel);
-  const ids = all
-    .filter((row) => row.source_type === 'hub' && row.hub_id === selectedHubId.value)
-    .map((row) => row[props.hubIdentifierField]);
-  installedIdentifiers.value = new Set(ids);
+  const installed = new Map<string, string>();
+  for (const row of all) {
+    if (row.source_type !== 'hub' || row.hub_id !== selectedHubId.value) continue;
+    // Separate copies of the same hub item: the first one listed is the one opened.
+    if (!installed.has(row[props.hubIdentifierField])) installed.set(row[props.hubIdentifierField], row.identifier);
+  }
+  installedIdentifiers.value = installed;
+}
+
+const DETAIL_ROUTE = {
+  task: (id: string) => ({ name: 'TaskOverview', params: { tid: id } }),
+  app: (id: string) => ({ name: 'AppDetail', params: { aid: id } }),
+  plugin: (id: string) => ({ name: 'PluginDetail', params: { pid: id } }),
+} as const;
+
+/** Goes to the copy of a hub item installed here: its Overview, the app, or the plugin's page. */
+function openInstalled(item: HubCatalogItem) {
+  const local = installedIdentifiers.value.get(item.identifier);
+  if (!local) return;
+  router?.push(DETAIL_ROUTE[item.type](local));
+}
+
+/** The toast an install ends with, with a button to go to what was installed. */
+function openAction(item: HubCatalogItem) {
+  return installedIdentifiers.value.has(item.identifier)
+    ? { action: { label: t('hub.open'), onClick: () => openInstalled(item) } }
+    : {};
 }
 
 watch(selectedHubId, () => {
@@ -196,6 +220,7 @@ async function doInstall(item: HubCatalogItem, appOptions?: AppInstallPayload) {
     });
     await loadInstalled();
     if (result?.dependencies) announceAppInstall(item, result.dependencies);
+    else toast.success(t('hub.installDone', { name: item.name }), openAction(item));
   } catch (e: any) {
     installError.value = { name: item.name, message: e?.message ?? String(e) };
   } finally {
@@ -217,7 +242,10 @@ function announceAppInstall(item: HubCatalogItem, deps: AppDependencies) {
     deps.enabledPlugins.length && t('hub.appPlan.done.enabled', { names: deps.enabledPlugins.map((p) => p.name).join(', ') }),
     off.length && t('hub.appPlan.done.off', { names: off.map((p) => p.name).join(', ') }),
   ].filter(Boolean);
-  toast.success(t('hub.appPlan.done.title', { name: item.name }), lines.length ? { description: lines.join('\n') } : undefined);
+  toast.success(t('hub.appPlan.done.title', { name: item.name }), {
+    ...(lines.length ? { description: lines.join('\n') } : {}),
+    ...openAction(item),
+  });
 }
 
 /**
@@ -476,52 +504,63 @@ const visibleItems = computed(() => {
         </div>
         <div v-else class="flex-1 min-h-0 overflow-y-auto scroll-fade">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4">
+            <!-- The card itself isn't clickable: Details and Install / Open are its two buttons. -->
             <Card
               v-for="item in visibleItems"
               :key="item.identifier"
-              class="flex flex-col overflow-hidden transition-colors hover:border-foreground/20"
+              class="flex flex-col overflow-hidden"
+              data-testid="hub-card"
             >
-              <!-- The image and text open the detail drawer; the footer keeps Install one click away. -->
-              <button
-                type="button"
-                class="flex flex-1 flex-col gap-6 text-left cursor-pointer focus-visible:outline-none focus-visible:bg-accent/50"
-                :aria-label="t('hub.detail.open', { name: item.name })"
-                data-testid="hub-card-open"
-                @click="detailItem = item"
-              >
-                <!-- Featured sits on the image so every card's title starts on the same line. -->
-                <div class="relative aspect-video w-full bg-muted flex items-center justify-center overflow-hidden">
-                  <span
-                    v-if="isFeatured(item)"
-                    class="absolute top-2 left-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-background/90 text-blue-700 dark:text-blue-300 shadow-sm"
-                  >
-                    {{ t('dashboard.hub.featured') }}
-                  </span>
-                  <img
-                    v-if="imageSrc(item)"
-                    :src="imageSrc(item)!"
-                    :alt="item.name"
-                    class="w-full h-full object-contain p-4"
-                    @error="brokenImages.add(item.identifier)"
-                  />
-                  <component :is="placeholderIcon" v-else class="size-10 text-muted-foreground/40" />
-                </div>
-                <CardHeader class="pb-2 w-full">
-                  <CardTitle class="text-base leading-tight">{{ item.name }}</CardTitle>
-                  <CardDescription class="line-clamp-2">{{ descriptionSummary(item.description) || '—' }}</CardDescription>
-                </CardHeader>
-                <CardContent class="flex-1" />
-              </button>
-              <CardFooter class="flex items-center justify-between gap-2 pt-0">
-                <div class="flex items-center gap-2 min-w-0 text-xs text-muted-foreground">
+              <!-- Featured sits on the image so every card's title starts on the same line. -->
+              <div class="relative aspect-video w-full bg-muted flex items-center justify-center overflow-hidden">
+                <span
+                  v-if="isFeatured(item)"
+                  class="absolute top-2 left-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-background/90 text-blue-700 dark:text-blue-300 shadow-sm"
+                >
+                  {{ t('dashboard.hub.featured') }}
+                </span>
+                <img
+                  v-if="imageSrc(item)"
+                  :src="imageSrc(item)!"
+                  :alt="item.name"
+                  class="w-full h-full object-contain p-4"
+                  @error="brokenImages.add(item.identifier)"
+                />
+                <component :is="placeholderIcon" v-else class="size-10 text-muted-foreground/40" />
+              </div>
+              <CardHeader class="w-full flex-1 content-start">
+                <CardTitle class="text-base leading-tight">{{ item.name }}</CardTitle>
+                <CardDescription class="line-clamp-2">{{ descriptionSummary(item.description) || '—' }}</CardDescription>
+                <div class="flex items-center gap-2 min-w-0 pt-1 text-xs text-muted-foreground">
                   <span class="truncate">{{ item.author ?? '—' }}</span>
+                  <span aria-hidden="true">·</span>
                   <span class="font-mono shrink-0">{{ item.version }}</span>
                 </div>
-                <!-- As tall as the button, so the footer doesn't shift when it turns into the pill. -->
+              </CardHeader>
+              <CardFooter class="flex items-center justify-between gap-2 pt-0">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  class="-ml-2"
+                  :aria-label="t('hub.detail.open', { name: item.name })"
+                  data-testid="hub-card-details"
+                  @click="detailItem = item"
+                >
+                  {{ t('hub.details') }}
+                </Button>
                 <div class="h-8 shrink-0 flex items-center" data-testid="hub-card-action">
-                  <Badge v-if="installedIdentifiers.has(item.identifier)" variant="secondary">
-                    {{ t('hub.installed') }}
-                  </Badge>
+                  <!-- Installed: the check says so, the click goes to it. -->
+                  <Button
+                    v-if="installedIdentifiers.has(item.identifier)"
+                    size="sm"
+                    variant="outline"
+                    :aria-label="t('hub.openInstalled', { name: item.name })"
+                    data-testid="hub-card-open-installed"
+                    @click="openInstalled(item)"
+                  >
+                    <Check class="size-3.5" />
+                    {{ t('hub.open') }}
+                  </Button>
                   <Button
                     v-else
                     size="sm"
@@ -547,6 +586,7 @@ const visibleItems = computed(() => {
     :busy="!!detailItem && (installingIdentifier === detailItem.identifier || checkingIdentifier === detailItem.identifier)"
     @close="detailItem = null"
     @install="requestInstall"
+    @open="openInstalled"
   />
 
   <AlertDialog :open="!!confirmItem" @update:open="(v: boolean) => !v && (confirmItem = null)">
