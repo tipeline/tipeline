@@ -129,7 +129,7 @@ and in `tipeline hub list`.
 
 Open **Hub** in the sidebar to browse every enabled hub's catalog, and click **Install**.
 
-Click a card to see the item in full before installing it. The drawer shows the whole
+Click **Details** on a card to see the item in full before installing it. The drawer shows the whole
 description, and what Tipeline read from the item's file:
 
 - **Workflows**: what they ask for, what they return, how many steps they have, plugins
@@ -140,6 +140,10 @@ description, and what Tipeline read from the item's file:
   the package. The package is only listed, so none of its code runs.
 
 Reading the file installs nothing. The drawer has its own **Install** button.
+
+Once an item is installed, its card and drawer show **✓ Open** in place of **Install**, and
+the message that says it's installed has an **Open** button too. **Open** goes to the
+workflow's Overview, the app, or the plugin's page.
 
 - **Workflows** are installed like any other and keep a link to their hub. If a workflow
   uses a plugin that isn't installed or is turned off, Tipeline lists it first, with a

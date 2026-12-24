@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   AppWindow,
   Boxes,
+  Check,
   ExternalLink,
   FileText,
   Puzzle,
@@ -103,7 +104,12 @@ const props = defineProps<{
   installed: boolean;
   busy: boolean;
 }>();
-const emit = defineEmits<{ close: []; install: [item: HubDrawerItem, options?: AppInstallPayload] }>();
+const emit = defineEmits<{
+  close: [];
+  install: [item: HubDrawerItem, options?: AppInstallPayload];
+  /** Go to the copy installed here. */
+  open: [item: HubDrawerItem];
+}>();
 
 const { t, locale } = useI18n();
 const PLACEHOLDER_ICON = {
@@ -580,9 +586,16 @@ const pluginMessage = (plugin: MissingPlugin) =>
         </div>
 
         <SheetFooter class="shrink-0 border-t flex-row justify-end">
-          <Badge v-if="installed" variant="secondary">{{
-            t('hub.installed')
-          }}</Badge>
+          <Button
+            v-if="installed"
+            variant="outline"
+            :aria-label="t('hub.openInstalled', { name: item.name })"
+            data-testid="hub-drawer-open-installed"
+            @click="emit('open', item)"
+          >
+            <Check class="size-4" />
+            {{ t('hub.open') }}
+          </Button>
           <Button
             v-else
             :disabled="busy || cantInstall || (item.type === 'app' && (loading || !!error))"

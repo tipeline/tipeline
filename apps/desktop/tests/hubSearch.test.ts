@@ -54,7 +54,7 @@ async function mountBrowser() {
   await flush();
 }
 
-const titles = () => wrapper.findAll('[data-testid="hub-card-open"] [data-slot="card-title"]').map((n) => n.text());
+const titles = () => wrapper.findAll('[data-testid="hub-card"] [data-slot="card-title"]').map((n) => n.text());
 async function type(text: string) {
   await wrapper.find('[data-testid="hub-search"]').setValue(text);
   await flush();
