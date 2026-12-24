@@ -88,6 +88,7 @@ export class AppService {
     const knex = AppModel.knex();
     const rows = await knex('app')
       .leftJoin('app_hub_link as ahl', 'ahl.app_id', 'app.id')
+      .leftJoin('hub', 'hub.id', 'ahl.hub_id')
       .select(
         'app.identifier',
         'app.name',
@@ -100,6 +101,8 @@ export class AppService {
         'ahl.hub_id',
         'ahl.hub_app_identifier',
         'ahl.hub_version',
+        // The list says which hub each app came from: two copies of one app read the same otherwise.
+        'hub.name as hub_name',
         knex.raw(projectsSubquery('app'))
       )
       .orderBy('app.created_at', 'desc');
