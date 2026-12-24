@@ -3293,7 +3293,19 @@
     "noMatch": "Ninguna acción coincide con \"{query}\"",
     "addToEnd": "Añadir {name} como último paso",
     "results": "{count} resultado | {count} resultados",
-    "resultsHint": "↑ ↓ para moverte · ↵ para añadir"
+    "resultsHint": "↑ ↓ para moverte · ↵ para añadir",
+    "core": "Núcleo",
+    "recent": "Recientes",
+    "collapseAll": "Contraer todo",
+    "groupsOpen": "{count} grupo abierto | {count} grupos abiertos",
+    "scope": {
+      "label": "Mostrar",
+      "all": "Todo",
+      "core": "Núcleo",
+      "plugins": "Plugins"
+    },
+    "moreInCore": "{count} más en Núcleo: mostrar todo | {count} más en Núcleo: mostrar todo",
+    "moreInPlugins": "{count} más en Plugins: mostrar todo | {count} más en Plugins: mostrar todo"
   },
   "actionEdit": {
     "comment": "Comentario",

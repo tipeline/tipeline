@@ -3293,7 +3293,19 @@
     "noMatch": "No actions match \"{query}\"",
     "addToEnd": "Add {name} as the last step",
     "results": "{count} result | {count} results",
-    "resultsHint": "↑ ↓ to move · ↵ to add"
+    "resultsHint": "↑ ↓ to move · ↵ to add",
+    "core": "Core",
+    "recent": "Recent",
+    "collapseAll": "Collapse all",
+    "groupsOpen": "{count} group open | {count} groups open",
+    "scope": {
+      "label": "Show",
+      "all": "All",
+      "core": "Core",
+      "plugins": "Plugins"
+    },
+    "moreInCore": "{count} more in Core: show all | {count} more in Core: show all",
+    "moreInPlugins": "{count} more in Plugins: show all | {count} more in Plugins: show all"
   },
   "actionEdit": {
     "comment": "Comment",

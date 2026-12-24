@@ -25,6 +25,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Show each action's group next to its name (the Recent group mixes groups).
+  showGroup: {
+    type: Boolean,
+    default: false,
+  },
   query: {
     type: String,
     default: '',
@@ -157,7 +162,7 @@ watch(
                   </template>
                 </span>
                 <span
-                  v-if="results"
+                  v-if="results || showGroup"
                   class="shrink-0 text-xs text-muted-foreground group-hover/action:hidden"
                 >
                   {{ groupLabels[child.group] ?? child.group }}

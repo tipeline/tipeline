@@ -17,6 +17,7 @@ import { getOrderingErrorIds, getFieldErrorIds } from '@/utils/flowValidation';
 import { countWithDescendants } from '@/utils/rowNumbering';
 import { usePluginStore } from '@/store/pluginStore';
 import { toast } from '@/components/ui/sonner';
+import { useRecentActions } from '@/composables/useRecentActions';
 
 const { t } = useI18n();
 
@@ -70,6 +71,7 @@ const props = defineProps({
 
 const { markDirty } = useSaveTask();
 const pluginStore = usePluginStore();
+const { recordRecentAction } = useRecentActions();
 
 const emit = defineEmits(['update:modelValue']);
 
@@ -138,6 +140,7 @@ const [parentRef, items] = useDragAndDrop(localItems, {
       const freshDrop = items.value.find((item) => item.justDropped);
       if (freshDrop) {
         if (!freshDrop.identifier) freshDrop.identifier = generateIdentifier(11);
+        recordRecentAction(freshDrop);
         delete freshDrop.justDropped;
         delete freshDrop.type;
         actionParams.value = freshDrop;
@@ -203,6 +206,7 @@ watch(
       for (const item of newItems) {
         if (!item.identifier && item.group && item.name) {
           item.identifier = generateIdentifier(11);
+          if (item.justDropped) recordRecentAction(item);
           delete item.justDropped;
           delete item.type;
           markDirty();
@@ -314,6 +318,7 @@ function identifyNewSteps() {
     for (const item of list) {
       if (!item.identifier && item.group && item.name) {
         item.identifier = generateIdentifier(11);
+        if (item.justDropped) recordRecentAction(item);
         delete item.justDropped;
         delete item.type;
         changed = true;
@@ -407,6 +412,7 @@ function finishEndDrop({ isNew, copy }) {
     const step = takeMarkedStep(list) ?? copy;
     delete step[END_DROP_MARK];
     if (isNew) {
+      recordRecentAction(step);
       delete step.justDropped;
       delete step.type;
     }
