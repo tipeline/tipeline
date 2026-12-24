@@ -333,7 +333,7 @@ const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wide text-mut
             <span v-if="inbox.count.value" class="text-[11px] font-semibold rounded-full px-1.5 bg-red-600 text-white">
               {{ inbox.count.value }}
             </span>
-            <button type="button" class="ml-auto text-xs text-primary hover:underline" @click="open('/')">
+            <button type="button" class="ml-auto text-xs text-primary hover:underline" @click="open('/alerts')">
               {{ needsShown.more ? t('tray.seeAllCount', { n: needs.length }) : t('tray.seeAll') }}
             </button>
           </div>

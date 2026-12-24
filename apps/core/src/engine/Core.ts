@@ -14,6 +14,7 @@ import { comparableFingerprint } from '@utils/comparableWorkflow';
 import { actionGroups, findabilityIssues } from '@engine/WorkflowCatalog';
 import { HubWorkflowCatalog } from '@/hub/HubWorkflowCatalog';
 import { hubItemDetail } from '@/hub/HubItemDetail';
+import { planAppDependencies } from '@/hub/HubAppPlan';
 import type { HubCatalogItemType } from '@/hub/HubProvider';
 import { assertNotDraft, readDraftSchedule, repeatsOnATimer, type DraftSchedule } from '@task/Draft';
 import { resolveScheduleTiming, type ScheduleTimingInput } from '@engine/runner/scheduleTiming';
@@ -180,11 +181,7 @@ export default class Core {
     const source = JSON.parse(task.source);
     const groups = Core.extractActionGroups(source.pipeline?.actions ?? []);
     const missing = groups.filter((g: string) => !ActionRegistry[g] && !PluginActionRegistry[g]);
-    if (missing.length > 0) {
-      throw new Error(
-        `Cannot run task: the following plugin groups are disabled or missing: ${missing.join(', ')}. Enable them with: tipeline plugin enable <plugin>, or on the Plugins page.`
-      );
-    }
+    if (missing.length > 0) throw new Error(await Core.unavailablePluginsMessage(task.name, missing));
 
     // The workflow cache is checked here, before a worker thread is started, so a hit
     // costs a database read instead of a whole run. Debugging always runs for real.
@@ -2302,6 +2299,59 @@ export default class Core {
     return plugin ? Core.enrichPlugin(plugin) : plugin;
   }
 
+  /**
+   * Why a workflow can't run because of its plugins, naming each one and what's wrong
+   * with it (turned off, or not installed), with how to fix it.
+   */
+  static async unavailablePluginsMessage(workflowName: string, groups: string[]): Promise<string> {
+    const off: string[] = [];
+    const notInstalled: string[] = [];
+    for (const group of groups) {
+      const record: any = await PluginService.getByGroup(group).catch(() => null);
+      const name = record?.name ? `${record.name} (${group})` : group;
+      if (record && !record.enabled) off.push(name);
+      else notInstalled.push(name);
+    }
+    const parts = [
+      off.length && `turned off: ${off.join(', ')}`,
+      notInstalled.length && `not installed or not loaded: ${notInstalled.join(', ')}`,
+    ].filter(Boolean);
+    return (
+      `"${workflowName}" can't run: it needs plugins that are ${parts.join('; ')}. ` +
+      `Turn them on on the Plugins page (or: tipeline plugin enable <plugin>); install missing ones from the Hub.`
+    );
+  }
+
+  /**
+   * What an installed app needs that isn't ready: workflows that are gone (with the hub that
+   * has them) and plugins that are off or missing, with their permissions and the hubs that
+   * offer them (HubAppPlan), for the message the app shows when it opens.
+   */
+  static async appDependencies(appIdentifier: string) {
+    const app: any = await AppService.getByIdentifier(appIdentifier);
+    if (!app) throw new Error(`App not found: ${appIdentifier}`);
+    let hub = app.hub_id ? await HubService.getById(app.hub_id) : null;
+    if (hub && (!hub.enabled || OrganizationPolicy.hubProblem(hub, requiresSignature(hub)))) hub = null;
+    const source = JSON.parse(app.source ?? '{}');
+    const { plan } = await planAppDependencies(hub, { ...source, name: app.name }, { mode: 'installed' });
+    return {
+      ...plan,
+      workflows: plan.workflows.filter((w) => w.state !== 'installed'),
+      // Only what keeps it from running: a plugin that's on and loaded isn't listed.
+      plugins: plan.plugins.filter((p) => p.state !== 'choice'),
+    };
+  }
+
+  /** Installs what an installed hub app is missing (see HubSyncService.repairApp). */
+  static async appRepair(appIdentifier: string, options: HubInstallOptions = {}) {
+    return await HubSyncService.repairApp(appIdentifier, options);
+  }
+
+  /** What installing a hub app needs: its workflows and every plugin they use (HubAppPlan). */
+  static async hubPlanApp(hubId: string, itemIdentifier: string) {
+    return await HubSyncService.planApp(hubId, itemIdentifier);
+  }
+
   static async pluginSetEnabled(identifier: string, enabled: boolean) {
     if (enabled) {
       const record = await PluginService.getByIdentifier(identifier);
@@ -2502,8 +2552,8 @@ export default class Core {
     return await HubSyncService.updateTask(taskIdentifier, { acceptBreaking: !!options.acceptBreaking });
   }
 
-  static async hubUpdateApp(appIdentifier: string) {
-    return await HubSyncService.updateApp(appIdentifier);
+  static async hubUpdateApp(appIdentifier: string, options: HubInstallOptions = {}) {
+    return await HubSyncService.updateApp(appIdentifier, options);
   }
 
   static async hubUpdatePlugin(pluginIdentifier: string, options: { acceptBreaking?: boolean } = {}) {

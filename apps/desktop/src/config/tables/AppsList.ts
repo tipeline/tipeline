@@ -6,6 +6,9 @@ import { AppWindow } from 'lucide-vue-next';
 import { toAssetUrl } from '@/utils/assetUrl';
 import { descriptionSummary } from '@tipeline/utils';
 import type { ProjectTag } from '@/utils/projectAssign';
+import { Badge } from '@/components/ui/badge';
+import { sourceLabel, sourceTitle } from '@/utils/hubSource';
+import { sourceClasses } from '@/config/tables/TasksList';
 
 export type AppItem = {
   identifier: string;
@@ -14,6 +17,8 @@ export type AppItem = {
   author: string;
   version: string | null;
   source_type?: 'local' | 'hub';
+  /** The hub it was installed from (null when local, or when that hub was removed). */
+  hub_name?: string | null;
   /** Every project it's in (none, one or several). */
   projects: ProjectTag[];
   image?: string | null;
@@ -67,6 +72,20 @@ export function createColumns(
         return value
           ? h('span', { class: 'text-sm text-muted-foreground truncate max-w-sm block', title: value }, value)
           : h('span', { class: 'text-muted-foreground' }, '—');
+      },
+    },
+    {
+      accessorKey: 'source_type',
+      header: () => t('tasks.columns.source'),
+      meta: { class: 'whitespace-nowrap' },
+      cell: (info) => {
+        const row = info.row.original as AppItem;
+        const type = row.source_type ?? 'local';
+        return h(
+          Badge,
+          { class: `${sourceClasses[type] || ''} max-w-[160px]`, title: sourceTitle(row, t) },
+          () => h('span', { class: 'truncate' }, sourceLabel(row, t))
+        );
       },
     },
     {

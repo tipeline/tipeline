@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import AppListActions from '@/components/app/AppListActions.vue';
 import { descriptionSummary } from '@tipeline/utils';
 import { thumbnail, type AppItem } from '@/config/tables/AppsList';
+import { sourceLabel, sourceTitle } from '@/utils/hubSource';
 
 // The Apps page's Compact view: one short line per app, to scan a long list.
 // Actions show on hover; ticking works like the table's checkbox column.
@@ -51,8 +52,12 @@ function aside(app: AppItem): string {
       </div>
       <component :is="thumbnail(app.image, 'size-6')" />
       <span class="text-sm font-medium truncate min-w-0 shrink-0 max-w-[40%]" :title="app.name">{{ app.name }}</span>
-      <span v-if="app.source_type === 'hub'" class="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 shrink-0">
-        {{ t('tasks.hub') }}
+      <span
+        v-if="app.source_type === 'hub'"
+        class="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 shrink-0 max-w-[140px] truncate"
+        :title="sourceTitle(app, t)"
+      >
+        {{ sourceLabel(app, t) }}
       </span>
       <span class="flex-1 min-w-0 truncate text-xs text-muted-foreground/70">
         {{ descriptionSummary(app.description) }}

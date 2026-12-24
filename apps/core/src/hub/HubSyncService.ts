@@ -46,6 +46,14 @@ import {
 } from '@/hub/HubSubworkflows';
 import { runnableContract } from '@engine/SubworkflowContract';
 import {
+  checkPluginDecisions,
+  describeUnresolved,
+  planAppDependencies,
+  type AppPluginDecisions,
+  type CheckedDecisions,
+} from '@/hub/HubAppPlan';
+import { HubPluginsNeededError } from '@/hub/HubPluginsNeededError';
+import {
   describeProblems,
   pluginUpdateProblems,
   pluginUsage,
@@ -135,6 +143,73 @@ export interface HubInstallOptions {
    * the hub instead (see HubSubworkflows.findLinkableCopy).
    */
   separateCopies?: boolean;
+  /**
+   * Apps: the plugins the person agreed to install (from the hub picked for each) and to
+   * turn on, from the install plan (HubAppPlan). Plugins not turned on here start off.
+   */
+  plugins?: AppPluginDecisions;
+}
+
+/** What an app install or update brought along, for saying so afterwards. */
+export interface AppDependencyResult {
+  installedPlugins: { identifier: string; key: string; name: string }[];
+  enabledPlugins: { identifier: string; key: string; name: string }[];
+  installedWorkflows: { identifier: string; name: string }[];
+}
+
+type TaskSnapshot = {
+  source: string;
+  metadata: unknown;
+  name: string;
+  description?: string | null;
+  author?: string | null;
+  version?: string | null;
+  platform?: string | null;
+  hub_version?: string | null;
+};
+
+/**
+ * The hub's installed workflows (to put back an update), every workflow's identifier (to
+ * tell an install from a link) and the metadata of copies a link could take, before an app
+ * install changes anything.
+ */
+async function snapshotHubTasks(hubId: string) {
+  const linked = new Map<string, TaskSnapshot>();
+  for (const row of (await TaskService.getInstalledForHub(hubId)) as any[]) {
+    const record: any = await TaskService.getByIdentifier(row.identifier);
+    if (!record) continue;
+    linked.set(row.identifier, {
+      source: record.source,
+      metadata: record.metadata ?? null,
+      name: record.name,
+      description: record.description,
+      author: record.author,
+      version: record.version,
+      platform: record.platform,
+      hub_version: record.hub_version,
+    });
+  }
+  const all = new Set(((await TaskService.getAll()) as any[]).map((task) => task.identifier as string));
+  const metadata = new Map<string, unknown>();
+  for (const copy of await TaskService.getUnchangedLocalCopies()) {
+    const record: any = await TaskService.getByIdentifier(copy.identifier);
+    metadata.set(copy.identifier, record?.metadata ?? null);
+  }
+  return { linked, all, metadata };
+}
+type HubTaskSnapshot = Awaited<ReturnType<typeof snapshotHubTasks>>;
+
+/** The workflows an app install added to the hub since `before`: installed, linked or updated. */
+async function hubTaskChanges(hubId: string, before: HubTaskSnapshot) {
+  const installed: { identifier: string; name: string }[] = [];
+  const linked: { identifier: string; name: string }[] = [];
+  const updated: { identifier: string; name: string }[] = [];
+  for (const row of (await TaskService.getInstalledForHub(hubId)) as any[]) {
+    const was = before.linked.get(row.identifier);
+    if (!was) (before.all.has(row.identifier) ? linked : installed).push({ identifier: row.identifier, name: row.name });
+    else if (was.version !== row.version || was.hub_version !== row.hub_version) updated.push({ identifier: row.identifier, name: row.name });
+  }
+  return { installed, linked, updated };
 }
 
 /**
@@ -515,30 +590,260 @@ export class HubSyncService {
     return rawApp;
   }
 
+  /**
+   * What installing (or updating to) a hub app needs, read before anything is installed:
+   * the workflows it brings and every plugin all of them use (HubAppPlan), so the person
+   * decides about all of them at once.
+   */
+  static async planApp(hubId: string, itemIdentifier: string) {
+    const { hub, item } = await getHubAndItem(hubId, itemIdentifier, 'app');
+    const rawApp = await this.fetchApp(hub, item);
+    const { plan } = await planAppDependencies(hub, rawApp, { mode: 'install' });
+    return { ...plan, name: rawApp.name as string, version: (rawApp.version ?? item.version) as string, itemIdentifier: item.identifier };
+  }
+
+  /**
+   * Installs a hub app with everything it needs. The plan is checked first: a workflow
+   * that's missing or doesn't fit, a plugin the person didn't agree to install, or one the
+   * organization forbids installs nothing. Then the plugins are installed, the ones the
+   * person agreed to are turned on, and the workflows and the app are installed. If any
+   * of that fails, everything it added is removed again (see withAppDependencies).
+   */
   static async installApp(hubId: string, itemIdentifier: string, options: HubInstallOptions = {}) {
     const { hub, provider, item } = await getHubAndItem(hubId, itemIdentifier, 'app');
     const existing = await AppService.getByHubRef(hub.id, item.identifier);
     if (existing) throw new Error(`App "${item.identifier}" is already installed from hub "${hub.name}"`);
 
-    const rawApp = await this.resolveHubWorkflows(hub, await this.fetchApp(hub, item), options);
-    const { name, version, description, author, source } = splitAppDocument(rawApp, item.version);
+    const fetched = await this.fetchApp(hub, item);
+    const decided = await this.decideAppPlugins(hub, fetched, options, 'install');
 
-    const installed = await AppService.installFromHub({
-      name,
-      description,
-      author,
-      version,
-      source,
-      hub_id: hub.id,
-      hub_app_identifier: item.identifier,
-      hub_version: item.version,
-    });
-
-    const image = await this.copyItemImage('apps', installed.identifier, hub, provider, item);
-    return image ? await AppService.updateImage(installed.identifier, image) : installed;
+    let saved: string | null = null;
+    const { result, dependencies } = await this.withAppDependencies(
+      hub,
+      fetched.name,
+      'install',
+      decided,
+      options,
+      async (pluginChoices) => {
+        const rawApp = await this.resolveHubWorkflows(hub, fetched, { ...options, pluginChoices });
+        const { name, version, description, author, source } = splitAppDocument(rawApp, item.version);
+        const installed = await AppService.installFromHub({
+          name,
+          description,
+          author,
+          version,
+          source,
+          hub_id: hub.id,
+          hub_app_identifier: item.identifier,
+          hub_version: item.version,
+        });
+        saved = installed.identifier;
+        const image = await this.copyItemImage('apps', installed.identifier, hub, provider, item);
+        return image ? await AppService.updateImage(installed.identifier, image) : installed;
+      },
+      async () => {
+        if (saved) await AppService.uninstall(saved);
+      }
+    );
+    return { ...result, dependencies };
   }
 
-  static async updateApp(appIdentifier: string, { automatic = false }: HubUpdateOptions = {}) {
+  /**
+   * Checks the plan for an app (a new install, an update, or an installed app being
+   * repaired) against what the person agreed to. Throws, installing nothing, when the app
+   * can't be installed as it is or needs plugins nobody agreed to install.
+   */
+  private static async decideAppPlugins(
+    hub: Hub,
+    rawApp: any,
+    options: HubInstallOptions,
+    verb: 'install' | 'update' | 'repair'
+  ): Promise<CheckedDecisions> {
+    // A broken app document says so first, before its workflows and plugins are looked at.
+    const declared = rawApp?.workflows && typeof rawApp.workflows === 'object' ? rawApp.workflows : {};
+    splitAppDocument({
+      ...rawApp,
+      workflows: Object.fromEntries(
+        Object.entries(declared).map(([alias, ref]: [string, any]) =>
+          ref && typeof ref === 'object' && typeof ref.hub === 'string' ? [alias, { hub: ref.hub, identifier: ref.identifier ?? 'pending' }] : [alias, ref]
+        )
+      ),
+    });
+    const { plan } = await planAppDependencies(hub, rawApp, { mode: verb === 'repair' ? 'installed' : 'install' });
+    if (plan.problems.length) throw new Error(plan.problems.join('\n'));
+    const decided = checkPluginDecisions(plan, options.plugins, options.pluginChoices);
+    if (decided.problems.length) {
+      throw new Error(`Can't ${verb} "${rawApp.name}" from hub "${hub.name}":\n${decided.problems.map((p) => `  ${p}`).join('\n')}`);
+    }
+    if (decided.unresolved.length) {
+      const what = verb === 'update' ? `The new version of "${rawApp.name}"` : `"${rawApp.name}"`;
+      throw new HubPluginsNeededError(
+        `${what} needs plugins that aren't installed, so nothing was installed:\n${describeUnresolved(decided.unresolved)}\n` +
+          (verb === 'update'
+            ? 'Review the update (Hub → Updates), which installs them with it.'
+            : verb === 'repair'
+              ? 'Open the app: its message on top installs them.'
+              : `Install it from the Hub page, which installs them with it (or: tipeline hub install app ${hub.id} <app> --with-plugins).`),
+        decided.unresolved
+      );
+    }
+    return decided;
+  }
+
+  /**
+   * Installs the plugins the person agreed to, turns on the ones they agreed to, then runs
+   * `work` (installing the workflows and the app) with each new plugin pinned. When any of
+   * it fails, everything it added is removed again, newest first: the app (`undoWork`), the
+   * workflows it installed or linked (and updates put back), the plugins it turned on
+   * (turned off again) and the ones it installed (removed). The error says what was removed,
+   * and anything that couldn't be.
+   */
+  private static async withAppDependencies<T>(
+    hub: Hub,
+    appName: string,
+    verb: 'install' | 'update' | 'repair',
+    decided: CheckedDecisions,
+    options: HubInstallOptions,
+    work: (pluginChoices: Record<string, string>) => Promise<T>,
+    undoWork: () => Promise<void> = async () => {}
+  ): Promise<{ result: T; dependencies: AppDependencyResult }> {
+    const before = await snapshotHubTasks(hub.id);
+    const dependencies: AppDependencyResult = { installedPlugins: [], enabledPlugins: [], installedWorkflows: [] };
+    const pluginChoices = { ...(options.pluginChoices ?? {}) };
+    let step = 'installing its plugins';
+    try {
+      for (const offer of decided.installs) {
+        const installed: any = await this.installPlugin(offer.hubId, offer.identifier);
+        dependencies.installedPlugins.push({ identifier: installed.identifier, key: installed.group, name: installed.name ?? installed.group });
+        // Pinned to exactly the plugin installed for it, whichever the rules would pick.
+        if (!isPluginKey(offer.group)) pluginChoices[offer.group] = installed.group;
+      }
+      step = 'turning on its plugins';
+      for (const key of decided.enables) {
+        const record: any = await PluginService.getByGroup(key);
+        if (!record) throw new Error(`The plugin "${key}" isn't installed.`);
+        if (record.enabled) continue;
+        await this.enablePlugin(record);
+        dependencies.enabledPlugins.push({ identifier: record.identifier, key: record.group, name: record.name ?? record.group });
+      }
+      step = verb === 'update' ? 'updating it' : 'installing its workflows';
+      const result = await work(pluginChoices);
+      dependencies.installedWorkflows = (await hubTaskChanges(hub.id, before)).installed;
+      if (dependencies.installedPlugins.length) {
+        try {
+          await TaskService.pinStoredPlugins();
+        } catch (err: any) {
+          console.error('[HubSyncService] Pinning stored workflows to the new plugins failed:', err?.message ?? err);
+        }
+      }
+      return { result, dependencies };
+    } catch (err: any) {
+      const undone: string[] = [];
+      const left: string[] = [];
+      const attempt = async (what: string, fn: () => Promise<unknown>) => {
+        try {
+          await fn();
+          undone.push(what);
+        } catch (undoErr: any) {
+          left.push(`${what} (${undoErr?.message ?? undoErr})`);
+        }
+      };
+      try {
+        await undoWork();
+      } catch (undoErr: any) {
+        left.push(`the app "${appName}" (${undoErr?.message ?? undoErr})`);
+      }
+      const changes = await hubTaskChanges(hub.id, before).catch(() => ({ installed: [], linked: [], updated: [] }));
+      for (const task of changes.installed) await attempt(`workflow "${task.name}"`, () => TaskService.uninstall(task.identifier));
+      for (const task of changes.linked) {
+        await attempt(`the hub link of "${task.name}"`, () => TaskService.unlinkFromHub(task.identifier, before.metadata.get(task.identifier) ?? null));
+      }
+      for (const task of changes.updated) {
+        await attempt(`the update of "${task.name}"`, () => TaskService.restoreHubSnapshot(task.identifier, before.linked.get(task.identifier)!));
+      }
+      for (const plugin of [...dependencies.enabledPlugins].reverse()) {
+        await attempt(`turned ${plugin.name} off again`, async () => {
+          await PluginService.setEnabled(plugin.identifier, false);
+          PluginLoader.unregister(plugin.key);
+        });
+      }
+      for (const plugin of [...dependencies.installedPlugins].reverse()) {
+        await attempt(`plugin ${plugin.name}`, () => this.removeNewPlugin(plugin.identifier));
+      }
+      const reason = err?.message ?? String(err);
+      let message = `Couldn't ${verb} "${appName}" from hub "${hub.name}" while ${step}: ${reason}`;
+      message += undone.length ? `\nNothing was kept. Removed again: ${undone.join(', ')}.` : '\nNothing was installed.';
+      if (left.length) message += `\nThese couldn't be removed, remove them by hand: ${left.join(', ')}.`;
+      const error = new Error(message);
+      (error as any).cause = err;
+      throw error;
+    }
+  }
+
+  /** Turns a plugin on, as the Plugins page does: the organization's policy is checked first. */
+  private static async enablePlugin(record: any) {
+    OrganizationPolicy.assertPluginAllowed(record.group, record.path ? (readPluginManifest(record.path)?.permissions ?? null) : null);
+    const plugin = await PluginService.setEnabled(record.identifier, true);
+    if (plugin?.path) await PluginLoader.reloadSingle(plugin.path);
+  }
+
+  /**
+   * Removes a plugin this install just added, for good: its folder is deleted (nothing of
+   * the person's is in it yet) rather than kept in removed-plugins, as an uninstall does.
+   */
+  private static async removeNewPlugin(identifier: string) {
+    const record: any = await PluginService.getByIdentifier(identifier);
+    if (!record) return;
+    PluginLoader.unregister(record.group);
+    if (record.path && path.resolve(record.path).startsWith(path.resolve(PLUGINS_DIR) + path.sep)) {
+      fs.rmSync(record.path, { recursive: true, force: true });
+      // Its hub's folder, when this was the only plugin in it.
+      const hubDir = path.dirname(record.path);
+      try {
+        if (path.basename(path.dirname(hubDir)) === 'hubs' && fs.readdirSync(hubDir).length === 0) fs.rmdirSync(hubDir);
+      } catch {
+        // Already gone, or not empty.
+      }
+    }
+    await PluginService.unlinkHub(record.id);
+    await PluginService.remove(identifier);
+  }
+
+  /**
+   * Installs what an installed hub app is missing: workflows that were removed since, and
+   * the plugins (installed and turned on as the person agreed). The app keeps its version;
+   * its stored workflows point at the ones installed now.
+   */
+  static async repairApp(appIdentifier: string, options: HubInstallOptions = {}) {
+    const record: any = await AppService.getByIdentifier(appIdentifier);
+    if (!record) throw new Error(`App "${appIdentifier}" not found`);
+    const source = JSON.parse(record.source ?? '{}');
+    const rawApp = { ...source, name: record.name };
+    const hub = record.hub_id ? await HubService.getById(record.hub_id) : null;
+    if (!hub) {
+      // Not from a hub: only plugins can be fixed (turned on); nothing to install.
+      const { plan } = await planAppDependencies(null, rawApp, { mode: 'installed' });
+      const decided = checkPluginDecisions(plan, { enable: options.plugins?.enable }, options.pluginChoices);
+      if (decided.problems.length) throw new Error(decided.problems.join('\n'));
+      for (const key of decided.enables) {
+        const plugin: any = await PluginService.getByGroup(key);
+        if (plugin && !plugin.enabled) await this.enablePlugin(plugin);
+      }
+      return { identifier: appIdentifier };
+    }
+    OrganizationPolicy.assertHubAllowed(hub, requiresSignature(hub));
+    const decided = await this.decideAppPlugins(hub, rawApp, options, 'repair');
+    const { dependencies } = await this.withAppDependencies(hub, record.name, 'repair', decided, options, async (pluginChoices) => {
+      const resolved = await this.resolveHubWorkflows(hub, rawApp, { ...options, pluginChoices });
+      const { source: next } = splitAppDocument(resolved, record.version ?? undefined);
+      if (next !== record.source) await AppService.updateSource(appIdentifier, next, 'hub');
+    }, async () => {
+      if (record.source) await AppService.updateSource(appIdentifier, record.source, 'restore');
+    });
+    return { identifier: appIdentifier, dependencies };
+  }
+
+  static async updateApp(appIdentifier: string, { automatic = false, ...options }: HubUpdateOptions & HubInstallOptions = {}) {
     const record = await AppService.getByIdentifier(appIdentifier);
     if (!record || record.source_type !== 'hub' || !record.hub_id || !record.hub_app_identifier) {
       throw new Error(`App "${appIdentifier}" is not installed from a hub`);
@@ -550,10 +855,31 @@ export class HubSyncService {
       const fetched = await this.fetchApp(hub, item);
       // Before the app's hub workflows are resolved: that installs any new ones.
       checkHubFileVersion(record.name, record.version, fetched.version, automatic);
-      const rawApp = await this.resolveHubWorkflows(hub, fetched);
-      const { name, version, description, author, source } = splitAppDocument(rawApp, item.version);
-
-      const updated = await AppService.markSynced(appIdentifier, { name, description, author, version, source, hubVersion: item.version });
+      let decided: CheckedDecisions;
+      try {
+        decided = await this.decideAppPlugins(hub, fetched, automatic ? {} : options, 'update');
+      } catch (err) {
+        // A version that needs plugins never installs by itself: it waits for the person,
+        // who installs them with it (like a plugin that asks for more).
+        if (automatic && err instanceof HubPluginsNeededError) {
+          throw new HubUpdateHeldError('permissions', fetched.version ?? item.version, err.message);
+        }
+        throw err;
+      }
+      const { result: updated } = await this.withAppDependencies(hub, record.name, 'update', decided, options, async (pluginChoices) => {
+        const rawApp = await this.resolveHubWorkflows(hub, fetched, { ...options, pluginChoices });
+        const { name, version, description, author, source } = splitAppDocument(rawApp, item.version);
+        return await AppService.markSynced(appIdentifier, { name, description, author, version, source, hubVersion: item.version });
+      }, async () => {
+        await AppService.markSynced(appIdentifier, {
+          name: record.name,
+          description: record.description,
+          author: record.author,
+          version: record.version,
+          source: record.source,
+          hubVersion: record.hub_version ?? record.version,
+        });
+      });
       await HubUpdateEventService.recordUpdated(eventItem('app', record), updated?.version, !automatic);
       return updated;
     } catch (err) {
@@ -901,6 +1227,8 @@ export class HubSyncService {
         toVersion,
         state: hubUpdateState(record.version, toVersion),
         app: appUpdateChanges(record.source, file),
+        // The workflows and plugins the new version needs, decided on before updating.
+        plan: (await planAppDependencies(hub, file, { mode: 'install' })).plan,
       };
     }
     // A package held back as major records its own version, which can differ from the catalog's.

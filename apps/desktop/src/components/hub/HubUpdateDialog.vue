@@ -11,6 +11,8 @@ import { SEND } from '@/ipc-channels';
 import { invokeCore } from '@/utils/invoke';
 import { capabilityKey } from '@/utils/capabilities';
 import { useHubUpdatesStore, type HubItemType } from '@/store/hubUpdatesStore';
+import HubAppPluginPlan from '@/components/hub/HubAppPluginPlan.vue';
+import { useAppPluginPlan, type AppPlan } from '@/composables/useAppPluginPlan';
 
 /** Shows what a hub update would change, and installs it if the user agrees. */
 const props = defineProps<{
@@ -42,6 +44,7 @@ async function loadPreview() {
   preview.value = null;
   error.value = '';
   loading.value = true;
+  planner.reset();
   try {
     preview.value = await invokeCore(SEND.HUB_PREVIEW_UPDATE, {
       type: props.type,
@@ -63,6 +66,11 @@ watch(
 );
 
 const isMajor = computed(() => preview.value?.state === 'major');
+// An app's new version: the workflows it adds and every plugin they need, decided here.
+const appPlan = computed<AppPlan | null>(() => preview.value?.app && preview.value?.plan ? preview.value.plan : null);
+const planner = useAppPluginPlan(appPlan, () => t('hub.plugins.addedByHand'));
+const newWorkflows = computed(() => (appPlan.value?.workflows ?? []).filter((w) => w.state === 'install' || w.state === 'update'));
+const appBlocked = computed(() => !!appPlan.value && (appPlan.value.problems.length > 0 || planner.blocking.value.length > 0));
 const workflow = computed(() => preview.value?.workflow);
 const plugin = computed(() => preview.value?.plugin);
 
@@ -114,6 +122,7 @@ async function install() {
   try {
     const payload: Record<string, unknown> = { identifier: props.identifier };
     if (breaks.value.length || callerBreaks.value.length) payload.acceptBreaking = true;
+    if (appPlan.value) Object.assign(payload, planner.payload());
     const updated = await invokeCore<any>(UPDATE_CHANNEL[props.type], payload);
     emit('updated', updated);
     emit('update:modelValue', false);
@@ -232,6 +241,16 @@ async function install() {
             {{ t('hub.review.pagesAdded') }}: {{ preview.app.pages.added.join(', ') }}
           </p>
         </section>
+        <section v-if="newWorkflows.length" class="space-y-1">
+          <h4 class="text-xs font-medium text-muted-foreground uppercase tracking-wide m-0">
+            {{ t('hub.appPlan.updateWorkflows') }}
+          </h4>
+          <p class="m-0">{{ newWorkflows.map((w) => w.name).join(', ') }}</p>
+        </section>
+        <p v-for="problem in appPlan?.problems ?? []" :key="problem" class="text-xs text-destructive whitespace-pre-wrap m-0">
+          {{ problem }}
+        </p>
+        <HubAppPluginPlan v-if="appPlan" :planner="planner" :disabled="installing" />
         <p class="text-xs text-muted-foreground m-0">{{ t('hub.review.appNoUndo') }}</p>
       </template>
 
@@ -306,7 +325,7 @@ async function install() {
       <Button
         v-if="preview"
         :variant="breaks.length || callerBreaks.length ? 'destructive' : 'default'"
-        :disabled="installing"
+        :disabled="installing || appBlocked"
         @click="install"
       >
         <Loader2Icon v-if="installing" class="size-4 animate-spin" />

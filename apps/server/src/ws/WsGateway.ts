@@ -209,7 +209,8 @@ const ALLOWED_COMMANDS = new Set([
   'connectionSetActive', 'connectionGetActive',
   // Hubs
   'hubList', 'hubAdd', 'hubRemove', 'hubUpdate', 'hubSetEnabled', 'hubSetAutoUpdate',
-  'hubCatalog', 'hubInstallTask', 'hubInstallApp', 'hubInstallPlugin',
+  'hubCatalog', 'hubInstallTask', 'hubInstallApp', 'hubInstallPlugin', 'hubPlanApp',
+  'appDependencies', 'appRepair',
   'hubUpdateTask', 'hubUpdateApp', 'hubUpdatePlugin',
   'hubPreviewUpdate', 'hubUpdateEvents', 'hubUpdateEventsRead',
   'hubCheckAll', 'hubCheckOne',

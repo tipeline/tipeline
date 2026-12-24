@@ -1,4 +1,6 @@
 import {
+  getCurrentInstance,
+  inject,
   onScopeDispose,
   reactive,
   ref,
@@ -17,6 +19,7 @@ import type {
 import { generateIdentifier } from '@tipeline/utils';
 import { toast } from '@/components/ui/sonner';
 import { useErrorT } from '@/composables/useErrorT';
+import { appNeedsKey } from '@/composables/useAppNeeds';
 import { invokeCore } from '@/utils/invoke';
 import { resolveBinding } from '@/utils/appBindings';
 import { emptyTableEdits, emptyTableSelection } from '@/utils/tableEdits';
@@ -316,6 +319,9 @@ export function useAppRuntime(options: {
 }) {
   const { t } = useI18n();
   const { translateError } = useErrorT();
+  // The running app's "needs" message (AppRunner): a run stopped by a plugin or workflow it
+  // can't find points there instead of showing Core's error.
+  const appNeeds = getCurrentInstance() ? inject(appNeedsKey, null) : null;
 
   const ownsState = !options.state;
   const state = options.state ?? reactive<Record<string, unknown>>({});
@@ -629,13 +635,16 @@ export function useAppRuntime(options: {
       if (gen !== generation) return false;
       const detail = translateError(e?.message || t('common.unknownError'));
       // The app shows the reason without the engine's action tag; the console keeps it.
-      const message = appErrorText(detail);
+      let message = appErrorText(detail);
+      const explained = appNeeds ? await appNeeds.explains(detail).catch(() => false) : false;
+      if (gen !== generation) return false;
+      if (explained) message = t('apps.needs.runBlocked');
       st.error = message;
       end('failed');
       log({ kind: 'failed', name, detail });
       if (def.onError.length)
         await runActions(def.onError, { ...extra, error: { message } }, scope);
-      else if (!opts.quiet)
+      else if (!opts.quiet && !explained)
         toast.error(t('apps.runtime.runFailed', { name }), {
           description: message,
         });

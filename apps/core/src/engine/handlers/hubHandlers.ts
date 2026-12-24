@@ -1,8 +1,44 @@
 import IPCMessage from '@engine/IPCMessage';
 import Core from '@engine/Core';
 import type { ITransport } from '@engine/ITransport';
+import type { HubInstallOptions } from '@/hub/HubSyncService';
+
+/** An app install's options from a request: plugin picks, separate copies, and plugin decisions. */
+export function appInstallOptions(payload: any): HubInstallOptions {
+  const { pluginChoices, separateCopies, plugins } = payload ?? {};
+  const list = (value: unknown) => (Array.isArray(value) ? value : []);
+  return {
+    pluginChoices: pluginChoices && typeof pluginChoices === 'object' ? pluginChoices : undefined,
+    separateCopies: separateCopies === true,
+    ...(plugins && typeof plugins === 'object'
+      ? {
+          plugins: {
+            install: list(plugins.install)
+              .filter((p: any) => p && typeof p.hubId === 'string' && typeof p.identifier === 'string')
+              .map((p: any) => ({ hubId: p.hubId, identifier: p.identifier })),
+            enable: list(plugins.enable).filter((key: unknown): key is string => typeof key === 'string'),
+          },
+        }
+      : {}),
+  };
+}
 
 export const registerHubHandlers = (transport: ITransport) => {
+  const answer = (event: string, run: (payload: any) => Promise<unknown>) => {
+    const responseEvent = `on${event.charAt(0).toUpperCase()}${event.slice(1)}`;
+    transport.on(event, async (message: any, client: any) => {
+      if (!client) return;
+      try {
+        transport.emit(client, responseEvent, IPCMessage.success(await run(message.payload ?? {}), message.correlationId));
+      } catch (error: any) {
+        transport.emit(client, responseEvent, IPCMessage.failure(error.message, message.correlationId));
+      }
+    });
+  };
+  answer('hubPlanApp', (payload) => Core.hubPlanApp(payload.hubId, payload.itemIdentifier));
+  answer('appDependencies', (payload) => Core.appDependencies(String(payload.appIdentifier ?? '')));
+  answer('appRepair', (payload) => Core.appRepair(String(payload.appIdentifier ?? ''), appInstallOptions(payload)));
+
   transport.on('hubList', async (message: any, client: any) => {
     if (!client) return;
     try {
@@ -115,11 +151,8 @@ export const registerHubHandlers = (transport: ITransport) => {
   transport.on('hubInstallApp', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const { hubId, itemIdentifier, pluginChoices, separateCopies } = message.payload;
-      const result = await Core.hubInstallApp(hubId, itemIdentifier, {
-        pluginChoices: pluginChoices && typeof pluginChoices === 'object' ? pluginChoices : undefined,
-        separateCopies: separateCopies === true,
-      });
+      const { hubId, itemIdentifier } = message.payload;
+      const result = await Core.hubInstallApp(hubId, itemIdentifier, appInstallOptions(message.payload));
       transport.emit(client, 'onHubInstallApp', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onHubInstallApp', IPCMessage.failure(error.message, message.correlationId));
@@ -182,7 +215,7 @@ export const registerHubHandlers = (transport: ITransport) => {
   transport.on('hubUpdateApp', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const result = await Core.hubUpdateApp(message.payload.identifier);
+      const result = await Core.hubUpdateApp(message.payload.identifier, appInstallOptions(message.payload));
       transport.emit(client, 'onHubUpdateApp', IPCMessage.success(result, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onHubUpdateApp', IPCMessage.failure(error.message, message.correlationId));

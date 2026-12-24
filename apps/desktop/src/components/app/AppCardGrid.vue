@@ -8,6 +8,7 @@ import AppListActions from '@/components/app/AppListActions.vue';
 import { descriptionSummary } from '@tipeline/utils';
 import { thumbnail, type AppItem } from '@/config/tables/AppsList';
 import { sourceClasses } from '@/config/tables/TasksList';
+import { sourceLabel, sourceTitle } from '@/utils/hubSource';
 
 // The Apps page's Cards view: one tile per app with its picture, description and author.
 // Ticking works like the table's checkbox column.
@@ -43,7 +44,14 @@ function toggle(identifier: string, on: boolean) {
         <div class="flex flex-col gap-1 min-w-0 flex-1">
           <p class="font-medium leading-tight truncate m-0" :title="app.name">{{ app.name }}</p>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <Badge v-if="app.source_type" :class="sourceClasses[app.source_type] ?? ''">{{ app.source_type }}</Badge>
+            <Badge
+              v-if="app.source_type"
+              :class="sourceClasses[app.source_type] ?? ''"
+              class="max-w-[160px]"
+              :title="sourceTitle(app, t)"
+            >
+              <span class="truncate">{{ sourceLabel(app, t) }}</span>
+            </Badge>
             <span v-if="app.version" class="font-mono text-[11px] text-muted-foreground">{{ app.version }}</span>
           </div>
         </div>

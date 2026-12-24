@@ -1140,6 +1140,28 @@
       "viewHint": {
         "yaml": "The whole app as it was saved."
       }
+    },
+    "needs": {
+      "title": "This app needs a few things before it can run",
+      "runBlocked": "Can't run yet: see the message at the top of the app.",
+      "plugin": {
+        "notInstalled": "It needs {name}, which isn't installed.",
+        "notOnHub": "It needs {name}, which isn't installed, and none of your hubs offers it.",
+        "disabled": "It needs {name}, which is turned off.",
+        "missing": "It needs {name}, but its folder can't be found. Install it again from the Hub.",
+        "notLoaded": "It needs {name}, which is installed but not loaded yet: restart Core.",
+        "ambiguous": "Several plugins named {name} are installed, and its workflows don't say which to use.",
+        "choice": "It uses {name}."
+      },
+      "turnOn": "Turn on {name}",
+      "install": "Install {name}",
+      "turnOnTitle": "Turn on {name}?",
+      "installTitle": "Install {name}",
+      "installWorkflowsTitle": "Install the missing workflows",
+      "workflowsGone": "Its workflows were removed: {names}. {hub} has them.",
+      "installWorkflows": "Install it | Install them",
+      "workflowLost": "The workflow \"{name}\" is missing, and no hub has it.",
+      "confirmInstall": "Install"
     }
   },
   "plugins": {
@@ -1376,6 +1398,7 @@
       "typePlaceholder": "Select a type",
       "value": "Value",
       "trueLabel": "True",
+      "falseLabel": "False",
       "secret": "Secret",
       "secretDescription": "Hide this value from logs and UI",
       "required": "Required",
@@ -1936,6 +1959,8 @@
       "failed": "Couldn’t set up the plugin.",
       "chooseFrom": "{count} hubs offer it. Install it from:",
       "comesFrom": "Installs from:",
+      "keepOrInstall": "Keep one you have, or install it from a hub:",
+      "pickInstalled": "Pick the one to use:",
       "offerBy": "by {author}",
       "offerSigned": "Signed",
       "offerSameHub": "This workflow's hub",
@@ -1947,6 +1972,7 @@
       "usesTitle": "Plugins it will use",
       "useOtherSource": "Not from this workflow's hub. The workflow is pinned to exactly this plugin.",
       "offerInstalled": "Installed",
+      "offerKeep": "Already installed: keeping it installs nothing.",
       "options": "Options:"
     },
     "pluginInstallConfirm": {
@@ -2142,6 +2168,40 @@
       "installed": "Already installed from this hub",
       "notOnHub": "Not on this hub",
       "separateCopies": "Install separate copies instead of linking the ones you installed from a file"
+    },
+    "appPlan": {
+      "title": "Plugins it needs",
+      "usedBy": "Used by {workflows}",
+      "calledBy": "Called by {name}",
+      "turnOn": "Turn it on",
+      "turnOnAfterInstall": "Turn it on after installing",
+      "note": "Plugins you don't turn on are installed off. When the app needs one, it says so, with a button to turn it on.",
+      "installWithPlugins": "Install with 1 plugin | Install with {count} plugins",
+      "updateWorkflows": "Workflows it adds or updates",
+      "state": {
+        "notInstalled": "{name} isn't installed.",
+        "notOnHub": "{name} ({group}) isn't installed, and none of your hubs offers it, so the app can't be installed.",
+        "disabled": "{name} is installed but turned off.",
+        "missing": "{name} is installed, but its folder can't be found.",
+        "notLoaded": "{name} is installed but not loaded yet: restart Core.",
+        "ambiguous": "Several plugins named {name} are installed. Pick the one this app should use:",
+        "choice": "This app's hub has its own {name}. Keep the one you have, or install the hub's:"
+      },
+      "workflow": {
+        "installed": "already installed",
+        "update": "updates to the hub's version",
+        "link": "your copy, linked to the hub",
+        "install": "installs",
+        "notOnHub": "not on this hub",
+        "missing": "not installed"
+      },
+      "done": {
+        "title": "Installed {name}",
+        "workflows": "Workflows: {names}",
+        "plugins": "Plugins installed: {names}",
+        "enabled": "Turned on: {names}",
+        "off": "Installed but off (the app offers to turn them on): {names}"
+      }
     }
   },
   "search": {

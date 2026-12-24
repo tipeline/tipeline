@@ -6,10 +6,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@database/services/HubUpdateEventService', () => ({
   HubUpdateEventService: { setAttention: vi.fn(), recordUpdated: vi.fn() },
 }));
-vi.mock('@database/services/HubService', () => ({ HubService: { getById: vi.fn() } }));
+vi.mock('@database/services/HubService', () => ({ HubService: { getById: vi.fn(), listEnabled: vi.fn(async () => []) } }));
+vi.mock('@database/services/PluginService', () => ({ PluginService: { getAll: vi.fn(async () => []), getByIdentifier: vi.fn() } }));
 vi.mock('@/hub/HubProviderFactory', () => ({ HubProviderFactory: { getProvider: vi.fn() } }));
 vi.mock('@database/services/TaskService', () => ({
-  TaskService: { getByHubRef: vi.fn(), installFromHub: vi.fn(), getUnchangedLocalCopies: vi.fn(async () => []) },
+  TaskService: {
+    getByHubRef: vi.fn(),
+    installFromHub: vi.fn(),
+    getUnchangedLocalCopies: vi.fn(async () => []),
+    getByIdentifier: vi.fn(async () => undefined),
+    findHubCopy: vi.fn(async () => null),
+    getAll: vi.fn(async () => []),
+    getInstalledForHub: vi.fn(async () => []),
+    pinStoredPlugins: vi.fn(),
+  },
 }));
 vi.mock('@database/services/AppService', () => ({
   AppService: {
