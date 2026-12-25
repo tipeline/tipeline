@@ -1,5 +1,10 @@
 import { getValidation } from '@tipeline/schemas';
-import { findTemplateTokens, templateTagSourceNames } from '@/utils/templateReferences';
+import {
+  findTemplateTokens,
+  findVariableReferenceTokens,
+  templateTagSourceNames,
+} from '@/utils/templateReferences';
+import { findGlobalReferences } from '@/utils/globalVariableCatalog';
 
 export interface VariableUsageLocation {
   actionIdentifier?: string;
@@ -97,7 +102,45 @@ export function buildVariableUsageIndex(actions: unknown): Map<string, VariableU
 }
 
 /**
- * The global variables this workflow's own steps write: a `destination: _global.x`, or a
+ * Global variable name -> the steps that use it, read or write: `{{ _global.x }}` /
+ * `{= _global.x =}` in a step's params, `destination: _global.x`, or a Set variable step
+ * named `_global.x`. A step counts once per global, same as buildVariableUsageIndex.
+ */
+export function buildGlobalUsageIndex(actions: unknown): Map<string, VariableUsageLocation[]> {
+  const index = new Map<string, VariableUsageLocation[]>();
+  const globalName = (value: unknown) =>
+    typeof value === 'string' && value.startsWith('_global.') ? value.slice('_global.'.length) : null;
+
+  function walk(list: unknown) {
+    if (!Array.isArray(list)) return;
+    for (const action of list as any[]) {
+      // Nested steps count on their own, not again on the If/loop that holds them.
+      const { actions: _nested, ...ownParams } = action?.params ?? {};
+      const text = JSON.stringify(ownParams);
+      const names = new Set<string>();
+      for (const ref of findGlobalReferences(text, findVariableReferenceTokens(text))) names.add(ref.name);
+      const fromDestination = globalName(action?.destination);
+      if (fromDestination) names.add(fromDestination);
+      if (action?.group === 'variable') {
+        const fromName = globalName(action?.params?.name);
+        if (fromName) names.add(fromName);
+      }
+      const location: VariableUsageLocation = { actionIdentifier: action?.identifier, label: actionLabel(action) };
+      for (const name of names) {
+        const existing = index.get(name);
+        if (existing) existing.push(location);
+        else index.set(name, [location]);
+      }
+      walk(action?.params?.actions);
+    }
+  }
+
+  walk(actions);
+  return index;
+}
+
+/**
+ * The global variables this workflow's own steps write:a `destination: _global.x`, or a
  * Set variable step named `_global.x`. A global like that may not exist until the first
  * run, so a step reading it isn't pointing at nothing.
  */

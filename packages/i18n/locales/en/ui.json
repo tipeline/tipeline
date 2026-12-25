@@ -465,6 +465,13 @@
         "globalVariables": "Global Variables",
         "noGlobalVariables": "No global variables available",
         "newGlobalVariable": "New global variable",
+        "tabs": {
+          "label": "Which variables to show",
+          "workflow": "Workflow",
+          "global": "Global"
+        },
+        "usedHere": "Used in this workflow",
+        "otherGlobals": "Other globals",
         "copyToGlobal": "Copy to global",
         "copyToGlobalTitle": "Copy \"{name}\" to a global variable",
         "copyToGlobalDescription": "Creates a global variable with this one's name, type and value. The workflow variable stays as it is.",

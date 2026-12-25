@@ -726,6 +726,7 @@ function handleExitDebug() {
 }
 
 const showNewVariable = ref(false);
+const variablesPanelRef = ref<InstanceType<typeof TaskVariablesPanel> | null>(null);
 const extraPluginItems = computed(() =>
   pluginStore.plugins
     .filter((p) => p.enabled && p.actions?.length)
@@ -790,8 +791,9 @@ watch(isRunning, (running, wasRunning) => {
   }
 });
 
+// Workflow or global, whichever tab the variables panel has open.
 function onNewAction() {
-  showNewVariable.value = true;
+  variablesPanelRef.value?.newVariable();
 }
 
 const { recordRecentAction } = useRecentActions();
@@ -1140,6 +1142,7 @@ function onAddAction(item: any) {
         <TaskVariablesPanelSkeleton v-if="!parsedSource" />
         <TaskVariablesPanel
           v-else
+          ref="variablesPanelRef"
           @save="onSave"
           v-model="parsedSource.pipeline.variables"
           :global-variables="globalVariables ?? []"

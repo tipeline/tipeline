@@ -465,6 +465,13 @@
         "globalVariables": "Variables Globales",
         "noGlobalVariables": "No hay variables globales disponibles",
         "newGlobalVariable": "Nueva variable global",
+        "tabs": {
+          "label": "Qué variables mostrar",
+          "workflow": "Flujo de trabajo",
+          "global": "Globales"
+        },
+        "usedHere": "Usadas en este flujo de trabajo",
+        "otherGlobals": "Otras globales",
         "copyToGlobal": "Copiar a global",
         "copyToGlobalTitle": "Copiar \"{name}\" a una variable global",
         "copyToGlobalDescription": "Crea una variable global con el nombre, tipo y valor de esta. La variable del flujo queda igual.",
