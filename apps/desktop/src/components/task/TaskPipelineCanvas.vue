@@ -641,13 +641,13 @@ function onOpenSubtaskBuilder(item) {
              from the block runs past each step with a tick into it, and ends at the
              last one (└). The line past a step also runs past its own nested steps. -->
         <i v-if="isNested && index < localItems.length - 1" class="tree-line tree-line-through" />
-        <div class="relative">
+        <div class="relative group/row">
           <template v-if="isNested">
             <i v-if="index === localItems.length - 1" class="tree-line tree-line-last" />
             <i class="tree-line tree-line-tick" />
           </template>
           <span
-            class="row-number absolute top-1/2 -translate-y-1/2 w-8 text-center text-xs text-muted-foreground tabular-nums select-none"
+            class="row-number absolute top-1/2 -translate-y-1/2 w-8 text-center text-xs text-muted-foreground tabular-nums select-none transition-colors duration-200 ease-out group-has-[>[data-slot=card]:hover]/row:text-foreground"
             :style="numberBadgeStyle"
           >
             {{ itemNumbers[index] }}

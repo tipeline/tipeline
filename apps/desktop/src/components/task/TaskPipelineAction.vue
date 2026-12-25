@@ -144,7 +144,7 @@ const cardClass = computed(() => {
 
 <template>
   <Card
-    class="py-2 group transition-colors duration-200 ease-in-out hover:ring-1 hover:ring-primary/50 hover:bg-accent/40"
+    class="py-2 group transition-[background-color,border-color,box-shadow] duration-200 ease-out hover:ring-1 hover:ring-primary/50 hover:bg-accent/40"
     class-content="px-2"
     :class="cardClass"
   >
