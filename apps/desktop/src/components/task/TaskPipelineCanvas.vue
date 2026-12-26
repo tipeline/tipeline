@@ -17,6 +17,7 @@ import { getOrderingErrorIds, getFieldErrorIds } from '@/utils/flowValidation';
 import { countWithDescendants } from '@/utils/rowNumbering';
 import { usePluginStore } from '@/store/pluginStore';
 import { toast } from '@/components/ui/sonner';
+import { useRecentActions } from '@/composables/useRecentActions';
 
 const { t } = useI18n();
 
@@ -70,6 +71,7 @@ const props = defineProps({
 
 const { markDirty } = useSaveTask();
 const pluginStore = usePluginStore();
+const { recordRecentAction } = useRecentActions();
 
 const emit = defineEmits(['update:modelValue']);
 
@@ -138,6 +140,7 @@ const [parentRef, items] = useDragAndDrop(localItems, {
       const freshDrop = items.value.find((item) => item.justDropped);
       if (freshDrop) {
         if (!freshDrop.identifier) freshDrop.identifier = generateIdentifier(11);
+        recordRecentAction(freshDrop);
         delete freshDrop.justDropped;
         delete freshDrop.type;
         actionParams.value = freshDrop;
@@ -203,6 +206,7 @@ watch(
       for (const item of newItems) {
         if (!item.identifier && item.group && item.name) {
           item.identifier = generateIdentifier(11);
+          if (item.justDropped) recordRecentAction(item);
           delete item.justDropped;
           delete item.type;
           markDirty();
@@ -226,7 +230,7 @@ watch(
 function buildDragImage(data) {
   const source = data.targetData.node.el;
   const image = source.cloneNode(true);
-  image.querySelectorAll('.row-number, .nested-children').forEach((el) => el.remove());
+  image.querySelectorAll('.row-number, .nested-children, .tree-line').forEach((el) => el.remove());
   Object.assign(image.style, {
     position: 'fixed',
     top: '-10000px',
@@ -314,6 +318,7 @@ function identifyNewSteps() {
     for (const item of list) {
       if (!item.identifier && item.group && item.name) {
         item.identifier = generateIdentifier(11);
+        if (item.justDropped) recordRecentAction(item);
         delete item.justDropped;
         delete item.type;
         changed = true;
@@ -407,6 +412,7 @@ function finishEndDrop({ isNew, copy }) {
     const step = takeMarkedStep(list) ?? copy;
     delete step[END_DROP_MARK];
     if (isNew) {
+      recordRecentAction(step);
       delete step.justDropped;
       delete step.type;
     }
@@ -602,7 +608,7 @@ function onOpenSubtaskBuilder(item) {
         v-if="localItems.length === 0"
         class="canvas-empty-state select-none pointer-events-none"
         :class="isNested
-          ? 'ml-5 flex items-center justify-center h-[48px] text-xs text-muted-foreground opacity-50 border border-dashed border-muted-foreground/30 dark:border-muted-foreground/70 rounded'
+          ? 'relative ml-5 flex items-center justify-center h-[48px] text-xs text-muted-foreground opacity-50 border border-dashed border-muted-foreground/30 dark:border-muted-foreground/70 rounded'
           : 'flex flex-col items-center justify-center h-[200px] text-center text-muted-foreground'"
       >
         <template v-if="!isNested">
@@ -614,6 +620,8 @@ function onOpenSubtaskBuilder(item) {
           <p class="text-xs mt-1 opacity-70">{{ t('tasks.builder.canvas.emptyDescription') }}</p>
         </template>
         <template v-else>
+          <i class="tree-line tree-line-last" />
+          <i class="tree-line tree-line-tick" />
           {{ t('tasks.builder.canvas.dropHere') }}
         </template>
       </div>
@@ -624,13 +632,22 @@ function onOpenSubtaskBuilder(item) {
         :data-id="item.identifier"
         class="draggable-item cursor-pointer"
         :class="{
+          relative: isNested,
           'drop-preview': isPreview(item),
           hidden: endZoneBox && isPreview(item),
         }"
       >
-        <div class="relative">
+        <!-- Tree lines into a block's steps, as in the run's Steps list: the line down
+             from the block runs past each step with a tick into it, and ends at the
+             last one (└). The line past a step also runs past its own nested steps. -->
+        <i v-if="isNested && index < localItems.length - 1" class="tree-line tree-line-through" />
+        <div class="relative group/row">
+          <template v-if="isNested">
+            <i v-if="index === localItems.length - 1" class="tree-line tree-line-last" />
+            <i class="tree-line tree-line-tick" />
+          </template>
           <span
-            class="row-number absolute top-1/2 -translate-y-1/2 w-8 text-center text-xs text-muted-foreground tabular-nums select-none"
+            class="row-number absolute top-1/2 -translate-y-1/2 w-8 text-center text-xs text-muted-foreground tabular-nums select-none transition-colors duration-200 ease-out group-has-[>[data-slot=card]:hover]/row:text-foreground"
             :style="numberBadgeStyle"
           >
             {{ itemNumbers[index] }}
@@ -728,16 +745,38 @@ function onOpenSubtaskBuilder(item) {
   margin-left: 47px;
 }
 
-/* A pseudo-element instead of border-left: an actual border interacts with
-   margin-left in a way that introduces ~1px of sub-pixel drift per nesting
-   level, compounding with depth. Absolute positioning avoids that entirely. */
-.nested-children::before {
-  content: '';
+/* Tree lines, drawn per step at the nested list's left edge (x = 0), absolutely
+   positioned rather than as a border-left, which drifts ~1px per nesting level.
+   Each starts 8px up to cover the gap above the step (space-y-2, or the block's
+   pt-2 for its first step). */
+.tree-line {
   position: absolute;
-  top: 0;
+  pointer-events: none;
+  background-color: var(--border);
+}
+/* A step with more steps after it: the line runs its full height. */
+.tree-line-through {
+  top: -8px;
   bottom: 0;
   left: 0;
   width: 2px;
-  background-color: var(--border);
+}
+/* The last step: the line stops at the middle of its card (└). */
+.tree-line-last {
+  top: -8px;
+  height: calc(50% + 9px);
+  left: 0;
+  width: 2px;
+}
+/* The tick into the card, across its ml-5 (20px) margin. */
+.tree-line-tick {
+  top: calc(50% - 1px);
+  left: 0;
+  width: 20px;
+  height: 2px;
+}
+/* The empty "drop here" box sits inside its ml-5 margin: draw from 20px back. */
+.canvas-empty-state > .tree-line {
+  left: -20px;
 }
 </style>

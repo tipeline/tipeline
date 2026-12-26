@@ -102,7 +102,7 @@ describe('HubItemDrawer', () => {
     expect(drawer()!.querySelector('[data-testid="plugin-offer"] input')).toBeNull();
   });
 
-  it('installs from the footer, and shows Installed once it is', async () => {
+  it('installs from the footer, and opens the installed copy once it is', async () => {
     vi.mocked(invokeCore).mockResolvedValue(workflowDetail);
     const w = mountDrawer(workflowItem);
     await flushPromises();
@@ -112,7 +112,11 @@ describe('HubItemDrawer', () => {
 
     await w.setProps({ installed: true });
     expect(drawer()!.querySelector('[data-testid="hub-drawer-install"]')).toBeNull();
-    expect(drawer()!.textContent).toContain('Installed');
+    const open = drawer()!.querySelector('[data-testid="hub-drawer-open-installed"]') as HTMLButtonElement;
+    expect(open.textContent).toContain('Open');
+    expect(open.getAttribute('aria-label')).toBe('Installed. Open Summarize');
+    open.click();
+    expect(w.emitted('open')?.[0]).toEqual([workflowItem]);
   });
 
   it('keeps the description when the file cannot be read', async () => {

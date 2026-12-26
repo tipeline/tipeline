@@ -22,6 +22,7 @@ import { useRecentItemsStore } from '@/store/recentItems';
 import { usePluginStore } from '@/store/pluginStore';
 import { SEND } from '@/ipc-channels';
 import TaskActionsLibrary from '@/components/task/TaskActionsLibrary.vue';
+import { useRecentActions } from '@/composables/useRecentActions';
 import TaskPipelineCanvas from '@/components/task/TaskPipelineCanvas.vue';
 import TaskPipelineCanvasSkeleton from '@/components/task/TaskPipelineCanvasSkeleton.vue';
 import TaskCodeEditor from '@/components/task/TaskCodeEditor.vue';
@@ -725,6 +726,7 @@ function handleExitDebug() {
 }
 
 const showNewVariable = ref(false);
+const variablesPanelRef = ref<InstanceType<typeof TaskVariablesPanel> | null>(null);
 const extraPluginItems = computed(() =>
   pluginStore.plugins
     .filter((p) => p.enabled && p.actions?.length)
@@ -789,9 +791,12 @@ watch(isRunning, (running, wasRunning) => {
   }
 });
 
+// Workflow or global, whichever tab the variables panel has open.
 function onNewAction() {
-  showNewVariable.value = true;
+  variablesPanelRef.value?.newVariable();
 }
+
+const { recordRecentAction } = useRecentActions();
 
 // The actions library's + / double-click / Enter: the same item a drop would bring,
 // added as the last step, then opened the way a dropped step is.
@@ -800,6 +805,7 @@ function onAddAction(item: any) {
   if (!pipeline) return;
   const { type: _type, justDropped: _justDropped, ...step } = JSON.parse(JSON.stringify(item));
   step.identifier = generateIdentifier();
+  recordRecentAction(step);
   pipeline.actions = [...(pipeline.actions ?? []), step];
   markDirty();
   // After the canvas has copied the new list, so its row exists to open.
@@ -1136,6 +1142,7 @@ function onAddAction(item: any) {
         <TaskVariablesPanelSkeleton v-if="!parsedSource" />
         <TaskVariablesPanel
           v-else
+          ref="variablesPanelRef"
           @save="onSave"
           v-model="parsedSource.pipeline.variables"
           :global-variables="globalVariables ?? []"

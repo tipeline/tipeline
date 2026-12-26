@@ -9,6 +9,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronRight, ListTree } from 'lucide-vue-next';
 import RunStepDot from '@/components/run/RunStepDot.vue';
+import StepTreeLines from '@/components/run/StepTreeLines.vue';
 import { useActionT } from '@/composables/useActionT';
 import { subWorkflowName } from '@/composables/useDebugTimeline';
 import {
@@ -22,6 +23,7 @@ import {
   stepLabel,
   stepResult,
   stepStatus,
+  treeGuides,
   type StepRow,
 } from '@/utils/runSteps';
 
@@ -51,6 +53,7 @@ function toggleFold(key: string, action: any) {
 const rows = computed<StepRow[]>(() =>
   flattenSteps(props.actions, (key, action) => !action.childSteps || !isFolded(key, action))
 );
+const guides = computed(() => treeGuides(rows.value));
 // Where the run is (running, or next when paused): blue, as on the run page. A row picked
 // by hand (the step shown below, when it isn't where the run is) is gray, outlined.
 const current = computed(() => currentStepKeys(rows.value));
@@ -130,6 +133,7 @@ const COLUMNS = '14px 24px 18px minmax(0, 1fr) auto 72px';
         data-testid="debug-step-row"
         :data-step="row.key"
       >
+        <StepTreeLines :guide="guides[index]" :depth="row.depth" :start="98" :indent="22" :tick="12" :stub-gap="8" />
         <!-- The row's own click target, under the breakpoint dot. -->
         <button
           type="button"

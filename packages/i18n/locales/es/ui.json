@@ -465,6 +465,13 @@
         "globalVariables": "Variables Globales",
         "noGlobalVariables": "No hay variables globales disponibles",
         "newGlobalVariable": "Nueva variable global",
+        "tabs": {
+          "label": "Qué variables mostrar",
+          "workflow": "Flujo de trabajo",
+          "global": "Globales"
+        },
+        "usedHere": "Usadas en este flujo de trabajo",
+        "otherGlobals": "Otras globales",
         "copyToGlobal": "Copiar a global",
         "copyToGlobalTitle": "Copiar \"{name}\" a una variable global",
         "copyToGlobalDescription": "Crea una variable global con el nombre, tipo y valor de esta. La variable del flujo queda igual.",
@@ -1939,6 +1946,10 @@
     "install": "Instalar",
     "installed": "Instalado",
     "installing": "Instalando...",
+    "open": "Abrir",
+    "details": "Detalles",
+    "openInstalled": "Instalado. Abrir {name}",
+    "installDone": "Se instaló {name}",
     "updateAvailable": "Actualización disponible",
     "updateAvailableDetail": "Hay una versión más reciente ({version}) disponible en el hub.",
     "upToDate": "Actualizado con el hub.",
@@ -3289,7 +3300,19 @@
     "noMatch": "Ninguna acción coincide con \"{query}\"",
     "addToEnd": "Añadir {name} como último paso",
     "results": "{count} resultado | {count} resultados",
-    "resultsHint": "↑ ↓ para moverte · ↵ para añadir"
+    "resultsHint": "↑ ↓ para moverte · ↵ para añadir",
+    "core": "Núcleo",
+    "recent": "Recientes",
+    "collapseAll": "Contraer todo",
+    "groupsOpen": "{count} grupo abierto | {count} grupos abiertos",
+    "scope": {
+      "label": "Mostrar",
+      "all": "Todo",
+      "core": "Núcleo",
+      "plugins": "Plugins"
+    },
+    "moreInCore": "{count} más en Núcleo: mostrar todo | {count} más en Núcleo: mostrar todo",
+    "moreInPlugins": "{count} más en Plugins: mostrar todo | {count} más en Plugins: mostrar todo"
   },
   "actionEdit": {
     "comment": "Comentario",

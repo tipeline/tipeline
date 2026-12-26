@@ -465,6 +465,13 @@
         "globalVariables": "Global Variables",
         "noGlobalVariables": "No global variables available",
         "newGlobalVariable": "New global variable",
+        "tabs": {
+          "label": "Which variables to show",
+          "workflow": "Workflow",
+          "global": "Global"
+        },
+        "usedHere": "Used in this workflow",
+        "otherGlobals": "Other globals",
         "copyToGlobal": "Copy to global",
         "copyToGlobalTitle": "Copy \"{name}\" to a global variable",
         "copyToGlobalDescription": "Creates a global variable with this one's name, type and value. The workflow variable stays as it is.",
@@ -1939,6 +1946,10 @@
     "install": "Install",
     "installed": "Installed",
     "installing": "Installing...",
+    "open": "Open",
+    "details": "Details",
+    "openInstalled": "Installed. Open {name}",
+    "installDone": "Installed {name}",
     "updateAvailable": "Update available",
     "updateAvailableDetail": "A newer version ({version}) is available from the hub.",
     "upToDate": "Up to date with the hub.",
@@ -3289,7 +3300,19 @@
     "noMatch": "No actions match \"{query}\"",
     "addToEnd": "Add {name} as the last step",
     "results": "{count} result | {count} results",
-    "resultsHint": "↑ ↓ to move · ↵ to add"
+    "resultsHint": "↑ ↓ to move · ↵ to add",
+    "core": "Core",
+    "recent": "Recent",
+    "collapseAll": "Collapse all",
+    "groupsOpen": "{count} group open | {count} groups open",
+    "scope": {
+      "label": "Show",
+      "all": "All",
+      "core": "Core",
+      "plugins": "Plugins"
+    },
+    "moreInCore": "{count} more in Core: show all | {count} more in Core: show all",
+    "moreInPlugins": "{count} more in Plugins: show all | {count} more in Plugins: show all"
   },
   "actionEdit": {
     "comment": "Comment",

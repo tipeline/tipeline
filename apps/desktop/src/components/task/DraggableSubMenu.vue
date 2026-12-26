@@ -25,6 +25,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Show each action's group next to its name (the Recent group mixes groups).
+  showGroup: {
+    type: Boolean,
+    default: false,
+  },
   query: {
     type: String,
     default: '',
@@ -156,9 +161,12 @@ watch(
                     <template v-else>{{ part.text }}</template>
                   </template>
                 </span>
+                <!-- Capped and truncated so a long group name (a plugin's, like
+                     "Google Drive - Tipeline Hub") never squeezes out the action's name. -->
                 <span
-                  v-if="results"
-                  class="shrink-0 text-xs text-muted-foreground group-hover/action:hidden"
+                  v-if="results || showGroup"
+                  class="min-w-0 max-w-[45%] truncate text-xs text-muted-foreground group-hover/action:hidden"
+                  :title="groupLabels[child.group] ?? child.group"
                 >
                   {{ groupLabels[child.group] ?? child.group }}
                 </span>

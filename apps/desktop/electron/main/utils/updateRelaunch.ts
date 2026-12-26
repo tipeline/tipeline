@@ -12,6 +12,8 @@ import { shipItStateFile } from './updateInstallGuard';
 
 /** The panel gives up on its own after this, should no Tipeline open again. */
 const PANEL_MAX_SECONDS = 120;
+/** The panel shows anyway after this, should the quitting copy hang on. */
+const PANEL_WAIT_MAX_SECONDS = 20;
 /** "Restart to update" to the new version opening took ~22 s; this leaves room for a slow Mac. */
 const SHIPIT_RELAUNCH_WINDOW_MS = 3 * 60 * 1000;
 /** A marker older than this is left over from an update that never reopened Tipeline. */
@@ -19,13 +21,16 @@ const MARKER_MAX_AGE_MS = 10 * 60 * 1000;
 
 /**
  * JXA run by osascript: a floating panel with a spinner that stays while `marker` exists.
- * Arguments: marker, title, body, max seconds, and the point (screen coordinates, top-left
- * origin as Electron gives them) to center it on, or none to center it on the screen.
+ * It appears only once the quitting Tipeline (`waitPid`) is gone, so it doesn't cover the
+ * loading screen the window shows until then.
+ * Arguments: marker, title, body, max seconds, pid to wait for, max seconds to wait, and the
+ * point (screen coordinates, top-left origin as Electron gives them) to center it on, or none to
+ * center it on the screen.
  */
 export const INSTALLING_PANEL_SCRIPT = `
 ObjC.import('Cocoa');
 function run(argv) {
-  const [marker, title, body, maxSeconds, cx, cy] = argv;
+  const [marker, title, body, maxSeconds, waitPid, waitSeconds, cx, cy] = argv;
   const fm = $.NSFileManager.defaultManager;
   const app = $.NSApplication.sharedApplication;
   app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
@@ -59,6 +64,14 @@ function run(argv) {
     const primaryHeight = $.NSScreen.screens.objectAtIndex(0).frame.size.height;
     w.setFrameOrigin($.NSMakePoint(Number(cx) - 190, primaryHeight - Number(cy) - 48));
   } else w.center;
+  const tick = () => $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.05));
+  const quitting = () => {
+    const ra = $.NSRunningApplication.runningApplicationWithProcessIdentifier(Number(waitPid));
+    return !ra.isNil() && !ra.terminated;
+  };
+  const waitEnd = Date.now() + Number(waitSeconds) * 1000;
+  while (Date.now() < waitEnd && quitting() && fm.fileExistsAtPath(marker)) tick();
+  if (!fm.fileExistsAtPath(marker)) return;
   w.orderFrontRegardless;
   const end = Date.now() + Number(maxSeconds) * 1000;
   while (Date.now() < end && fm.fileExistsAtPath(marker)) {
@@ -84,6 +97,8 @@ export interface InstallingPanelOptions {
   markerFile: string;
   version: string;
   locale: string;
+  /** The quitting Tipeline: the panel appears once it's gone. Defaults to this process. */
+  waitPid?: number;
   /** Where to center the panel: the middle of Tipeline's window. */
   center?: { x: number; y: number };
   now?: number;
@@ -95,7 +110,20 @@ export interface InstallingPanelOptions {
 export function installingPanelArgs(opts: InstallingPanelOptions): string[] {
   const { title, body } = installingPanelText(opts.locale, opts.version);
   const point = opts.center ? [String(Math.round(opts.center.x)), String(Math.round(opts.center.y))] : [];
-  return ['-l', 'JavaScript', '-e', INSTALLING_PANEL_SCRIPT, opts.markerFile, title, body, String(PANEL_MAX_SECONDS), ...point];
+  const waitPid = String(opts.waitPid ?? process.pid);
+  return [
+    '-l',
+    'JavaScript',
+    '-e',
+    INSTALLING_PANEL_SCRIPT,
+    opts.markerFile,
+    title,
+    body,
+    String(PANEL_MAX_SECONDS),
+    waitPid,
+    String(PANEL_WAIT_MAX_SECONDS),
+    ...point,
+  ];
 }
 
 /**
