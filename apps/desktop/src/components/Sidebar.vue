@@ -54,6 +54,7 @@ type NavItem = {
   url: string;
   icon: Component;
   badge?: number;
+  badgeTone?: 'urgent' | 'info';
   external?: boolean;
 };
 type NavGroup = { key: string; label?: string; items: NavItem[] };
@@ -113,6 +114,7 @@ const groups = computed<NavGroup[]>(() => [
         url: hubUpdates.unread ? '/hub/updates' : '/hub',
         icon: Compass,
         badge: hubUpdates.unread || undefined,
+        badgeTone: 'info',
       },
       { title: t('nav.trash'), url: '/trash', icon: Trash2 },
     ],
