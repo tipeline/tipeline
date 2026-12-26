@@ -166,7 +166,7 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
     <div class="flex border-b pb-1.5">
       <div
         class="grid flex-1 items-center gap-2.5 px-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
-        style="grid-template-columns: 16px 20px minmax(0, 1fr) minmax(80px, 180px) 64px"
+        style="grid-template-columns: 16px 20px minmax(0, 1fr) minmax(80px, 180px) 84px"
       >
         <span /><span />
         <span>{{ t('runDetail.step') }}</span>
@@ -203,7 +203,7 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
           <StepTreeLines :guide="guides[index]" :depth="row.depth" :start="70" :indent="22" :tick="12" part="header" />
           <button
             class="grid min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2 text-left"
-            style="grid-template-columns: 16px 20px minmax(0, 1fr) minmax(80px, 180px) 64px"
+            style="grid-template-columns: 16px 20px minmax(0, 1fr) minmax(80px, 180px) 84px"
             :aria-expanded="open.has(row.key)"
             @click="toggle(row.key)"
           >
@@ -277,9 +277,9 @@ function took(action: any): { text: string; sub?: string; slow?: boolean } {
                 :style="{ left: `${bar.left}%`, width: `${bar.width}%` }"
               />
             </span>
-            <span class="text-right text-[12.5px] tabular-nums leading-tight" :class="took(row.action).slow ? 'font-semibold' : ''">
+            <span class="whitespace-nowrap text-right text-[12.5px] tabular-nums leading-tight" :class="took(row.action).slow ? 'font-semibold' : ''">
               {{ took(row.action).text }}
-              <small v-if="took(row.action).sub" class="block text-[10.5px] text-muted-foreground">{{ took(row.action).sub }}</small>
+              <small v-if="took(row.action).sub" class="text-[10.5px] font-normal text-muted-foreground">{{ took(row.action).sub }}</small>
             </span>
           </button>
           <span class="flex w-8 shrink-0 items-center justify-center">
