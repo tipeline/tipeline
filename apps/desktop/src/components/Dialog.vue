@@ -48,7 +48,7 @@ function onClose() {
         }}</DialogDescription>
       </DialogHeader>
 
-      <div class="py-4 overflow-y-auto scroll-fade flex-1 min-h-0">
+      <div class="py-4 -mx-1 px-1 overflow-y-auto scroll-fade flex-1 min-h-0">
         <slot />
       </div>
 
