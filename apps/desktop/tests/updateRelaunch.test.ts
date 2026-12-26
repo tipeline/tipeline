@@ -31,6 +31,7 @@ describe('showInstallingPanel', () => {
       version: '0.6.1',
       locale: 'en-US',
       center: { x: 800.4, y: 400.6 },
+      waitPid: 4242,
       now: 1000,
       platform: 'darwin',
       run: (args) => runs.push(args),
@@ -43,6 +44,8 @@ describe('showInstallingPanel', () => {
       'Installing Tipeline 0.6.1',
       'Tipeline opens again by itself in about half a minute. No need to open it.',
       '120',
+      '4242',
+      '20',
       '800',
       '401',
     ]);
@@ -72,12 +75,14 @@ describe('showInstallingPanel', () => {
 
 describe('installingPanelArgs', () => {
   it('centers on the screen without a window, and speaks Spanish', () => {
-    const args = installingPanelArgs({ markerFile: marker, version: '0.6.1', locale: 'es-MX' });
+    const args = installingPanelArgs({ markerFile: marker, version: '0.6.1', locale: 'es-MX', waitPid: 7 });
     expect(args.slice(4)).toEqual([
       marker,
       'Instalando Tipeline 0.6.1',
       'Tipeline se abrirá de nuevo solo en unos 30 segundos. No hace falta abrirlo.',
       '120',
+      '7',
+      '20',
     ]);
   });
 });
