@@ -25,6 +25,7 @@ const taskVariables = inject('taskVariables', null)
           <TemplateField
             v-if="config?.component === 'textarea' && taskVariables"
             multiline
+            assist
             :model-value="slotProps.componentField.modelValue ?? ''"
             :placeholder="config?.inputProps?.placeholder"
             :disabled="maybeBooleanishToBoolean(config?.inputProps?.disabled) ?? disabled"
@@ -43,6 +44,7 @@ const taskVariables = inject('taskVariables', null)
                storage stays a plain string either way, this only changes display. -->
           <TemplateField
             v-else
+            assist
             :model-value="slotProps.componentField.modelValue ?? ''"
             :placeholder="config?.inputProps?.placeholder"
             :disabled="maybeBooleanishToBoolean(config?.inputProps?.disabled) ?? disabled"

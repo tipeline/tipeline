@@ -1621,6 +1621,10 @@
       "anthropicApiKeyHint": "Obtén una clave en console.anthropic.com.",
       "anthropicModel": "Modelo",
       "anthropicModelHint": "Déjalo en blanco para claude-opus-5-5.",
+      "fieldModel": "Modelo para campos sueltos",
+      "fieldModelHint": "Lo usa el botón de destellos en los campos de código y texto de un paso. Basta con un modelo pequeño y rápido.",
+      "fieldModelDefault": "Déjalo vacío para usar {model}.",
+      "fieldModelProxy": "Déjalo vacío para usar el modelo de arriba.",
       "instructionsSectionTitle": "Instrucciones",
       "instructions": "Instrucciones globales",
       "instructionsHint": "Datos que el asistente debe conocer siempre: qué servidor es producción, a quién van los informes, qué quieres decir con un nombre. Se envían con cada petición. Los proyectos pueden añadir las suyas.",
@@ -2477,6 +2481,33 @@
         "action": "¿Hay una acción que",
         "addStep": "Añade un paso que"
       }
+    },
+    "field": {
+      "open": "Editar con el Asistente",
+      "openFor": "Editar {field} con el Asistente",
+      "placeholder": {
+        "script": "Di qué cambiar, p. ej. convierte el objeto en una lista",
+        "template": "Di qué cambiar, p. ej. agrega la fecha al final",
+        "sql": "Di qué cambiar, p. ej. solo los últimos 30 días",
+        "json": "Di qué cambiar, p. ej. agrega el correo del cliente",
+        "text": "Di qué cambiar",
+        "regex": "Di qué debe encontrar, p. ej. fechas como 2026-01-31",
+        "expression": "Di qué cambiar, p. ej. usa el estado del pedido"
+      },
+      "followUp": "Pide otro cambio",
+      "send": "Enviar",
+      "thinking": "Trabajando…",
+      "unchanged": "El campo ya hace eso, así que no hay nada que cambiar.",
+      "stale": "Editaste el campo después de esta propuesta, así que no se puede aplicar. Pregunta de nuevo para partir de cómo está ahora.",
+      "applied": "Aplicado al campo. Guarda el paso para conservarlo.",
+      "undo": "Deshacer",
+      "openInAssistant": "Abrir en el Asistente",
+      "addsToContext": "Aplicar también agrega esto a Contexto, para que el script pueda usarlo:",
+      "addToContext": "El script también necesita esto, pero Contexto contiene una variable, así que agrégalo ahí:",
+      "appliedWithContext": "Aplicado al campo y a Contexto. Guarda el paso para conservarlo.",
+      "contextKey": "Key",
+      "contextValue": "Value",
+      "handOffPrompt": "Paso {row}, {field}: {prompt}"
     },
     "change": {
       "title": "Cambio en {name}",
@@ -3394,6 +3425,8 @@
     "destinationNone": "Ninguna (descartar resultado)",
     "createNewVariable": "Crear nueva variable",
     "newVariableNamePlaceholder": "p. ej. browserInstance",
+    "newVariableType": "Tipo de la nueva variable",
+    "newVariableTypeHint": "Esta acción puede devolver cualquier tipo. Elige el que devuelve aquí: el paso falla si el resultado no encaja.",
     "newVariableInvalidName": "El nombre de la variable solo puede usar letras, números y guiones bajos.",
     "newVariableDuplicateName": "Ya existe una variable con ese nombre.",
     "onError": "Al ocurrir error",

@@ -31,6 +31,10 @@
     "./workflow-change": {
       "types": "./dist/workflowChange.d.ts",
       "default": "./dist/workflowChange.js"
+    },
+    "./field-value": {
+      "types": "./dist/fieldValue.d.ts",
+      "default": "./dist/fieldValue.js"
     }
   },
   "scripts": {

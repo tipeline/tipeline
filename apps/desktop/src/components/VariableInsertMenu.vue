@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import IconTooltip from '@/components/IconTooltip.vue';
 import { cn } from '@/lib/utils';
 import { menuEntries, type ExpressionSuggestion } from '@/utils/expressionField';
 
@@ -21,7 +22,7 @@ const props = withDefaults(
   defineProps<{
     suggestions: ExpressionSuggestion[];
     disabled?: boolean;
-    /** Classes for the trigger button (position and size). */
+    /** Position and size of the button. */
     triggerClass?: HTMLAttributes['class'];
     iconSize?: number;
   }>(),
@@ -128,90 +129,90 @@ watch(open, (isOpen) => {
 </script>
 
 <template>
-  <DropdownMenu v-model:open="open">
-    <DropdownMenuTrigger
-      type="button"
-      :class="
-        cn(
-          'inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50',
-          triggerClass
-        )
-      "
-      :disabled="disabled"
-      :title="t('expressionInput.insert')"
-      :aria-label="t('expressionInput.insert')"
-      @mousedown="emit('trigger-mousedown')"
-    >
-      <Braces :size="iconSize" />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent
-      align="end"
-      class="flex max-h-80 w-72 flex-col overflow-hidden p-0"
-      @close-auto-focus="onCloseAutoFocus"
-      @keydown="onMenuKeydown"
-    >
-      <div v-if="showSearch" class="flex items-center gap-2 border-b px-2">
-        <Search :size="12" class="shrink-0 text-muted-foreground" />
-        <input
-          ref="searchRef"
-          v-model="menuSearch"
-          type="text"
-          spellcheck="false"
-          :placeholder="t('expressionInput.search')"
-          :aria-label="t('expressionInput.search')"
-          class="h-8 w-full min-w-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
-          @keydown="onSearchKeydown"
-        />
-      </div>
-      <div ref="menuListRef" class="min-h-0 flex-1 overflow-y-auto p-1">
-        <DropdownMenuItem
-          v-if="menuPath !== null && !menuSearch.trim()"
-          class="cursor-pointer gap-2 text-xs text-muted-foreground"
-          @select="(e: Event) => onOpenSelect(e, menuPathParent as string)"
+  <!-- The tooltip is on a box around the menu: on the menu's own button, the menu would take
+       its position from the tooltip. -->
+  <IconTooltip :label="t('expressionInput.insert')">
+    <span :class="cn('inline-flex', triggerClass)">
+      <DropdownMenu v-model:open="open">
+        <DropdownMenuTrigger
+          type="button"
+          class="inline-flex size-full items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+          :disabled="disabled"
+          :aria-label="t('expressionInput.insert')"
+          @mousedown="emit('trigger-mousedown')"
         >
-          <ChevronLeft :size="12" />
-          <span class="flex-1 truncate font-mono">{{ menuPath }}</span>
-          <span class="shrink-0">{{ t('expressionInput.back') }}</span>
-        </DropdownMenuItem>
-        <p v-for="note in menuNotes" :key="note" class="px-2 py-1 text-[11px] leading-4 text-muted-foreground">
-          {{ note }}
-        </p>
-        <template v-if="menuRows.length > 0">
-          <div v-for="row in menuRows" :key="row.suggestion.path" class="flex items-center">
-            <DropdownMenuItem
-              :disabled="row.suggestion.disabled"
-              class="min-w-0 flex-1 cursor-pointer gap-3 text-xs"
-              @select="(e: Event) => onMenuRowSelect(e, row.suggestion.path, row.opens)"
-            >
-              <!-- The key always keeps room; a long description truncates (full text on hover). -->
-              <span class="min-w-[35%] flex-1 truncate font-mono">{{
-                menuPath !== null && !menuSearch.trim()
-                  ? row.suggestion.path.slice(menuPath.length).replace(/^\./, '')
-                  : row.suggestion.path
-              }}</span>
-              <span
-                v-if="row.suggestion.detail"
-                class="min-w-0 truncate text-muted-foreground"
-                :title="row.suggestion.detail"
-                >{{ row.suggestion.detail }}</span
-              >
-              <ChevronRight v-if="row.opens" :size="12" />
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="row.canOpen && !menuSearch.trim()"
-              class="h-7 w-7 shrink-0 cursor-pointer justify-center p-0"
-              :title="t('expressionInput.open', { name: row.suggestion.path })"
-              :aria-label="t('expressionInput.open', { name: row.suggestion.path })"
-              @select="(e: Event) => onOpenSelect(e, row.suggestion.path)"
-            >
-              <ChevronRight :size="12" />
-            </DropdownMenuItem>
+          <Braces :size="iconSize" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          class="flex max-h-80 w-72 flex-col overflow-hidden p-0"
+          @close-auto-focus="onCloseAutoFocus"
+          @keydown="onMenuKeydown"
+        >
+          <div v-if="showSearch" class="flex items-center gap-2 border-b px-2">
+            <Search :size="12" class="shrink-0 text-muted-foreground" />
+            <input
+              ref="searchRef"
+              v-model="menuSearch"
+              type="text"
+              spellcheck="false"
+              :placeholder="t('expressionInput.search')"
+              :aria-label="t('expressionInput.search')"
+              class="h-8 w-full min-w-0 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+              @keydown="onSearchKeydown"
+            />
           </div>
-        </template>
-        <p v-else class="px-2 py-1.5 text-xs text-muted-foreground">
-          {{ menuSearch.trim() ? t('expressionInput.noMatches') : t('expressionInput.empty') }}
-        </p>
-      </div>
-    </DropdownMenuContent>
-  </DropdownMenu>
+          <div ref="menuListRef" class="min-h-0 flex-1 overflow-y-auto p-1">
+            <DropdownMenuItem
+              v-if="menuPath !== null && !menuSearch.trim()"
+              class="cursor-pointer gap-2 text-xs text-muted-foreground"
+              @select="(e: Event) => onOpenSelect(e, menuPathParent as string)"
+            >
+              <ChevronLeft :size="12" />
+              <span class="flex-1 truncate font-mono">{{ menuPath }}</span>
+              <span class="shrink-0">{{ t('expressionInput.back') }}</span>
+            </DropdownMenuItem>
+            <p v-for="note in menuNotes" :key="note" class="px-2 py-1 text-[11px] leading-4 text-muted-foreground">
+              {{ note }}
+            </p>
+            <template v-if="menuRows.length > 0">
+              <div v-for="row in menuRows" :key="row.suggestion.path" class="flex items-center">
+                <DropdownMenuItem
+                  :disabled="row.suggestion.disabled"
+                  class="min-w-0 flex-1 cursor-pointer gap-3 text-xs"
+                  @select="(e: Event) => onMenuRowSelect(e, row.suggestion.path, row.opens)"
+                >
+                  <!-- The key always keeps room; a long description truncates (full text on hover). -->
+                  <span class="min-w-[35%] flex-1 truncate font-mono">{{
+                    menuPath !== null && !menuSearch.trim()
+                      ? row.suggestion.path.slice(menuPath.length).replace(/^\./, '')
+                      : row.suggestion.path
+                  }}</span>
+                  <span
+                    v-if="row.suggestion.detail"
+                    class="min-w-0 truncate text-muted-foreground"
+                    :title="row.suggestion.detail"
+                    >{{ row.suggestion.detail }}</span
+                  >
+                  <ChevronRight v-if="row.opens" :size="12" />
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  v-if="row.canOpen && !menuSearch.trim()"
+                  class="h-7 w-7 shrink-0 cursor-pointer justify-center p-0"
+                  :title="t('expressionInput.open', { name: row.suggestion.path })"
+                  :aria-label="t('expressionInput.open', { name: row.suggestion.path })"
+                  @select="(e: Event) => onOpenSelect(e, row.suggestion.path)"
+                >
+                  <ChevronRight :size="12" />
+                </DropdownMenuItem>
+              </div>
+            </template>
+            <p v-else class="px-2 py-1.5 text-xs text-muted-foreground">
+              {{ menuSearch.trim() ? t('expressionInput.noMatches') : t('expressionInput.empty') }}
+            </p>
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
+  </IconTooltip>
 </template>

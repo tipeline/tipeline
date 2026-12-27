@@ -1,10 +1,13 @@
 <script setup lang="ts" generic="U extends ZodAny">
 import type { ZodAny } from 'zod'
 import type { Config, ConfigItem, Shape } from './interface'
-import { computed } from 'vue'
+import type { FunctionalComponent } from 'vue'
+import { computed, inject } from 'vue'
 import { DEFAULT_ZOD_HANDLERS, INPUT_COMPONENTS } from './constant'
 import useDependencies from './dependencies'
-import { defaultVariableType } from './utils'
+import { beautifyObjectName, defaultVariableType } from './utils'
+import FieldAssist from '@/components/agent/FieldAssist.vue'
+import { assistKind, FIELD_ASSIST } from '@/utils/fieldAssist'
 
 const props = defineProps<{
   fieldName: string
@@ -41,24 +44,44 @@ const effectiveConfig = computed(() => {
     ? { ...own, variableType }
     : config
 })
+
+// In a step's window, code and text fields can be rewritten by the Assistant.
+const assist = inject(FIELD_ASSIST, null)
+const kind = computed(() => {
+  const step = assist?.step.value
+  return step ? assistKind(step.group, step.name, props.fieldName, props.config as ConfigItem | undefined) : null
+})
+// Only the slot: any other field renders as it always did.
+const Passthrough: FunctionalComponent = (_, { slots }) => slots.default?.()
+const assistProps = computed(() => {
+  const config = effectiveConfig.value as ConfigItem | undefined
+  return {
+    fieldName: props.fieldName,
+    label: config?.label || beautifyObjectName(props.shape.schema?.description ?? props.fieldName),
+    description: config?.description,
+    kind: kind.value!,
+    disabled: isDisabled.value,
+  }
+})
 </script>
 
 <template>
-  <component
-    :is="isValidConfig(config)
-      ? typeof config.component === 'string'
-        ? INPUT_COMPONENTS[config.component!]
-        : config.component
-      : INPUT_COMPONENTS[DEFAULT_ZOD_HANDLERS[shape.type]] "
-    v-if="!isHidden"
-    :field-name="fieldName"
-    :label="shape.schema?.description"
-    :required="isRequired || shape.required"
-    :options="overrideOptions || shape.options"
-    :disabled="isDisabled"
-    :config="effectiveConfig"
-    v-bind="delegatedProps"
-  >
-    <slot />
+  <component :is="kind ? FieldAssist : Passthrough" v-if="!isHidden" v-bind="kind ? assistProps : {}">
+    <component
+      :is="isValidConfig(config)
+        ? typeof config.component === 'string'
+          ? INPUT_COMPONENTS[config.component!]
+          : config.component
+        : INPUT_COMPONENTS[DEFAULT_ZOD_HANDLERS[shape.type]] "
+      :field-name="fieldName"
+      :label="shape.schema?.description"
+      :required="isRequired || shape.required"
+      :options="overrideOptions || shape.options"
+      :disabled="isDisabled"
+      :config="effectiveConfig"
+      v-bind="delegatedProps"
+    >
+      <slot />
+    </component>
   </component>
 </template>

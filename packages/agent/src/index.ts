@@ -10,7 +10,7 @@ export { OpenAIProvider } from '@/providers/OpenAIProvider';
 export type { OpenAIProviderConfig } from '@/providers/OpenAIProvider';
 export { createProvider } from '@/createProvider';
 export type { CreateProviderConfig } from '@/createProvider';
-export { PROVIDERS, PROVIDER_LABELS } from '@/providerNames';
+export { FIELD_EDIT_MODELS, PROVIDERS, PROVIDER_LABELS } from '@/providerNames';
 export type { ProviderName } from '@/providerNames';
 export {
   runAgent,
@@ -56,6 +56,10 @@ export type {
   WorkflowAskTurn,
   WorkflowChange,
 } from '@/WorkflowAsk';
+export { editField, fieldEditSystemPrompt, parseFieldEdit } from '@/FieldEdit';
+export type { FieldEditConfig, FieldEditRequest, FieldEditResult } from '@/FieldEdit';
+export { FIELD_EDIT_MAX_CHARS, fieldEditText, fieldEditValue } from '@/fieldValue';
+export type { FieldEditKind } from '@/fieldValue';
 export { changedSettings, compareWorkflows, keepUntouchedText, restoreHidden, sameWorkflow, withStepIdentifiers, workflowDetails } from '@/workflowChange';
 export type { MisplacedSecret, SettingChanges, StepChange, WorkflowComparison } from '@/workflowChange';
 export {

@@ -103,9 +103,6 @@ const previewLabel = lastRun.label;
 <template>
   <FormField v-slot="slotProps" :name="fieldName">
     <FormItem v-bind="$attrs">
-      <AutoFormLabel v-if="!config?.hideLabel" :required="required">
-        {{ config?.label || beautifyObjectName(label ?? fieldName) }}
-      </AutoFormLabel>
       <FormControl>
         <AutoFormCodeMirrorEditor
           :model-value="slotProps.componentField.modelValue"
@@ -118,7 +115,13 @@ const previewLabel = lastRun.label;
           :preview-html="previewHtml"
           :preview-label="previewLabel"
           @update:model-value="slotProps.componentField['onUpdate:modelValue']"
-        />
+        >
+          <template v-if="!config?.hideLabel" #label>
+            <AutoFormLabel :required="required">
+              {{ config?.label || beautifyObjectName(label ?? fieldName) }}
+            </AutoFormLabel>
+          </template>
+        </AutoFormCodeMirrorEditor>
       </FormControl>
       <FormDescription v-if="config?.description">
         {{ config.description }}

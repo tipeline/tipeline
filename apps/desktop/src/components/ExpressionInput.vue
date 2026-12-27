@@ -69,6 +69,9 @@ const props = withDefaults(
   }
 );
 
+/** `actions`: buttons shown before the `{}` one. */
+defineSlots<{ actions?: () => any }>();
+
 const emit = defineEmits<{
   'update:modelValue': [value: string];
   /** The value is final for now — on blur, after inserting a reference, and on Enter. */
@@ -325,7 +328,7 @@ const fieldStyle = computed(() =>
   <div class="relative min-w-0">
     <div
       ref="fieldRef"
-      :class="fieldClasses"
+      :class="cn(fieldClasses, $slots.actions && hasSuggestions && (size === 'sm' ? 'pr-13' : 'pr-16'), $slots.actions && !hasSuggestions && 'pr-9')"
       :style="fieldStyle"
       :contenteditable="disabled ? 'false' : 'plaintext-only'"
       role="textbox"
@@ -344,16 +347,22 @@ const fieldStyle = computed(() =>
       @compositionend="onCompositionEnd"
       @blur="onBlur"
     />
-    <VariableInsertMenu
-      v-if="hasSuggestions"
-      v-model:open="menuOpen"
-      :suggestions="suggestions ?? []"
-      :disabled="disabled"
-      :icon-size="size === 'sm' ? 12 : 14"
-      :trigger-class="cn('absolute', size === 'sm' ? 'top-1 right-1 h-5 w-5' : 'top-1.5 right-1.5 h-6 w-6')"
-      @trigger-mousedown="onMenuTriggerMouseDown"
-      @closed="onMenuClosed"
-    />
+    <div
+      v-if="hasSuggestions || $slots.actions"
+      :class="cn('absolute flex items-center gap-0.5', size === 'sm' ? 'top-1 right-1' : 'top-1.5 right-1.5')"
+    >
+      <slot name="actions" />
+      <VariableInsertMenu
+        v-if="hasSuggestions"
+        v-model:open="menuOpen"
+        :suggestions="suggestions ?? []"
+        :disabled="disabled"
+        :icon-size="size === 'sm' ? 12 : 14"
+        :trigger-class="size === 'sm' ? 'h-5 w-5' : 'h-6 w-6'"
+        @trigger-mousedown="onMenuTriggerMouseDown"
+        @closed="onMenuClosed"
+      />
+    </div>
     <ul
       v-if="matches.length"
       role="listbox"

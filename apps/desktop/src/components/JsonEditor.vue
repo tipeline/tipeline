@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Braces, Maximize2 } from 'lucide-vue-next';
 import ExpandedEditorDialog from '@/components/ExpandedEditorDialog.vue';
+import IconTooltip from '@/components/IconTooltip.vue';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -47,6 +48,8 @@ const props = withDefaults(
     fill?: boolean;
     /** What a binding can refer to: with `allowBinding`, shows the `{}` insert menu. */
     suggestions?: ExpressionSuggestion[];
+    /** Right under its label (a `gap-1` column): the buttons go up onto the label's last line. */
+    besideLabel?: boolean;
   }>(),
   {
     analyze: undefined,
@@ -58,6 +61,7 @@ const props = withDefaults(
     expandLabel: '',
     fill: false,
     suggestions: undefined,
+    besideLabel: false,
   }
 );
 const emit = defineEmits<{
@@ -99,7 +103,6 @@ function marks(value: string) {
 }
 
 const hasInsertMenu = computed(() => props.allowBinding && props.suggestions !== undefined);
-const buttonCount = computed(() => (hasInsertMenu.value ? 1 : 0) + (props.expandLabel ? 1 : 0));
 
 const lineHeight = 18;
 const extensions = computed(() => {
@@ -123,8 +126,7 @@ const extensions = computed(() => {
             }),
         overflow: 'auto',
       },
-      // Room for the buttons on the first line.
-      '.cm-content': { padding: `4px ${buttonCount.value ? buttonCount.value * 22 : 0}px 4px 0` },
+      '.cm-content': { padding: '4px 0' },
       '.cm-gutters': { display: 'none' },
       '.cm-activeLine': { backgroundColor: 'transparent' },
       // A binding's own color wins over the string color around it.
@@ -180,55 +182,57 @@ function onExpandedChange(open: boolean) {
 
 <template>
   <div :class="cn('flex flex-col gap-1 min-w-0', fill && 'h-full')">
+    <!-- Above the editor, never over it: buttons on top of the text would cover its first line. -->
+    <div v-if="hasInsertMenu || expandLabel" :class="cn('flex shrink-0 items-center gap-0.5 self-end', besideLabel && '-mt-5.5')">
+      <!-- The tooltip is on a box around the menu, which would take its position from it otherwise. -->
+      <IconTooltip v-if="hasInsertMenu" :label="t('expressionInput.insert')">
+        <span class="inline-flex size-5">
+          <DropdownMenu v-model:open="menuOpen">
+            <DropdownMenuTrigger
+              type="button"
+              class="inline-flex size-full items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              :aria-label="t('expressionInput.insert')"
+            >
+              <Braces :size="12" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="max-h-72" @close-auto-focus="onMenuCloseAutoFocus">
+              <template v-if="suggestions && suggestions.length > 0">
+                <DropdownMenuItem
+                  v-for="s in suggestions"
+                  :key="s.path"
+                  class="cursor-pointer gap-3 text-xs"
+                  @select="pendingPath = s.path"
+                >
+                  <span class="flex-1 truncate font-mono">{{ s.path }}</span>
+                  <span v-if="s.detail" class="shrink-0 text-muted-foreground">{{ s.detail }}</span>
+                </DropdownMenuItem>
+              </template>
+              <p v-else class="px-2 py-1.5 text-xs text-muted-foreground">{{ t('expressionInput.empty') }}</p>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </span>
+      </IconTooltip>
+      <IconTooltip v-if="expandLabel" :label="t('builder.expand.title')">
+        <button
+          type="button"
+          class="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          :aria-label="t('builder.expand.title')"
+          @click="expand"
+        >
+          <Maximize2 :size="12" />
+        </button>
+      </IconTooltip>
+    </div>
     <div
       :class="
         cn(
-          'json-editor relative rounded-md border bg-white dark:bg-input/30 shadow-xs overflow-hidden transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]',
+          'json-editor rounded-md border bg-white dark:bg-input/30 shadow-xs overflow-hidden transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]',
           parseError ? 'border-destructive' : 'border-input',
           fill && 'flex-1 min-h-0 [&_.cm-editor]:h-full'
         )
       "
       :aria-invalid="!!parseError"
     >
-      <DropdownMenu v-if="hasInsertMenu" v-model:open="menuOpen">
-        <DropdownMenuTrigger
-          type="button"
-          :class="
-            cn(
-              'absolute top-1 z-10 inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              expandLabel ? 'right-6' : 'right-1'
-            )
-          "
-          :title="t('expressionInput.insert')"
-          :aria-label="t('expressionInput.insert')"
-        >
-          <Braces :size="12" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="max-h-72" @close-auto-focus="onMenuCloseAutoFocus">
-          <template v-if="suggestions && suggestions.length > 0">
-            <DropdownMenuItem
-              v-for="s in suggestions"
-              :key="s.path"
-              class="cursor-pointer gap-3 text-xs"
-              @select="pendingPath = s.path"
-            >
-              <span class="flex-1 truncate font-mono">{{ s.path }}</span>
-              <span v-if="s.detail" class="shrink-0 text-muted-foreground">{{ s.detail }}</span>
-            </DropdownMenuItem>
-          </template>
-          <p v-else class="px-2 py-1.5 text-xs text-muted-foreground">{{ t('expressionInput.empty') }}</p>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <button
-        v-if="expandLabel"
-        type="button"
-        class="absolute top-1 right-1 z-10 inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        :title="t('builder.expand.title')"
-        :aria-label="t('builder.expand.title')"
-        @click="expand"
-      >
-        <Maximize2 :size="12" />
-      </button>
       <Codemirror
         :model-value="text"
         :placeholder="placeholder"

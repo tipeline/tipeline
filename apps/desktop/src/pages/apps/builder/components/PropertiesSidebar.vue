@@ -621,7 +621,12 @@ function saveState() {
 
                 <Separator />
                 <div v-for="field in fields" :key="field.key" class="flex flex-col gap-1">
-                  <Label class="text-xs flex items-center gap-1">
+                  <!-- Plain text flow, so the fx follows the last word when a long name wraps.
+                       JSON and data: room at the end for the editor's buttons, on the last line. -->
+                  <Label
+                    class="block text-xs leading-4"
+                    :class="{ 'pr-6': field.type === 'json', 'pr-12': field.type === 'data' }"
+                  >
                     {{ t(`builder.props.${field.label}`) }}
                     <BindingHint v-if="isBindable(field)" />
                   </Label>
@@ -707,6 +712,7 @@ function saveState() {
                   <!-- JSON (and data: JSON written in, or one binding), expandable to full screen -->
                   <JsonEditor
                     v-else-if="field.type === 'json' || field.type === 'data'"
+                    beside-label
                     :model-value="propText(field)"
                     :analyze="bindingAnalyzer"
                     :allow-binding="field.type === 'data'"
