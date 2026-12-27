@@ -18,22 +18,24 @@ the lockfile). So we wait for:
 - **electron-builder 27** (stable). `app-builder-lib@27.0.0-alpha.18` requires `tar ^8.0.2`
   (electron-builder PRs #10687, #10703). A major: read the v27 migration notes, then build the
   installers on each platform.
-- **@capacitor/cli 9.1.2 or later** (stable). Capacitor issue #8780 was closed as fixed on
-  2026-12-07; the fix is in the 9.x nightlies. `apps/mobile` is on Capacitor 8.6.0, so this is a
+- **@capacitor/cli 9**: out now (9.2.1 takes `tar ^8.0.2`, checked 2026-12-27), so this one can be
+  done. `apps/mobile` is on Capacitor 8.6.0, so this is a
   major upgrade too (`npx cap sync`, then an iOS and Android build).
 
 When both are out: upgrade them, check `npm ls tar` shows only tar 8, and confirm `tar` is gone
 from `npm audit`. node-gyp 13 (tar 8) needs Node 24.15 or later; `.nvmrc` says `24`.
 
-### Other `npm audit` entries waiting on upstream (checked 2026-12-11)
+### Other `npm audit` entries waiting on upstream (checked 2026-12-27)
 
-Our direct dependencies are already at their latest versions here; the fix has to come from a
-new release. npm `overrides` don't help in this repo: npm only applies them when the whole
+Our direct dependencies are already at their latest versions here (except `bullmq`, see the
+table); the fix has to come from a new release. npm `overrides` don't help in this repo: npm only applies them when the whole
 lockfile is regenerated (about 270 unrelated package changes).
 
 | Advisory | Comes from | Waiting for |
 |---|---|---|
-| `css-what` < 8.1 (production: Core's html actions) | `cheerio` 1.2.0 → `cheerio-select` 2.1.0 (`css-what ^6`) | a `cheerio-select` / `cheerio` release on `css-select` 7 |
+| `parse5` 7, `domutils` 3 (high), `css-what` 6 (production: Core's html actions) | `cheerio` 1.2.0 (`parse5 ^7.3`, `domutils ^3.2`) → `cheerio-select` 2.1.0 (`css-what ^6`) | a `cheerio` release on `parse5` 8.1.1, `domutils` 4.1 and `css-select` 7. A page made for it can slow down or crash a workflow's HTML step |
+| `semver` 7.7 (production) | `electron-updater` 6.8.11 (`~7.7.3`) | an `electron-updater` release |
+| `cron-parser` 4, `semver` 7 (production, only with a Redis queue) | `bullmq` 5 | nothing: `bullmq` 6 has both fixes. A major, to try against a real Redis |
 | `minimatch` 10 (production) | `archiver` 8.0.0 → `readdir-glob ^3` | an `archiver` release on `readdir-glob` 4 |
 | `glob` 7 (production) | `puppeteer-extra-plugin-stealth` 2.11.2 → `rimraf` 3 | nothing (no release since 2023). Not reachable: `rimraf` only deletes the temporary browser profile, whose name has no wildcards, and passes no `ignore` patterns. Reconsider only if a Puppeteer upgrade breaks the plugin or sites start blocking it |
 | `glob` 13, `minimatch` 10 (dev) | `@vue/test-utils` 2.6.0 → `js-beautify` 2.0.3 | a `js-beautify` release on `editorconfig` 4 / `glob` 14 |

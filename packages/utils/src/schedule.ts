@@ -1,5 +1,5 @@
 import * as chrono from 'chrono-node';
-import cronParser from 'cron-parser';
+import { CronExpressionParser, type CronExpression } from 'cron-parser';
 import cronstrue from 'cronstrue/i18n.js';
 
 /**
@@ -56,10 +56,43 @@ export function cronHasSeconds(cron: string): boolean {
   return cron.trim().split(/\s+/).length === 6;
 }
 
+/**
+ * A cron without values listed twice in a field ("0,7" is Sunday twice, "1-5,3" has 3 twice).
+ * The scheduler runs these, but cron-parser refuses them since version 5.
+ */
+function withoutRepeats(cron: string): string {
+  const fields = cron.trim().split(/\s+/);
+  const names = ['second', 'minute', 'hour', 'dayOfMonth', 'month', 'dayOfWeek'] as const;
+  const offset = names.length - fields.length;
+  return fields
+    .map((field, i) => {
+      // L, W and # aren't plain values: left for the parser to judge.
+      if (!field.includes(',') || /[LW#?]/i.test(field.replace(CRON_NAMES, '0'))) return field;
+      const values = field.split(',').flatMap((item) => {
+        const alone = fields.map((_, j) => (j === i ? item : '*')).join(' ');
+        return CronExpressionParser.parse(alone).fields[names[i + offset]].values.map(Number);
+      });
+      const isWeekday = i === fields.length - 1;
+      return [...new Set(values.map((v) => (isWeekday ? v % 7 : v)))].join(',');
+    })
+    .join(' ');
+}
+
+/** Reads a cron, to walk its times from `from`. Throws when it isn't valid. */
+export function readCron(cron: string, from: Date = new Date()): CronExpression {
+  try {
+    return CronExpressionParser.parse(cron, { currentDate: from });
+  } catch (error) {
+    const plain = withoutRepeats(cron);
+    if (plain === cron.trim()) throw error;
+    return CronExpressionParser.parse(plain, { currentDate: from });
+  }
+}
+
 /** The next `count` times a cron fires after `from`. Empty when it can't be read. */
 export function nextCronRuns(cron: string, count = 3, from: Date = new Date()): Date[] {
   try {
-    const it = cronParser.parseExpression(cron.trim(), { currentDate: from });
+    const it = readCron(cron.trim(), from);
     const runs: Date[] = [];
     for (let i = 0; i < count; i++) runs.push(it.next().toDate());
     return runs;

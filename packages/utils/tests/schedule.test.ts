@@ -5,6 +5,7 @@ import {
   describeCron,
   describeInterval,
   isCronExpression,
+  readCron,
   nextCronRuns,
   nextIntervalRuns,
   parseSchedule,
@@ -200,5 +201,28 @@ describe('one-time schedules', () => {
     expect(errorOf('tomorrow at 8am please')).toBe('unrecognized');
     expect(errorOf('whenever you like')).toBe('unrecognized');
     expect(errorOf('   ')).toBe('empty');
+  });
+});
+
+describe('crons that list a value twice', () => {
+  const from = new Date(2026, 0, 31, 10, 0, 30);
+
+  // The scheduler runs these, so their next times must keep showing.
+  it.each([
+    ['0 9 * * 0,7', '0 9 * * 0'],
+    ['0 9 * * 5-7,0', '0 9 * * 0,5,6'],
+    ['0 9 * * 1-5,mon', '0 9 * * 1-5'],
+    ['1-5,3 * * * *', '1-5 * * * *'],
+    ['*/10,30 * * * *', '*/10 * * * *'],
+    ['*/20,40 0 9 1,1 jan,1 *', '*/20 0 9 1 1 *'],
+  ])('reads "%s" as "%s"', (repeated, plain) => {
+    expect(checkCron(repeated, from)).toEqual({ ok: true });
+    expect(nextCronRuns(repeated, 10, from)).toEqual(nextCronRuns(plain, 10, from));
+    expect(nextCronRuns(repeated, 10, from)).toHaveLength(10);
+    expect(readCron(repeated, from).prev().toDate()).toEqual(readCron(plain, from).prev().toDate());
+  });
+
+  it.each(['0 9 * * 1,1,9', '61,61 * * * *'])('still refuses "%s"', (cron) => {
+    expect(() => readCron(cron, from)).toThrow();
   });
 });
