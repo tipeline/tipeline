@@ -57,6 +57,13 @@ describe('parseFieldEdit', () => {
     expect(parseFieldEdit('<value></value>').value).toBe('');
     expect(parseFieldEdit('<value>\nreturn 1; // <note>x</note>')).toEqual({ note: '' });
   });
+  it('reads a long reply full of unclosed tags quickly', () => {
+    const start = Date.now();
+    expect(parseFieldEdit('<note>a'.repeat(100_000))).toEqual({ note: '' });
+    expect(parseFieldEdit('<value>x</value>' + '<context>a'.repeat(100_000))).toEqual({ value: 'x', note: '' });
+    expect(Date.now() - start).toBeLessThan(1000);
+  });
+
   it('leaves a <note> inside the value alone', () => {
     expect(parseFieldEdit('<value><note>hi</note></value>')).toEqual({ value: '<note>hi</note>', note: '' });
   });
