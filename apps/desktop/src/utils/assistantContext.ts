@@ -8,6 +8,7 @@ import {
   type WorkflowContextRunStep,
   type WorkflowContextStep,
 } from '@tipeline/agent/workflow-context';
+import { compareWorkflows, workflowDetails, type StepChange } from '@tipeline/agent/workflow-change';
 import { countWithDescendants } from '@/utils/rowNumbering';
 import { stepName } from '@/utils/stepName';
 
@@ -25,6 +26,8 @@ export interface AssistantContextSummary {
   step?: { identifier: string; row?: number; action: string } | null;
   /** The last run's (builder) or the run's (run page) status. */
   runStatus?: string | null;
+  /** Which run that is (run page). */
+  runIdentifier?: string | null;
   /** The step the run failed on, as `group.name`. */
   failedStep?: string | null;
   unsaved?: boolean;
@@ -37,6 +40,10 @@ export interface AssistantContextSource {
   build: () => Promise<WorkflowContext | null>;
   /** Forgets the picked step: the bar's × on it. */
   clearStep?: () => void;
+  /** The workflow the context is about, with its real values: what a change is compared with. */
+  snapshot?: () => any;
+  /** Puts an edited workflow in the builder; `code` when its YAML editor is open instead. */
+  apply?: (source: any) => 'applied' | 'code';
 }
 
 function childrenOf(item: any): any[] | null {
@@ -188,13 +195,99 @@ export function buildWorkflowContext(input: WorkflowContextInput): WorkflowConte
     workflow: {
       identifier: input.identifier,
       name: input.name,
-      yaml: yaml.dump(masked, { noRefs: true, lineWidth: 120 }),
+      yaml: sourceYaml(masked),
       ...(input.unsaved ? { unsaved: true } : {}),
     },
     outline: workflowOutline(source?.pipeline?.actions, input.actionTitle),
     selectedStep: contextStep(source, input.selectedStep),
     run: contextRun(input.pipeline),
   });
+}
+
+/** One part of a proposed change as its card lists it: a step, the variables or the details. */
+export interface ChangePart {
+  key: string;
+  kind: StepChange['kind'];
+  /** Its row in the builder: in the new workflow, or the old one for a removed step. */
+  row?: number;
+  /** The step's title as the builder shows it; none for variables and details. */
+  title?: string;
+  section: 'step' | 'variables' | 'details';
+  /** YAML to compare; the same on both sides for a step that only moved. */
+  before: string;
+  after: string;
+}
+
+/** Long text isn't folded into shorter lines: a model copying those out moves the line breaks. */
+export function sourceYaml(source: unknown): string {
+  return yaml.dump(source, { noRefs: true, lineWidth: -1 });
+}
+
+const partYaml = (value: any): string => {
+  if (value === undefined) return '';
+  if (Array.isArray(value)) return value.length ? sourceYaml(value).trimEnd() : '';
+  // The identifier only ties the step to its row; it says nothing to the reader.
+  const { identifier: _identifier, ...rest } = value;
+  return sourceYaml(rest).trimEnd();
+};
+
+/** What a proposed change touches, secrets masked on both sides. */
+export function changeParts(base: any, proposed: any, actionTitle?: ActionTitle): ChangePart[] {
+  const before = maskWorkflowSource(base);
+  // Masked again: the model may have written a credential out from the request.
+  const after = maskWorkflowSource(proposed);
+  const comparison = compareWorkflows(before, after);
+  const parts: ChangePart[] = comparison.steps.map((change) => {
+    const found = findStep((change.kind === 'removed' ? before : after)?.pipeline?.actions, change.identifier);
+    const step = change.after ?? change.before;
+    const names = actionTitle && step?.group ? actionTitle(step.group, step.name) : null;
+    return {
+      key: change.identifier,
+      kind: change.kind,
+      section: 'step',
+      row: found?.row,
+      title:
+        stepName(step, names?.action) ||
+        (names ? [names.group, names.action].filter(Boolean).join(' · ') : actionName(step)),
+      before: partYaml(change.before),
+      after: partYaml(change.after),
+    };
+  });
+  if (comparison.variables) {
+    parts.push({
+      key: ':variables',
+      kind: 'changed',
+      section: 'variables',
+      before: partYaml(before?.pipeline?.variables ?? []),
+      after: partYaml(after?.pipeline?.variables ?? []),
+    });
+  }
+  if (comparison.details) {
+    parts.push({
+      key: ':details',
+      kind: 'changed',
+      section: 'details',
+      before: partYaml(workflowDetails(before)),
+      after: partYaml(workflowDetails(after)),
+    });
+  }
+  return parts;
+}
+
+/**
+ * Whether an applied change was taken back (undone, or edited back by hand): everything it
+ * touched is in the workflow now as it was before it.
+ */
+export function changeTakenBack(base: any, proposed: any, now: any): boolean {
+  const touched = compareWorkflows(maskWorkflowSource(base), maskWorkflowSource(proposed));
+  const since = compareWorkflows(base, now);
+  const differs = new Set(since.steps.map((step) => step.identifier));
+  // A step the change added is in neither, so it doesn't differ once it's gone.
+  return (
+    !touched.steps.some((step) => differs.has(step.identifier)) &&
+    !(touched.variables && since.variables) &&
+    !(touched.details && since.details)
+  );
 }
 
 /** What a chat message or the page is about, enough to tell two apart. */

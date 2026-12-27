@@ -2465,7 +2465,7 @@
       "placeholder": "Ask about this workflow…",
       "placeholderRun": "Ask about this run…",
       "emptyTitle": "Ask about this workflow",
-      "emptyDescription": "What it does, why a run failed, what to change. I can read it but not change it.",
+      "emptyDescription": "What it does, why a run failed, or what to change. You review every change before it's applied.",
       "unavailable": "Couldn't read the workflow on this page. Try again once it has loaded.",
       "nowLooking": "Now looking at {name} · {kind}",
       "chips": {
@@ -2474,8 +2474,38 @@
         "explainRun": "Explain this run",
         "step": "What does step {row} do?",
         "inputs": "Which inputs does it need?",
-        "action": "Is there an action that"
+        "action": "Is there an action that",
+        "addStep": "Add a step that"
       }
+    },
+    "change": {
+      "title": "Change to {name}",
+      "step": "Step {row} · {title}",
+      "section": {
+        "variables": "Variables",
+        "details": "Name and details"
+      },
+      "kind": {
+        "added": "added",
+        "removed": "removed",
+        "changed": "changed",
+        "moved": "moved"
+      },
+      "movedNote": "Same settings, another place in the workflow.",
+      "unrelated": "Also changes {steps}, which you didn't ask for.",
+      "apply": "Apply",
+      "discard": "Discard",
+      "askAgain": "Ask again",
+      "stale": "The workflow changed since this was proposed, so it can't be applied. Ask again to start from how it is now.",
+      "state": {
+        "applied": "Applied. Undo in the builder takes it back.",
+        "discarded": "Discarded",
+        "replaced": "Replaced by a newer change below"
+      },
+      "hiddenMoved": "Couldn't apply the change: a hidden value isn't where it was",
+      "codeOpen": "Save or discard your YAML edits first, then apply the change.",
+      "fix": "Fix with Assistant",
+      "fixPrompt": "Fix the step that failed"
     }
   },
   "jsonEditor": {

@@ -47,8 +47,17 @@ export {
   CANNOT_DO_TOOL,
 } from '@/DraftLoop';
 export type { DraftLoopConfig, DraftProgress } from '@/DraftLoop';
-export { askAboutWorkflow, workflowAskSystemPrompt, ASK_MCP_TOOLS } from '@/WorkflowAsk';
-export type { WorkflowAskConfig, WorkflowAskTurn } from '@/WorkflowAsk';
+export { askAboutWorkflow, workflowAskSystemPrompt, ASK_MCP_TOOLS, PROPOSE_CHANGE_TOOL } from '@/WorkflowAsk';
+export type {
+  EarlierChangeState,
+  PendingChange,
+  WorkflowAskConfig,
+  WorkflowAskResult,
+  WorkflowAskTurn,
+  WorkflowChange,
+} from '@/WorkflowAsk';
+export { changedSettings, compareWorkflows, keepUntouchedText, restoreHidden, sameWorkflow, withStepIdentifiers, workflowDetails } from '@/workflowChange';
+export type { MisplacedSecret, SettingChanges, StepChange, WorkflowComparison } from '@/workflowChange';
 export {
   capWorkflowContext,
   maskWorkflowSource,

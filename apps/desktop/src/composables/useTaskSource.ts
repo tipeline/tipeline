@@ -166,7 +166,10 @@ export function useTaskSource(identifier: string, task: Ref<Task | null>) {
   });
 
   watch(isDirty, (dirty) => {
-    if (!dirty) return;
+    if (dirty) scheduleAutoSave();
+  });
+
+  function scheduleAutoSave() {
     if (autoSaveTimer) clearTimeout(autoSaveTimer);
     autoSaveTimer = setTimeout(async () => {
       if (isDirty.value && parsedSource.value) {
@@ -177,12 +180,20 @@ export function useTaskSource(identifier: string, task: Ref<Task | null>) {
         }, 2000);
       }
     }, 1500);
-  });
+  }
 
   async function onSave() {
     history.record();
+    const sent = parsedSource.value;
     try {
-      const response = await updateSource(identifier, parsedSource.value);
+      const response = await updateSource(identifier, sent);
+      if (parsedSource.value !== sent) {
+        // Replaced while it was being saved (an undo, a change from the Assistant): keep the
+        // newer one and save that too.
+        markDirty();
+        scheduleAutoSave();
+        return;
+      }
       if (response?.source) {
         parsedSource.value = JSON.parse(response.source);
         history.sync();
@@ -474,6 +485,19 @@ export function useTaskSource(identifier: string, task: Ref<Task | null>) {
     if (history.redo()) markDirty();
   }
 
+  /**
+   * Puts a change the user applied from the Assistant in the editor: one undo step, saved
+   * like any edit. Not while the YAML editor is open, whose text would then overwrite it.
+   */
+  function applySource(next: any): 'applied' | 'code' {
+    if (viewMode.value === 'code') return 'code';
+    history.record(); // edits not saved yet stay a step of their own
+    parsedSource.value = JSON.parse(JSON.stringify(next));
+    history.record();
+    markDirty();
+    return 'applied';
+  }
+
   const activeVariables = computed(() =>
     isDebug.value
       ? parsedSourceDebug.value?.pipeline?.variables ?? []
@@ -505,6 +529,7 @@ export function useTaskSource(identifier: string, task: Ref<Task | null>) {
     canRedo,
     onUndo,
     onRedo,
+    applySource,
     onRun,
     onNext,
     onPause,

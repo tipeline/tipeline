@@ -2465,7 +2465,7 @@
       "placeholder": "Pregunta sobre este flujo de trabajo…",
       "placeholderRun": "Pregunta sobre esta ejecución…",
       "emptyTitle": "Pregunta sobre este flujo de trabajo",
-      "emptyDescription": "Qué hace, por qué falló una ejecución, qué cambiar. Puedo leerlo, pero no cambiarlo.",
+      "emptyDescription": "Qué hace, por qué falló una ejecución o qué cambiar. Revisas cada cambio antes de aplicarlo.",
       "unavailable": "No se pudo leer el flujo de trabajo de esta página. Inténtalo de nuevo cuando haya cargado.",
       "nowLooking": "Ahora viendo {name} · {kind}",
       "chips": {
@@ -2474,8 +2474,38 @@
         "explainRun": "Explica esta ejecución",
         "step": "¿Qué hace el paso {row}?",
         "inputs": "¿Qué entradas necesita?",
-        "action": "¿Hay una acción que"
+        "action": "¿Hay una acción que",
+        "addStep": "Añade un paso que"
       }
+    },
+    "change": {
+      "title": "Cambio en {name}",
+      "step": "Paso {row} · {title}",
+      "section": {
+        "variables": "Variables",
+        "details": "Nombre y detalles"
+      },
+      "kind": {
+        "added": "añadido",
+        "removed": "eliminado",
+        "changed": "cambiado",
+        "moved": "movido"
+      },
+      "movedNote": "Los mismos ajustes, en otro lugar del flujo de trabajo.",
+      "unrelated": "También cambia {steps}, que no pediste.",
+      "apply": "Aplicar",
+      "discard": "Descartar",
+      "askAgain": "Preguntar de nuevo",
+      "stale": "El flujo de trabajo cambió desde esta propuesta, así que no se puede aplicar. Pregunta de nuevo para partir de cómo está ahora.",
+      "state": {
+        "applied": "Aplicado. Deshacer en el editor lo revierte.",
+        "discarded": "Descartado",
+        "replaced": "Sustituido por un cambio más reciente abajo"
+      },
+      "hiddenMoved": "No se pudo aplicar el cambio: un valor oculto no está donde estaba",
+      "codeOpen": "Guarda o descarta primero tus cambios en el YAML y luego aplica el cambio.",
+      "fix": "Corregir con el Asistente",
+      "fixPrompt": "Corrige el paso que falló"
     }
   },
   "jsonEditor": {

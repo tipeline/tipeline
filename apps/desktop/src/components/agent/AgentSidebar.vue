@@ -131,10 +131,16 @@ const suggestions = computed<Array<{ text: string; fill?: boolean }>>(() => {
   const context = agentStore.context;
   if (!context || agentStore.contextOff) return [];
   const list: Array<{ text: string; fill?: boolean }> = [];
-  if (context.runStatus === 'failed') list.push({ text: t('agent.context.chips.whyFailed') });
+  if (context.runStatus === 'failed') {
+    list.push({ text: t('agent.context.chips.whyFailed') });
+    list.push({ text: t('agent.change.fixPrompt') });
+  }
   list.push({ text: context.kind === 'run' ? t('agent.context.chips.explainRun') : t('agent.context.chips.explain') });
   if (context.step?.row) list.push({ text: t('agent.context.chips.step', { row: context.step.row }) });
-  if (context.kind === 'workflow') list.push({ text: t('agent.context.chips.inputs') });
+  if (context.kind === 'workflow') {
+    list.push({ text: t('agent.context.chips.inputs') });
+    list.push({ text: t('agent.context.chips.addStep'), fill: true });
+  }
   list.push({ text: t('agent.context.chips.action'), fill: true });
   return list;
 });

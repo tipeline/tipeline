@@ -4,11 +4,13 @@ import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { format, formatDistanceToNow, isToday, isTomorrow } from 'date-fns';
-import { CheckIcon } from 'lucide-vue-next';
+import { BotIcon, CheckIcon } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import type { TaskItem } from '@/config/tables/TasksList';
 import type { ScheduleItem } from '@/config/tables/SchedulesList';
 import { useInbox } from '@/composables/useInbox';
+import { useAgentStore } from '@/store/agentStore';
+import { useConnectionStore } from '@/store/connectionStore';
 import type { AlertItem } from '@/store/alertsStore';
 import { useTaskExecution } from '@/composables/useTaskExecution';
 import { HOME_HEADING, HOME_HEADING_ROW, HOME_LINK } from '@/config/homeStyles';
@@ -30,6 +32,8 @@ const { approvals, alerts, failing, missed, count, dismiss, dismissMissed } = us
 );
 const { executeTask } = useTaskExecution();
 const alertActions = useAlertActions();
+const agentStore = useAgentStore();
+const connectionStore = useConnectionStore();
 
 type Kind = 'approval' | 'alert' | 'failed' | 'missed';
 type Row = {
@@ -40,6 +44,8 @@ type Row = {
   at: string | null;
   primary: { label: string; run: () => void };
   secondary?: { label: string; run: () => void };
+  /** Opens the failed run and asks the Assistant for a fix. */
+  fix?: () => void;
 };
 
 // How many of the latest runs failed one after another.
@@ -118,6 +124,15 @@ const rows = computed<Row[]>(() => {
         at: task.last_run_at,
         primary: { label: t('dashboard.needs.openRun'), run: () => openFailedRun(task) },
         secondary: { label: t('dashboard.needs.dismiss'), run: () => dismiss(task) },
+        // A Server's Assistant takes no run to look at yet.
+        fix:
+          task.last_run_identifier && !connectionStore.isRemote
+            ? () =>
+                void agentStore.fixRun({
+                  taskIdentifier: task.identifier,
+                  pipelineIdentifier: task.last_run_identifier!,
+                })
+            : undefined,
       };
     }),
     ...missed.value.map((schedule) => ({
@@ -190,6 +205,16 @@ function nextLabel(iso: string): string {
         <span class="text-xs text-muted-foreground shrink-0 w-28 text-right">{{ ago(row.at) }}</span>
         <div class="flex items-center gap-1.5 shrink-0">
           <Button size="sm" @click="row.primary.run()">{{ row.primary.label }}</Button>
+          <Button
+            v-if="row.fix"
+            size="sm"
+            variant="outline"
+            :disabled="agentStore.busyThinking"
+            data-testid="needs-fix"
+            @click="row.fix()"
+          >
+            <BotIcon class="w-4 h-4" /> {{ t('agent.change.fix') }}
+          </Button>
           <Button v-if="row.secondary" size="sm" variant="outline" @click="row.secondary.run()">
             {{ row.secondary.label }}
           </Button>

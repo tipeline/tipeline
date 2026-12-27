@@ -193,12 +193,27 @@ Ask what the workflow does, why a run failed, which inputs it needs, or whether 
 
 The chat stays when you open another workflow or run. A **Now looking at …** line then marks where the earlier messages end. To start over, click **New chat** at the top of the panel.
 
-The Assistant only reads here: it can't change, save or run the workflow. When you ask for a change, it says what to change so you can do it in the builder.
-
 - **Don't use** sends your next question without the workflow, for example to run something else.
 - Secret values never reach the AI provider: secret and connection variables, credentials typed into a step and hidden run values all show as `[hidden]`.
 - A very long workflow or run is cut to fit; the bar then says **trimmed**.
 - On a Server workspace the bar doesn't appear yet.
+
+### Changing the workflow
+
+Ask for a change, such as *make the timeout 60 seconds* or *add a step that logs the result*, and the Assistant answers with a card: what the change does, each step it adds, removes, moves or edits, and the lines that differ. Nothing changes until you click **Apply**.
+
+- **Apply** puts the change in the builder as one undo step, so **⌘Z** (Ctrl+Z) takes all of it back. The builder scrolls to the steps that changed and outlines them for a few seconds, then saves as usual, and the [Versions](/desktop/builder#versions) tab keeps the previous copy. From a run's page, **Apply** opens the workflow's builder first.
+- **Discard** leaves the workflow as it is.
+- Before you see a change, Core checks it the way a real run would. Problems the workflow already had don't block it. After three failed tries you get the problems instead of a change.
+- When the change touches a step, a variable or the workflow's name or description and you didn't ask for it, the card says so: **Also changes Step 2 · Send email, which you didn't ask for.**
+- A follow-up such as *also log the result* builds on a change you haven't applied yet. The new card replaces the earlier one.
+- If you edit the workflow after a change was proposed, **Apply** refuses it. Click **Ask again** to start from the workflow as it is now.
+- Hidden values stay where they are. The Assistant can't copy a password to another step; it uses a variable instead.
+- A workflow too long to send whole can be asked about but not changed; the Assistant says what to edit.
+
+### Fixing a failed run
+
+Click **Fix with Assistant** by the failed step on a run's page, or next to a failed workflow in **Needs you** on Home. The Assistant opens on that run and proposes a change to the workflow. When the cause is outside the workflow, such as a server that's down, it says that instead. The run itself never changes: apply the fix, then run the workflow again.
 
 ## The Assistant page
 

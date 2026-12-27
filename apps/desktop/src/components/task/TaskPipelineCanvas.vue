@@ -109,6 +109,9 @@ watch([isDialogOpen, actionParams], ([open, params]) => {
   if (open && params?.identifier && assistantSelectedStep) assistantSelectedStep.value = params.identifier;
 });
 
+// Steps a change applied from the Assistant just touched, marked for a moment.
+const changedSteps = inject('changedSteps', null);
+
 function tryReopenPendingAction() {
   if (!pendingOpenActionId?.value) return;
   const match = localItems.value.find((item) => item.identifier === pendingOpenActionId.value);
@@ -649,6 +652,7 @@ function onOpenSubtaskBuilder(item) {
         :class="{
           relative: isNested,
           'drop-preview': isPreview(item),
+          'step-changed': changedSteps?.has(item.identifier),
           hidden: endZoneBox && isPreview(item),
         }"
       >
@@ -753,6 +757,28 @@ function onOpenSubtaskBuilder(item) {
   outline: 1px dashed var(--primary);
   outline-offset: 2px;
   border-radius: var(--radius);
+}
+
+/* A step a change from the Assistant just touched: outlined, then fading out
+   (as long as useChangedSteps keeps it marked). */
+.draggable-item.step-changed > .relative > :deep([data-slot='card']) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  animation: step-changed 4s ease-in forwards;
+}
+@keyframes step-changed {
+  0%,
+  60% {
+    outline-color: var(--primary);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draggable-item.step-changed > .relative > :deep([data-slot='card']) {
+    animation: none;
+  }
 }
 
 .nested-children {

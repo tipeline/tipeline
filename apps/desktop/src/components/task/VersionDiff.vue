@@ -4,7 +4,12 @@ import { useI18n } from 'vue-i18n';
 import { lineDiff, countChanges, type DiffLine } from '@/utils/lineDiff';
 import { cn } from '@/lib/utils';
 
-const props = defineProps<{ before: string; after: string }>();
+const props = defineProps<{
+  before: string;
+  after: string;
+  /** For a narrow place: no line numbers or line counts, as tall as its lines. */
+  compact?: boolean;
+}>();
 
 const { t } = useI18n();
 
@@ -37,8 +42,8 @@ const SIGN = { same: ' ', added: '+', removed: '−' };
 </script>
 
 <template>
-  <div class="flex flex-col min-h-0 h-full">
-    <div class="flex items-center gap-3 px-4 py-2 text-xs border-b shrink-0">
+  <div class="flex flex-col min-h-0" :class="{ 'h-full': !compact }">
+    <div v-if="!compact" class="flex items-center gap-3 px-4 py-2 text-xs border-b shrink-0">
       <span v-if="!counts.added && !counts.removed" class="text-muted-foreground">{{ t('tasks.versions.diff.same') }}</span>
       <template v-else>
         <span class="text-emerald-600 dark:text-emerald-400 tabular-nums">+{{ counts.added }}</span>
@@ -62,12 +67,15 @@ const SIGN = { same: ' ', added: '+', removed: '−' };
               </td>
             </tr>
             <tr v-else :class="ROW_CLASS[row.kind]">
-              <td class="w-10 pr-2 text-right text-muted-foreground/70 select-none align-top tabular-nums">{{ row.oldNo ?? '' }}</td>
-              <td class="w-10 pr-2 text-right text-muted-foreground/70 select-none align-top tabular-nums">{{ row.newNo ?? '' }}</td>
+              <template v-if="!compact">
+                <td class="w-10 pr-2 text-right text-muted-foreground/70 select-none align-top tabular-nums">{{ row.oldNo ?? '' }}</td>
+                <td class="w-10 pr-2 text-right text-muted-foreground/70 select-none align-top tabular-nums">{{ row.newNo ?? '' }}</td>
+              </template>
               <td
                 :class="
                   cn(
                     'w-4 select-none align-top',
+                    compact && 'pl-2 pr-1',
                     row.kind === 'added' && 'text-emerald-600 dark:text-emerald-400',
                     row.kind === 'removed' && 'text-red-600 dark:text-red-400'
                   )
