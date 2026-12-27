@@ -3425,6 +3425,8 @@
     "destinationNone": "Ninguna (descartar resultado)",
     "createNewVariable": "Crear nueva variable",
     "newVariableNamePlaceholder": "p. ej. browserInstance",
+    "newVariableType": "Tipo de la nueva variable",
+    "newVariableTypeHint": "Esta acción puede devolver cualquier tipo. Elige el que devuelve aquí: el paso falla si el resultado no encaja.",
     "newVariableInvalidName": "El nombre de la variable solo puede usar letras, números y guiones bajos.",
     "newVariableDuplicateName": "Ya existe una variable con ese nombre.",
     "onError": "Al ocurrir error",

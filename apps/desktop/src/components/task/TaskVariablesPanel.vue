@@ -649,7 +649,7 @@ defineExpose({ newVariable });
             </div>
           </TooltipContent>
         </Tooltip>
-        <!-- Flags and the use count swap for the value on hover. -->
+        <!-- Flags and the use count swap for the value on hover. No count when unused: a bare 0 reads as the value. -->
         <span class="flex items-center gap-1 shrink-0 text-muted-foreground group-hover/item:hidden">
           <TriangleAlert
             v-if="isPrivateOutput(variable)"
@@ -665,14 +665,9 @@ defineExpose({ newVariable });
           />
         </span>
         <span
-          v-if="actions.length > 0"
-          class="min-w-5.5 h-4.5 px-1.5 rounded-full grid place-items-center shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground group-hover/item:hidden"
-          :class="usageCount(variable) > 0 ? 'bg-sidebar-accent' : 'border border-dashed border-border'"
-          :aria-label="
-            usageCount(variable) > 0
-              ? t('tasks.builder.variablesPanel.usedInPlaces', { count: usageCount(variable) })
-              : t('tasks.builder.variablesPanel.notUsed')
-          "
+          v-if="usageCount(variable) > 0"
+          class="min-w-5.5 h-4.5 px-1.5 rounded-full grid place-items-center shrink-0 bg-sidebar-accent font-mono text-[11px] tabular-nums text-muted-foreground group-hover/item:hidden"
+          :aria-label="t('tasks.builder.variablesPanel.usedInPlaces', { count: usageCount(variable) })"
         >
           {{ usageCount(variable) }}
         </span>
