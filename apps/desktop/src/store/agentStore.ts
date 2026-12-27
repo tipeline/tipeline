@@ -1,9 +1,11 @@
 import { defineStore } from 'pinia';
 import { computed, markRaw, ref, shallowRef, watch } from 'vue';
 import { generateIdentifier } from '@tipeline/utils';
-import { PROVIDERS, PROVIDER_LABELS, type ProviderName } from '@tipeline/agent/provider-names';
-import type { ChoiceOption, DraftOutcome, EarlierChangeState, ReusedWorkflow, RunProposal, RunResult, WorkflowChange } from '@tipeline/agent';
+import { FIELD_EDIT_MODELS, PROVIDERS, PROVIDER_LABELS, type ProviderName } from '@tipeline/agent/provider-names';
+import type { ChoiceOption, DraftOutcome, EarlierChangeState, FieldEditRequest, ReusedWorkflow, RunProposal, RunResult, WorkflowChange } from '@tipeline/agent';
 import { restoreHidden, sameWorkflow } from '@tipeline/agent/workflow-change';
+import { fieldEditValue, withContext } from '@tipeline/agent/field-value';
+import { maskWorkflowSource } from '@tipeline/agent/workflow-context';
 import {
   CHOICE_MEMORY_SETTING,
   parseChoiceMemory,
@@ -11,7 +13,8 @@ import {
   rememberChoice,
 } from '@tipeline/agent/choices';
 import { INSTRUCTIONS_SETTING, type AgentInstructions } from '@tipeline/agent/instructions';
-import { changeTakenBack, sourceYaml, type AssistantContextSource, type AssistantContextSummary } from '@/utils/assistantContext';
+import { changeTakenBack, findStep, sourceYaml, type AssistantContextSource, type AssistantContextSummary } from '@/utils/assistantContext';
+import type { FieldHandOff } from '@/utils/fieldAssist';
 import { SEND } from '@/ipc-channels';
 import { useRecentItemsStore } from '@/store/recentItems';
 import { invokeCore } from '@/utils/invoke';
@@ -332,11 +335,7 @@ export const useAgentStore = defineStore('agent', () => {
         break;
       case 'change':
         // A follow-up's change has the earlier one in it.
-        for (const other of turns.value) {
-          if (other.change && !other.change.state && other.context?.identifier === entry.context?.identifier) {
-            other.change.state = 'replaced';
-          }
-        }
+        replaceWaitingChanges(entry.context?.identifier);
         entry.phase = 'change';
         entry.text = response.text;
         entry.change = response.change;
@@ -412,6 +411,12 @@ export const useAgentStore = defineStore('agent', () => {
         if (!sidebarOpen.value) toast.error(t('agent.failed'), { description: response.error });
         void loadHistory();
         break;
+    }
+  }
+
+  function replaceWaitingChanges(workflow: string | undefined) {
+    for (const other of turns.value) {
+      if (other.change && !other.change.state && other.context?.identifier === workflow) other.change.state = 'replaced';
     }
   }
 
@@ -717,6 +722,81 @@ export const useAgentStore = defineStore('agent', () => {
     if (!entry?.change?.stale || busyThinking.value) return;
     entry.change.state = 'discarded';
     return submit(entry.prompt);
+  }
+
+  /** The model for single fields: the user's, or the provider's small one. */
+  function fieldModel({ provider, baseURL, model }: AgentConnection): string | undefined {
+    // Another server behind a base URL has its own model names.
+    return useSettingsStore().get(`agent_${provider}_field_model`) || (baseURL ? model : FIELD_EDIT_MODELS[provider]);
+  }
+
+  /**
+   * Rewrites one field of a step (the sparkle in its settings). Outside the chat: the field
+   * shows the result. Null when the Assistant isn't set up; throws what went wrong.
+   */
+  async function editField(request: FieldEditRequest): Promise<{ value?: string; note: string; context?: Record<string, string> } | null> {
+    const config = await connection();
+    if (!config) return null;
+    const instructions = await currentInstructions();
+    const id = generateIdentifier();
+    const channel = `agent:${id}`;
+    return new Promise((resolve, reject) => {
+      const handler = (_: any, response: any) => {
+        if (response.phase === 'error') reject(new Error(response.error));
+        else if (response.phase === 'field_value') resolve({ value: response.value, note: response.note ?? '', context: response.context });
+        else if (response.phase === 'field_note') resolve({ note: response.note });
+        else return;
+        window.ipcRenderer.off(channel, handler);
+        void loadHistory();
+      };
+      window.ipcRenderer.on(channel, handler);
+      window.ipcRenderer.send(SEND.AGENT_EDIT_FIELD, {
+        correlationId: id,
+        payload: JSON.parse(JSON.stringify({ ...config, model: fieldModel(config), request, instructions })),
+      });
+    });
+  }
+
+  /** The builder is open to take a field's rewrite as a change to its workflow. */
+  const canTakeOverField = computed(() => !!contextSource.value?.apply && !!context.value);
+
+  /**
+   * "Open in Assistant" on a field's rewrite: goes on in the panel, with the rewrite as a
+   * change to the workflow, waiting to be applied. With no rewrite, the request is asked there.
+   */
+  async function takeOverField(handOff: FieldHandOff) {
+    const source = contextSource.value;
+    const summary = source?.summary();
+    const base = source?.snapshot?.();
+    const found = findStep(base?.pipeline?.actions, handOff.stepIdentifier);
+    if (!summary || !found) return;
+    contextOff.value = false;
+    sidebarOpen.value = true;
+    // Names the field: the panel is about the whole workflow.
+    const prompt = t('agent.field.handOffPrompt', { row: found.row, field: handOff.label, prompt: handOff.prompt });
+    if (handOff.text === undefined) {
+      await submit(prompt);
+      return;
+    }
+    const proposed: any = maskWorkflowSource(base);
+    const { step } = findStep(proposed.pipeline.actions, handOff.stepIdentifier)!;
+    const added = handOff.context && withContext(step.params?.context, handOff.context);
+    step.params = {
+      ...step.params,
+      ...(added ? { context: added } : {}),
+      [handOff.field]: fieldEditValue(handOff.kind, handOff.text),
+    };
+    replaceWaitingChanges(summary.identifier);
+    turns.value.push({
+      id: generateIdentifier(),
+      prompt,
+      phase: 'change',
+      text: handOff.note || undefined,
+      context: { kind: summary.kind, identifier: summary.identifier, name: summary.name },
+      base: markRaw(base),
+      change: { summary: handOff.prompt, source: proposed, unrelated: [], warnings: [] },
+    });
+    composerFocusRequest.value++;
   }
 
   /** A failed run to fix, waiting for its page to give its context. */
@@ -1068,6 +1148,9 @@ export const useAgentStore = defineStore('agent', () => {
     discardChange,
     retryChange,
     fixRun,
+    editField,
+    canTakeOverField,
+    takeOverField,
     runProposal,
     scheduleProposal,
     dismissProposal,

@@ -64,6 +64,9 @@ import { usePluginStore } from '@/store/pluginStore';
 import { stepName } from '@/utils/stepName';
 import type { PluginParamDef } from '@/store/pluginStore';
 import { useTaskStore } from '@/store/task';
+import { useAgentStore } from '@/store/agentStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { assistVariables, FIELD_ASSIST, type FieldHandOff } from '@/utils/fieldAssist';
 import { toast } from '@/components/ui/sonner';
 
 const pluginStore = usePluginStore();
@@ -412,8 +415,14 @@ const hasUnsavedChanges = computed(() => {
 
 const confirmDiscardOpen = ref(false);
 
+// A field's rewrite on its way to the Assistant panel, once this window (modal, in front of
+// it) has closed.
+let handOff: FieldHandOff | null = null;
+
 function closeWithoutSaving() {
   confirmDiscardOpen.value = false;
+  if (handOff) void agentStore.takeOverField(handOff);
+  handOff = null;
   if (props.isNew) {
     // A step that was just added and never saved: closing means "don't add it" — the
     // same for Cancel, X, Escape and a click outside.
@@ -433,6 +442,11 @@ function handleOpenChange(newOpen: boolean) {
     emit('update:open', true);
     return;
   }
+  requestClose(null);
+}
+
+function requestClose(next: FieldHandOff | null) {
+  handOff = next;
   if (hasUnsavedChanges.value) {
     confirmDiscardOpen.value = true;
     return;
@@ -479,6 +493,30 @@ const variableValues = computed(() => {
 });
 provide('taskVariableValues', variableValues);
 provide('taskIdentifier', props.taskIdentifier);
+
+// The sparkle on this step's code and text fields.
+const agentStore = useAgentStore();
+const settingsStore = useSettingsStore();
+watch(
+  () => props.open,
+  (isOpen) => {
+    // Whether the Assistant is set up is in the settings; they may not have been read yet.
+    if (isOpen && !Object.keys(settingsStore.settings).length) settingsStore.load().catch(() => {});
+  },
+  { immediate: true }
+);
+provide(FIELD_ASSIST, {
+  step: computed(() => {
+    const step = props.actionParams;
+    if (!step || isPluginAction.value) return null;
+    return { identifier: step.identifier ?? 'step', group: step.group, name: step.name };
+  }),
+  variables: computed(() => assistVariables(variableOptions.value, variableValues.value)),
+  canOpenInAssistant: computed(
+    () => !props.isNew && !!props.actionParams?.identifier && agentStore.canTakeOverField
+  ),
+  openInAssistant: requestClose,
+});
 
 const pluginHasErrors = computed(() => {
   if (!props.actionParams) return false;

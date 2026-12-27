@@ -34,6 +34,8 @@ Open **Settings → Assistant** and pick a provider. Tipeline doesn't include an
 | Gemini | An API key from aistudio.google.com | `gemini-2.5-flash` |
 | OpenAI | An API key, and optionally a base URL and model for an OpenAI-compatible proxy such as LiteLLM | `gpt-4o-mini` |
 
+**Model for single fields** is the model behind the [sparkle on a step's fields](#editing-one-field). Leave it blank for the provider's small one: `claude-haiku-5-5`, `deepseek-flash`, `gemini-3.5-flash-lite` or `gpt-6-luna`. With an OpenAI base URL, blank means the model you set above it.
+
 The **MCP connection** fields only matter if the assistant should talk to a different
 Tipeline Core. They default to this Core: `http://127.0.0.1:4002/mcp`, with Core's own API
 token.
@@ -210,6 +212,34 @@ Ask for a change, such as *make the timeout 60 seconds* or *add a step that logs
 - If you edit the workflow after a change was proposed, **Apply** refuses it. Click **Ask again** to start from the workflow as it is now.
 - Hidden values stay where they are. The Assistant can't copy a password to another step; it uses a variable instead.
 - A workflow too long to send whole can be asked about but not changed; the Assistant says what to edit.
+
+### Editing one field
+
+In a step's settings, the sparkle button in a code or text field rewrites just that field. It comes first among the field's buttons, which sit above an editor and at the end of a one-line field. A request body has it in its header. Click it, say what to change, such as *turn the object into an array*, and press **Enter**.
+
+| Field | Where |
+|-------|-------|
+| Code | [Run Script](/actions/script) |
+| Templates and messages | Fields with a template editor, such as the text of [System · Message](/actions/system), and the URL of an API or HTTP request |
+| SQL | [Database](/actions/database) queries |
+| Request bodies | The body of an API or HTTP request |
+| Regular expressions | The pattern of the text actions that take one |
+| Switch expression | [Switch](/actions/flow) |
+
+The answer shows under the field as the lines that differ:
+
+- **Apply** puts it in the field, and **Undo** takes it back. Nothing is saved until you save the step.
+- **Discard** leaves the field as it is. Or type another request to build on the change you see.
+- **Open in Assistant** closes the step's settings and goes on in the Assistant, with the rewrite waiting there as a change to the workflow. It isn't there for a step you haven't saved yet.
+- The full-size editor has the sparkle too, at the top. It shows the same request and change, so you can switch between the two.
+- When a script needs a variable that isn't in the step's **Context**, the **Key** and **Value** it needs show under the change. **Apply** adds them together with the code, and **Undo** takes both back.
+- When the field alone can't do what you ask, you get a note that says what to do instead.
+
+The rewrite is checked before you see it: its syntax, the step's settings, and for a script that it only uses what [a script can reach](/actions/script). After three failed tries you get the problems instead.
+
+Only that field, a few related settings of the step, and the names and types of your variables go to the AI provider, never the variables' values. Passwords and keys in named settings show as `[hidden]`. It uses a smaller, faster model than the rest of the Assistant; change it in **Settings → Assistant**, under **Model for single fields**.
+
+The sparkle appears once a provider is set up. Steps from plugins and Server workspaces don't have it yet.
 
 ### Fixing a failed run
 

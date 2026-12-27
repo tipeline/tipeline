@@ -4,6 +4,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
 import { useForm } from 'vee-validate';
 import * as z from 'zod';
+import { i18n } from '@/i18n';
 import AutoFormFieldRecord from '@/components/ui/auto-form/AutoFormFieldRecord.vue';
 
 const editorText = ref('');
@@ -41,6 +42,7 @@ function mountField(initial: unknown) {
   });
   mount(Host, {
     global: {
+      plugins: [i18n],
       provide: { taskVariables: ref([{ name: 'customer', type: 'object' }]) },
       stubs: {
         AutoFormCodeMirrorEditor: EditorStub,

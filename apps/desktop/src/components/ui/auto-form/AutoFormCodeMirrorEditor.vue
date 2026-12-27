@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { computed, ref } from 'vue';
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 import { Maximize2 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import FieldAssistButton from '@/components/agent/FieldAssistButton.vue';
+import IconTooltip from '@/components/IconTooltip.vue';
 import ExpandedEditorDialog from '@/components/ExpandedEditorDialog.vue';
 import VariableInsertMenu from '@/components/VariableInsertMenu.vue';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useVariableSuggestions } from '@/composables/useVariableSuggestions';
 import { expressionCompletion } from '@/utils/codemirrorCompletion';
+import { FIELD_ASSIST_PANEL } from '@/utils/fieldAssist';
 
 const props = withDefaults(
   defineProps<{
@@ -37,6 +40,9 @@ const props = withDefaults(
     previewLabel?: string;
     // Tab name for the preview side ("Output" for the script field).
     previewTabLabel?: string;
+    // The line of buttons above the editor. Off when the field has its own (Body), which
+    // then opens the full-size editor with the exposed `expand`.
+    toolbar?: boolean;
   }>(),
   {
     height: '240px',
@@ -45,19 +51,22 @@ const props = withDefaults(
     previewHtml: '',
     previewLabel: '',
     previewTabLabel: 'Preview',
+    toolbar: true,
   }
 );
 
 // A caller can replace the HTML iframe with its own `#preview` content (both
 // inline and in the expand dialog), and add buttons next to the inline tabs
 // via `#actions`. `v-model:tab` lets it switch tabs itself (e.g. Run → Output).
-defineSlots<{ preview?: () => any; actions?: () => any }>();
+// `#label` is the field's label: on the same line as the buttons, or above the tabs.
+defineSlots<{ label?: () => any; preview?: () => any; actions?: () => any }>();
 
 const emit = defineEmits<{
   'update:modelValue': [value: string];
 }>();
 
 const isExpanded = ref(false);
+defineExpose({ expand: () => (isExpanded.value = true) });
 const activeTab = defineModel<'code' | 'preview'>('tab', { default: 'code' });
 
 // Every variable type: a template prints text but also loops over lists and reads
@@ -71,6 +80,16 @@ const completion = expressionCompletion(() => suggestions.value);
 const editorExtensions = computed(() =>
   showVariableMenu.value ? [...props.extensions, completion] : props.extensions
 );
+
+// The Assistant's panel for this field moves into the full-size window while that's open.
+const assist = inject(FIELD_ASSIST_PANEL, null);
+const assistHost = ref<HTMLElement | null>(null);
+watch([assistHost, isExpanded], ([host, expanded]) => {
+  if (assist) assist.host.value = expanded ? host : null;
+});
+onBeforeUnmount(() => {
+  if (assist) assist.host.value = null;
+});
 
 let mainView: EditorView | null = null;
 let expandedView: EditorView | null = null;
@@ -127,12 +146,14 @@ useKeyboardShortcuts([
 <template>
   <div class="relative">
     <Tabs v-if="previewable" v-model="activeTab">
+      <div v-if="$slots.label" class="mb-2"><slot name="label" /></div>
       <div class="mb-1.5 flex items-center justify-between">
         <TabsList class="h-8">
           <TabsTrigger value="code" class="text-xs">Code</TabsTrigger>
           <TabsTrigger value="preview" class="text-xs">{{ props.previewTabLabel }}</TabsTrigger>
         </TabsList>
         <div class="flex items-center gap-0.5">
+          <FieldAssistButton />
           <slot name="actions" />
           <VariableInsertMenu
             v-if="showVariableMenu && activeTab === 'code'"
@@ -142,17 +163,18 @@ useKeyboardShortcuts([
             :icon-size="16"
             @closed="onMenuClosed"
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            title="Expand editor (⌘⇧E)"
-            :disabled="props.disabled"
-            @click="isExpanded = true"
-          >
-            <Maximize2 class="h-4 w-4" />
-            <span class="sr-only">Expand editor (⌘⇧E)</span>
-          </Button>
+          <IconTooltip label="Expand editor (⌘⇧E)">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Expand editor (⌘⇧E)"
+              :disabled="props.disabled"
+              @click="isExpanded = true"
+            >
+              <Maximize2 class="h-4 w-4" />
+            </Button>
+          </IconTooltip>
         </div>
       </div>
       <TabsContent value="code">
@@ -185,6 +207,33 @@ useKeyboardShortcuts([
     </Tabs>
 
     <template v-else>
+      <!-- Above the editor, never over it: buttons on top of the text would cover its first line. -->
+      <div v-if="props.toolbar" class="mb-1 flex items-center gap-2">
+        <slot name="label" />
+        <div class="ml-auto flex items-center gap-0.5">
+          <FieldAssistButton />
+          <VariableInsertMenu
+            v-if="showVariableMenu"
+            :suggestions="suggestions ?? []"
+            :disabled="props.disabled"
+            trigger-class="h-8 w-8"
+            :icon-size="16"
+            @closed="onMenuClosed"
+          />
+          <IconTooltip label="Expand editor (⌘⇧E)">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Expand editor (⌘⇧E)"
+              :disabled="props.disabled"
+              @click="isExpanded = true"
+            >
+              <Maximize2 class="h-4 w-4" />
+            </Button>
+          </IconTooltip>
+        </div>
+      </div>
       <codemirror
         :model-value="props.modelValue ?? ''"
         :style="{ height: props.height, width: '100%' }"
@@ -196,26 +245,6 @@ useKeyboardShortcuts([
         @update:model-value="emit('update:modelValue', $event)"
         @ready="onMainReady"
       />
-      <VariableInsertMenu
-        v-if="showVariableMenu"
-        :suggestions="suggestions ?? []"
-        :disabled="props.disabled"
-        trigger-class="absolute top-1.5 right-10 h-8 w-8"
-        :icon-size="16"
-        @closed="onMenuClosed"
-      />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        class="absolute top-1.5 right-1.5"
-        title="Expand editor (⌘⇧E)"
-        :disabled="props.disabled"
-        @click="isExpanded = true"
-      >
-        <Maximize2 class="h-4 w-4" />
-        <span class="sr-only">Expand editor (⌘⇧E)</span>
-      </Button>
     </template>
 
     <!-- Full screen: Editor | Split | Preview, with a resizable preview (shared with the app builder). -->
@@ -226,6 +255,7 @@ useKeyboardShortcuts([
       :preview-label="props.previewLabel"
     >
       <template #actions>
+        <FieldAssistButton data-testid="field-assist-open-expanded" />
         <VariableInsertMenu
           v-if="showVariableMenu"
           :suggestions="suggestions ?? []"
@@ -236,17 +266,20 @@ useKeyboardShortcuts([
         />
       </template>
       <template #editor>
-        <codemirror
-          :model-value="props.modelValue ?? ''"
-          :style="{ height: '100%', width: '100%' }"
-          :autofocus="true"
-          :indent-with-tab="true"
-          :tab-size="2"
-          :extensions="editorExtensions"
-          :disabled="props.disabled"
-          @update:model-value="emit('update:modelValue', $event)"
-          @ready="onExpandedReady"
-        />
+        <div class="min-h-0 flex-1">
+          <codemirror
+            :model-value="props.modelValue ?? ''"
+            :style="{ height: '100%', width: '100%' }"
+            :autofocus="true"
+            :indent-with-tab="true"
+            :tab-size="2"
+            :extensions="editorExtensions"
+            :disabled="props.disabled"
+            @update:model-value="emit('update:modelValue', $event)"
+            @ready="onExpandedReady"
+          />
+        </div>
+        <div v-if="assist" ref="assistHost" class="max-h-1/2 shrink-0 overflow-y-auto" />
       </template>
       <template #preview>
         <div v-if="$slots.preview" class="h-full w-full overflow-auto">

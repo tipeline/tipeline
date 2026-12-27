@@ -4,12 +4,14 @@ import {
   askAboutWorkflow,
   createProvider,
   draftWorkflow,
+  editField,
   parseRunResult,
   PROVIDER_LABELS,
   runAgent,
   summarizeRun,
   type AgentInstructions,
   type ChoiceMemory,
+  type FieldEditRequest,
   type PendingChange,
   type ProviderName,
   type ReusedWorkflow,
@@ -21,6 +23,7 @@ import {
 import { generateIdentifier } from '@tipeline/utils';
 import { SEND, CORE } from './utils/ipc-channels';
 import { CoreService } from './utils/CoreService';
+import { paramSyntaxProblems } from '../../src/utils/bindingSyntax';
 
 /**
  * Runs `@tipeline/agent` from the main process — it needs outbound network access
@@ -42,6 +45,9 @@ import { CoreService } from './utils/CoreService';
  *    that page's context (the builder's workflow, the picked step, the last run).
  *    It answers in text (`answer`), or proposes an edited workflow that Core has
  *    checked (`change`). Nothing is saved: the user applies it in the builder.
+ *
+ * 5. AGENT_EDIT_FIELD — rewrites one field of a step from a short request, with a small
+ *    context and usually a cheaper model (`field_value` / `field_note`). The user applies it.
  *
  * Every step reports the tokens it used to the history (added up per request).
  *
@@ -68,6 +74,9 @@ export class AgentService {
     });
     ipcMain.on(SEND.AGENT_ASK_WORKFLOW, (_, message: { correlationId: string; payload: AgentAskWorkflowPayload }) => {
       void this.askWorkflow(message.correlationId, message.payload);
+    });
+    ipcMain.on(SEND.AGENT_EDIT_FIELD, (_, message: { correlationId: string; payload: AgentEditFieldPayload }) => {
+      void this.editField(message.correlationId, message.payload);
     });
   }
 
@@ -130,6 +139,46 @@ export class AgentService {
       const message = error.message ?? String(error);
       send({ phase: 'error', error: message });
       void this.record(CORE.AGENT_RUN_FAIL, { correlationId, error: message, usage: meter.total() });
+    }
+  }
+
+  /** AGENT_EDIT_FIELD — a new text for one field of a step, checked; the user applies it. */
+  private async editField(correlationId: string, payload: AgentEditFieldPayload) {
+    const send = (msg: Record<string, any>) => this.send(`agent:${correlationId}`, msg);
+    const { request } = payload;
+    await this.record(CORE.AGENT_RUN_CREATE, { correlationId, prompt: request.prompt });
+    const meter = this.meter();
+    const fail = (error: string) => {
+      send({ phase: 'error', error });
+      void this.record(CORE.AGENT_RUN_FAIL, { correlationId, error, usage: meter.total() });
+    };
+    try {
+      const { mcpClient, provider, providerLabel } = this.connect(payload);
+      const { value, note, context, failed } = await editField(
+        {
+          toolClient: mcpClient,
+          provider,
+          providerLabel,
+          instructions: payload.instructions,
+          onUsage: meter.onUsage,
+          // The step's settings can't be saved with a malformed template in them.
+          validate: (value) => {
+            const problem = paramSyntaxProblems({ [request.field.name]: value }, request.step.group)[0];
+            return problem ? `Malformed {{ }}, {% %} or {= =} (${problem.issue.code}).` : null;
+          },
+        },
+        request
+      );
+      if (failed) return fail(note);
+      send(value === undefined ? { phase: 'field_note', note } : { phase: 'field_value', value, note, context });
+      const field = `${request.step.group}.${request.step.name}: ${request.field.name}`;
+      void this.record(CORE.AGENT_RUN_COMPLETE, {
+        correlationId,
+        answer: value === undefined ? note : `Rewrote a field (${field})`,
+        usage: meter.total(),
+      });
+    } catch (error: any) {
+      fail(error.message ?? String(error));
     }
   }
 
@@ -366,6 +415,12 @@ interface AgentAskWorkflowPayload extends AgentConnection {
   /** A change proposed earlier and not applied yet: a follow-up builds on it. */
   pending?: PendingChange;
   /** Global instructions plus those of the workflow's project. */
+  instructions?: AgentInstructions;
+}
+
+interface AgentEditFieldPayload extends AgentConnection {
+  /** The field, its step (credentials masked) and the names it can use. */
+  request: FieldEditRequest;
   instructions?: AgentInstructions;
 }
 

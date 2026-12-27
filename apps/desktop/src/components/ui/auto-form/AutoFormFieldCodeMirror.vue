@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { SEND } from '@/ipc-channels';
 import { invokeCore } from '@/utils/invoke';
 import { useLastRunVariables } from '@/composables/useLastRunVariables';
+import IconTooltip from '@/components/IconTooltip.vue';
 import AutoFormLabel from './AutoFormLabel.vue';
 import AutoFormCodeMirrorEditor from './AutoFormCodeMirrorEditor.vue';
 import ScriptPreviewOutput, { type ScriptPreviewResult } from './ScriptPreviewOutput.vue';
@@ -95,9 +96,6 @@ async function run() {
 <template>
   <FormField v-slot="slotProps" :name="fieldName">
     <FormItem v-bind="$attrs">
-      <AutoFormLabel v-if="!config?.hideLabel" :required="required">
-        {{ config?.label || beautifyObjectName(label ?? fieldName) }}
-      </AutoFormLabel>
       <FormControl>
         <AutoFormCodeMirrorEditor
           v-if="scriptPreview"
@@ -110,20 +108,25 @@ async function run() {
           preview-tab-label="Output"
           @update:model-value="slotProps.componentField['onUpdate:modelValue']"
         >
+          <template v-if="!config?.hideLabel" #label>
+            <AutoFormLabel :required="required">
+              {{ config?.label || beautifyObjectName(label ?? fieldName) }}
+            </AutoFormLabel>
+          </template>
           <template #actions>
-            <Button
-              v-if="tab === 'code'"
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              title="Run script"
-              :disabled="disabled || running"
-              @click="run"
-            >
-              <Loader2 v-if="running" class="h-4 w-4 animate-spin" />
-              <Play v-else class="h-4 w-4" />
-              <span class="sr-only">Run script</span>
-            </Button>
+            <IconTooltip v-if="tab === 'code'" label="Run script">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Run script"
+                :disabled="disabled || running"
+                @click="run"
+              >
+                <Loader2 v-if="running" class="h-4 w-4 animate-spin" />
+                <Play v-else class="h-4 w-4" />
+              </Button>
+            </IconTooltip>
           </template>
           <template #preview>
             <ScriptPreviewOutput
@@ -143,7 +146,13 @@ async function run() {
           :disabled="disabled"
           :label="config?.label || beautifyObjectName(label ?? fieldName)"
           @update:model-value="slotProps.componentField['onUpdate:modelValue']"
-        />
+        >
+          <template v-if="!config?.hideLabel" #label>
+            <AutoFormLabel :required="required">
+              {{ config?.label || beautifyObjectName(label ?? fieldName) }}
+            </AutoFormLabel>
+          </template>
+        </AutoFormCodeMirrorEditor>
       </FormControl>
       <FormDescription v-if="config?.description">
         {{ config.description }}

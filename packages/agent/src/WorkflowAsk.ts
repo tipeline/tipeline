@@ -253,15 +253,27 @@ interface CheckResult {
   warnings: string[];
 }
 
-/** Problems in `after` that `before` didn't have. A step's place in the list may have shifted. */
-function newProblems(before: string[], after: string[]): string[] {
-  const key = (problem: string) => problem.replace(/pipeline\.actions[\w.[\]]*/g, '');
+/**
+ * Problems in `after` that `before` didn't have. A step's place in the list may have shifted.
+ * Core puts all of a step's setting problems in one message ("connection: Required; sql:
+ * Required"), so they're compared one by one: fixing one doesn't make the rest look new.
+ */
+export function newProblems(before: string[], after: string[]): string[] {
+  const parts = (problem: string) => {
+    const label = problem.match(/^pipeline\.actions\S* \([^)]*\): /)?.[0] ?? '';
+    const step = label.replace(/pipeline\.actions[\w.[\]]*/, '');
+    return { label, items: problem.slice(label.length).split('; ').map((text) => ({ text, key: step + text })) };
+  };
   const known = new Map<string, number>();
-  for (const problem of before) known.set(key(problem), (known.get(key(problem)) ?? 0) + 1);
-  return after.filter((problem) => {
-    const left = known.get(key(problem)) ?? 0;
-    if (left > 0) known.set(key(problem), left - 1);
-    return left === 0;
+  for (const { key } of before.flatMap((problem) => parts(problem).items)) known.set(key, (known.get(key) ?? 0) + 1);
+  return after.flatMap((problem) => {
+    const { label, items } = parts(problem);
+    const fresh = items.filter(({ key }) => {
+      const left = known.get(key) ?? 0;
+      if (left > 0) known.set(key, left - 1);
+      return left === 0;
+    });
+    return fresh.length ? [label + fresh.map((item) => item.text).join('; ')] : [];
   });
 }
 

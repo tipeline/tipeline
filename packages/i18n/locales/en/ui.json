@@ -1621,6 +1621,10 @@
       "anthropicApiKeyHint": "Get a key from console.anthropic.com.",
       "anthropicModel": "Model",
       "anthropicModelHint": "Leave blank for claude-opus-5-5.",
+      "fieldModel": "Model for single fields",
+      "fieldModelHint": "Used by the sparkle on a step's code and text fields. A small, fast model is enough.",
+      "fieldModelDefault": "Leave blank for {model}.",
+      "fieldModelProxy": "Leave blank to use the model above.",
       "instructionsSectionTitle": "Instructions",
       "instructions": "Global instructions",
       "instructionsHint": "Facts the assistant should always know: which server is prod, who gets reports, what you mean by a name. They go with every request. Projects can add their own.",
@@ -2477,6 +2481,33 @@
         "action": "Is there an action that",
         "addStep": "Add a step that"
       }
+    },
+    "field": {
+      "open": "Edit with the Assistant",
+      "openFor": "Edit {field} with the Assistant",
+      "placeholder": {
+        "script": "Say what to change, e.g. turn the object into an array",
+        "template": "Say what to change, e.g. add the date at the end",
+        "sql": "Say what to change, e.g. only the last 30 days",
+        "json": "Say what to change, e.g. add the customer's email",
+        "text": "Say what to change",
+        "regex": "Say what it should match, e.g. dates like 2026-01-31",
+        "expression": "Say what to change, e.g. use the order's status"
+      },
+      "followUp": "Ask for another change",
+      "send": "Send",
+      "thinking": "Working on it…",
+      "unchanged": "The field already does that, so there's nothing to change.",
+      "stale": "You edited the field since this was written, so it can't be applied. Ask again to start from how it is now.",
+      "applied": "Applied to the field. Save the step to keep it.",
+      "undo": "Undo",
+      "openInAssistant": "Open in Assistant",
+      "addsToContext": "Apply also adds this to Context, so the script can use it:",
+      "addToContext": "The script needs this too, but Context holds a variable, so add it there yourself:",
+      "appliedWithContext": "Applied to the field and to Context. Save the step to keep it.",
+      "contextKey": "Key",
+      "contextValue": "Value",
+      "handOffPrompt": "Step {row}, {field}: {prompt}"
     },
     "change": {
       "title": "Change to {name}",
