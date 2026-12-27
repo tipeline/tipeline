@@ -79,6 +79,7 @@ import { globalVariableWrites } from '@/utils/variableUsage';
 import { GLOBAL_VARIABLE_CATALOG } from '@/utils/globalVariableCatalog';
 import AssistantButton from '@/components/agent/AssistantButton.vue';
 import { useWorkflowAssistantContext } from '@/composables/useAssistantContext';
+import { useChangedSteps } from '@/composables/useChangedSteps';
 
 const { getIconComponent } = useIcon();
 const { tGroup, tAction, tActionDescription, pluginSource } = useActionT();
@@ -114,6 +115,7 @@ const {
   canRedo,
   onUndo,
   onRedo,
+  applySource,
   onRun,
   onNext,
   onPause,
@@ -505,7 +507,19 @@ useWorkflowAssistantContext({
   unsaved: isDirty,
   selectedStep: assistantSelectedStep,
   running: isRunning,
+  apply: applyFromAssistant,
 });
+
+// A change applied from the Assistant lands all at once: go to the steps it touched and
+// mark them for a moment, so it's clear what happened.
+const { changedSteps, showChanges } = useChangedSteps();
+provide('changedSteps', changedSteps);
+function applyFromAssistant(next: any) {
+  const before = parsedSource.value;
+  const outcome = applySource(next);
+  if (outcome === 'applied') void showChanges(before, next);
+  return outcome;
+}
 
 // "Go to Row" (Ctrl/Cmd+G): jumps straight to a row by its number in the
 // canvas's flattened gutter, the same way clicking it would — opens its

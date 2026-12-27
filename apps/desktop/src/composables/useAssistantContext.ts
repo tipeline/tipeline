@@ -11,7 +11,7 @@ import {
 } from '@/utils/assistantContext';
 
 /** The builder rows' action titles ("System · Message"), plugin actions by their name. */
-function useActionTitle(): ActionTitle {
+export function useActionTitle(): ActionTitle {
   const { tAction, groupName } = useActionT();
   return (group, name) => ({ group: groupName(group) || group, action: tAction(group, name) || name });
 }
@@ -55,6 +55,8 @@ export function useWorkflowAssistantContext(options: {
   selectedStep: Ref<string | null>;
   /** True while a run from the builder is going: the last run is fetched again when it ends. */
   running: Ref<boolean>;
+  /** Puts a change the user applied in the builder. */
+  apply: NonNullable<AssistantContextSource['apply']>;
 }) {
   const actionTitle = useActionTitle();
   const lastRun = ref<any | null>(null);
@@ -102,6 +104,8 @@ export function useWorkflowAssistantContext(options: {
     clearStep: () => {
       options.selectedStep.value = null;
     },
+    snapshot: () => (options.source.value ? JSON.parse(JSON.stringify(options.source.value)) : null),
+    apply: options.apply,
   });
 }
 
@@ -134,11 +138,15 @@ export function useRunAssistantContext(options: {
         identifier: options.taskIdentifier.value,
         name: task.value.name ?? options.taskIdentifier.value,
         runStatus: run.status ?? null,
+        runIdentifier: run.identifier,
         failedStep: failed ? (contextStep(runSource, failed.identifier)?.action ?? null) : null,
       };
     },
     build: async () => {
       const run = options.pipeline.value;
+      // Edited since the page opened: a change has to start from the workflow as it is now.
+      const latest = await ask<any>(SEND.TASK_DETAIL, { identifier: options.taskIdentifier.value });
+      if (latest) task.value = latest;
       if (!run?.identifier || !task.value?.source) return null;
       return buildWorkflowContext({
         kind: 'run',
@@ -148,6 +156,10 @@ export function useRunAssistantContext(options: {
         pipeline: run,
         actionTitle,
       });
+    },
+    snapshot: () => {
+      const source = task.value?.source;
+      return typeof source === 'string' ? safeParse(source) : (source ?? null);
     },
   });
 }

@@ -6,6 +6,7 @@ import { CalendarCheckIcon, DiamondIcon, Loader2Icon } from 'lucide-vue-next';
 import { renderMarkdown } from '@/utils/appMarkdown';
 import AgentProposalCard from '@/components/agent/AgentProposalCard.vue';
 import AgentHubProposalCard from '@/components/agent/AgentHubProposalCard.vue';
+import AgentChangeCard from '@/components/agent/AgentChangeCard.vue';
 import AgentChoiceCard from '@/components/agent/AgentChoiceCard.vue';
 import AgentNoMatchCard from '@/components/agent/AgentNoMatchCard.vue';
 import AgentDraftedCard from '@/components/agent/AgentDraftedCard.vue';
@@ -64,6 +65,12 @@ function openLiveRun() {
 
     <!-- eslint-disable-next-line vue/no-v-html -- sanitized in renderMarkdown -->
     <div v-else-if="turn.phase === 'answer'" class="app-markdown text-sm" v-html="textHtml" />
+
+    <template v-else-if="turn.phase === 'change'">
+      <!-- eslint-disable-next-line vue/no-v-html -- sanitized in renderMarkdown -->
+      <div v-if="turn.text" class="app-markdown text-sm" v-html="textHtml" />
+      <AgentChangeCard :turn="turn" />
+    </template>
 
     <AgentChoiceCard v-else-if="turn.phase === 'choice'" :turn="turn" />
 

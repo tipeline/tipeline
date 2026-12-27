@@ -62,6 +62,8 @@ export interface WorkflowContext {
     yaml: string;
     /** The builder holds edits that aren't saved yet; the YAML has them. */
     unsaved?: boolean;
+    /** Set by capWorkflowContext when the YAML itself was cut: it can be read, not edited. */
+    cut?: boolean;
   };
   /** Every step as the builder lists it, so "step 9" means the same to the model and the user. */
   outline?: WorkflowContextOutlineStep[];
@@ -163,6 +165,7 @@ export function capWorkflowContext(context: WorkflowContext, max = WORKFLOW_CONT
   next.trimmed = true;
   const over = sizeOf(next) - max;
   // The cut marker adds a few characters back; JSON escaping of the YAML can add more.
+  if (over > 0) next.workflow.cut = true;
   if (over > 0) next.workflow.yaml = cut(next.workflow.yaml, Math.max(0, next.workflow.yaml.length - over - 20));
   while (sizeOf(next) > max && next.workflow.yaml.length > 0) {
     next.workflow.yaml = cut(next.workflow.yaml.replace(/… \[cut\]$/, ''), Math.floor(next.workflow.yaml.length * 0.9));

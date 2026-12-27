@@ -138,7 +138,7 @@ describe('workflowContextSection', () => {
 });
 
 describe('askAboutWorkflow', () => {
-  it('gives the model the context and only the read-only tools', async () => {
+  it('gives the model the context and only tools that save nothing', async () => {
     const { client } = fakeTools();
     const { provider, calls } = scripted([{ text: 'It backs up the database.' }]);
 
@@ -146,7 +146,7 @@ describe('askAboutWorkflow', () => {
 
     expect(result.text).toBe('It backs up the database.');
     expect(calls[0].tools.map((t) => t.name).sort()).toEqual(
-      ['authoring_guide', 'describe_actions', 'list_actions', 'list_tasks', 'search_workflows'].sort()
+      ['authoring_guide', 'check_workflow', 'describe_actions', 'list_actions', 'list_tasks', 'propose_change', 'search_workflows']
     );
     expect(calls[0].messages[0].content).toContain('name: Backup DB');
     expect(calls[0].messages.at(-1)).toEqual({ role: 'user', content: 'What does this do?' });
@@ -188,6 +188,20 @@ describe('askAboutWorkflow', () => {
     expect(calls[0].messages[3].content).toBe(
       'What is this? (asked about the workflow "Weekly report", not the one below)'
     );
+  });
+
+  it('tells earlier changes as notes, never as its own answers', async () => {
+    const { client } = fakeTools();
+    const { provider, calls } = scripted([{ text: 'ok' }]);
+
+    await askAboutWorkflow({ toolClient: client, provider }, 'Rename the last step', context(), [
+      { prompt: 'Timeout 60', change: { summary: 'Raises the timeout', state: 'undone' }, workflowName: 'Backup DB' },
+      { prompt: 'What does step 4 do?', answer: 'Zips the dump.', workflowName: 'Backup DB' },
+    ]);
+
+    const [system, ...rest] = calls[0].messages;
+    expect(system.content).toContain('- Asked "Timeout 60": Raises the timeout (the user applied it and then took it back)');
+    expect(rest.map((m) => m.content)).toEqual(['What does step 4 do?', 'Zips the dump.', 'Rename the last step']);
   });
 
   it('notes an earlier question about another run of the same workflow', async () => {

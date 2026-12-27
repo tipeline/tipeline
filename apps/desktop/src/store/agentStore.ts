@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, markRaw, ref, shallowRef, watch } from 'vue';
 import { generateIdentifier } from '@tipeline/utils';
 import { PROVIDERS, PROVIDER_LABELS, type ProviderName } from '@tipeline/agent/provider-names';
-import type { ChoiceOption, DraftOutcome, ReusedWorkflow, RunProposal, RunResult } from '@tipeline/agent';
+import type { ChoiceOption, DraftOutcome, EarlierChangeState, ReusedWorkflow, RunProposal, RunResult, WorkflowChange } from '@tipeline/agent';
+import { restoreHidden, sameWorkflow } from '@tipeline/agent/workflow-change';
 import {
   CHOICE_MEMORY_SETTING,
   parseChoiceMemory,
@@ -10,7 +11,7 @@ import {
   rememberChoice,
 } from '@tipeline/agent/choices';
 import { INSTRUCTIONS_SETTING, type AgentInstructions } from '@tipeline/agent/instructions';
-import type { AssistantContextSource, AssistantContextSummary } from '@/utils/assistantContext';
+import { changeTakenBack, sourceYaml, type AssistantContextSource, type AssistantContextSummary } from '@/utils/assistantContext';
 import { SEND } from '@/ipc-channels';
 import { useRecentItemsStore } from '@/store/recentItems';
 import { invokeCore } from '@/utils/invoke';
@@ -34,11 +35,13 @@ const SIDEBAR_DEFAULT_WIDTH = 400;
  * thinking → answer, or thinking → (choice →) proposal → running → done (or → scheduled,
  * when the request said how often and the user created the schedule),
  * or thinking → nomatch → drafting → drafted; dismissed when the user turns a
- * choice or proposal down; error from any step.
+ * choice or proposal down; error from any step. With a page's context: thinking → answer,
+ * or thinking → change (an edit to the workflow, for the user to apply or discard).
  */
 export type TurnPhase =
   | 'thinking'
   | 'answer'
+  | 'change'
   | 'nomatch'
   | 'drafting'
   | 'drafted'
@@ -105,6 +108,15 @@ export interface AgentTurn {
     trimmed?: boolean;
     /** The run the answer was about: the last run in the builder, or the run page's run. */
     run?: { identifier: string; startedAt?: string | null };
+  };
+  /** The workflow on the page when it was asked, with its real values: what a change starts from. */
+  base?: any;
+  /** The proposed edit to the workflow. */
+  change?: WorkflowChange & {
+    /** What became of it; not set while it waits for the user. `replaced` by a follow-up's. */
+    state?: 'applied' | 'discarded' | 'replaced';
+    /** The workflow changed since, so it can't be applied. */
+    stale?: boolean;
   };
   /** While thinking with a context: the model is reading something (action docs, other workflows). */
   reading?: boolean;
@@ -316,6 +328,18 @@ export const useAgentStore = defineStore('agent', () => {
         entry.phase = 'answer';
         entry.text = response.text;
         entry.requestKey = response.requestKey;
+        stopListening(id);
+        break;
+      case 'change':
+        // A follow-up's change has the earlier one in it.
+        for (const other of turns.value) {
+          if (other.change && !other.change.state && other.context?.identifier === entry.context?.identifier) {
+            other.change.state = 'replaced';
+          }
+        }
+        entry.phase = 'change';
+        entry.text = response.text;
+        entry.change = response.change;
         stopListening(id);
         break;
       case 'nomatch':
@@ -560,9 +584,10 @@ export const useAgentStore = defineStore('agent', () => {
   }
 
   /**
-   * A question about the page's workflow or run: goes with its context (the workflow as the
-   * builder holds it, the picked step, the last run) and the earlier context questions of
-   * this chat. Read-only: the answer is text.
+   * A question about the page's workflow or run, or a change to make to it: goes with its
+   * context (the workflow as the builder holds it, the picked step, the last run), the earlier
+   * context questions of this chat and the change still waiting. What comes back is text or a
+   * change to review; nothing is saved.
    */
   async function askWithContext(text: string, source: AssistantContextSource) {
     const config = await connection();
@@ -571,18 +596,9 @@ export const useAgentStore = defineStore('agent', () => {
     const summary = source.summary()!;
 
     const id = generateIdentifier();
-    // Earlier answers about a workflow come along, so "and step 5?" makes sense. Each says
-    // which run it was about, so an answer about another run isn't taken for this one.
-    const history = turns.value
-      .filter((entry) => entry.context && entry.phase === 'answer' && entry.text)
-      .map((entry) => ({
-        prompt: entry.prompt,
-        answer: entry.text!,
-        workflowName: entry.context!.name,
-        ...(entry.context!.run
-          ? { runIdentifier: entry.context!.run.identifier, runStartedAt: entry.context!.run.startedAt ?? null }
-          : {}),
-      }));
+    const earlier = turns.value.filter(
+      (entry) => entry.context && ((entry.phase === 'answer' && entry.text) || entry.change)
+    );
     turns.value.push({
       id,
       prompt: text,
@@ -592,26 +608,156 @@ export const useAgentStore = defineStore('agent', () => {
     listen(id);
 
     try {
-      const [built, instructions] = await Promise.all([source.build(), currentInstructions()]);
+      let base: any = null;
+      const [built, instructions] = await Promise.all([
+        source.build().then((context) => {
+          // Right as the context is built: the same workflow the model gets.
+          base = source.snapshot?.() ?? null;
+          return context;
+        }),
+        currentInstructions(),
+      ]);
       if (!built) throw new Error(t('agent.context.unavailable'));
       contextTrimmed.value = !!built.trimmed;
       const entry = turn(id);
       if (entry) {
         entry.instructions = instructions;
+        if (base) entry.base = markRaw(base);
         if (entry.context && built.trimmed) entry.context.trimmed = true;
         if (entry.context && built.run) {
           entry.context.run = { identifier: built.run.pipelineIdentifier, startedAt: built.run.startedAt ?? null };
         }
       }
+      const waiting = turns.value.findLast(
+        (other) => other.change && !other.change.state && other.context?.identifier === summary.identifier
+      );
+      const pending =
+        waiting?.change && base && sameWorkflow(waiting.base, base)
+          ? { summary: waiting.change.summary, yaml: sourceYaml(JSON.parse(JSON.stringify(waiting.change.source))) }
+          : undefined;
+      // Earlier answers about a workflow come along, so "and step 5?" makes sense. Each says
+      // which run it was about, so an answer about another run isn't taken for this one.
+      const history = earlier.map((entry) => ({
+        prompt: entry.prompt,
+        ...(entry.change
+          ? {
+              change: {
+                summary: entry.change.summary,
+                state: earlierState(entry, entry.context!.identifier === summary.identifier ? base : null),
+              },
+            }
+          : { answer: entry.text! }),
+        workflowName: entry.context!.name,
+        ...(entry.context!.run
+          ? { runIdentifier: entry.context!.run.identifier, runStartedAt: entry.context!.run.startedAt ?? null }
+          : {}),
+      }));
       window.ipcRenderer.send(SEND.AGENT_ASK_WORKFLOW, {
         correlationId: id,
-        payload: JSON.parse(JSON.stringify({ ...config, prompt: text, context: built, history, instructions })),
+        payload: JSON.parse(JSON.stringify({ ...config, prompt: text, context: built, history, pending, instructions })),
       });
     } catch (error: any) {
       onPhase(id, { phase: 'error', error: error?.message ?? String(error) });
     }
     return true;
   }
+
+  /** What became of a proposed change, for a later question. `now` is its workflow as it is, if known. */
+  function earlierState(entry: AgentTurn, now: any): EarlierChangeState {
+    const { state, source } = entry.change!;
+    if (state === 'applied' && now && entry.base && changeTakenBack(entry.base, source, now)) return 'undone';
+    return state ?? 'waiting';
+  }
+
+  /** A change waiting for its workflow's builder to open. */
+  const applyWhenOpen = ref<string | null>(null);
+
+  /**
+   * Applies a proposed change to the builder, as one undo step. From anywhere else (a run's
+   * page, another workflow) it opens the workflow's builder first. Refused when the workflow
+   * is no longer the one the change was made from.
+   */
+  async function applyChange(id: string) {
+    const entry = turn(id);
+    if (!entry?.change || entry.change.state || !entry.context) return;
+    const source = contextSource.value;
+    const current = context.value?.identifier === entry.context.identifier && source?.apply ? source.snapshot?.() : null;
+    if (!source?.apply || !current) {
+      if (applyWhenOpen.value === id) return; // on its way: the watch below applies it
+      applyWhenOpen.value = id;
+      await router.push(`/tasks/${entry.context.identifier}/edit`);
+      return;
+    }
+    applyWhenOpen.value = null;
+    if (!sameWorkflow(current, entry.base)) {
+      entry.change.stale = true;
+      return;
+    }
+    entry.change.stale = false;
+    const { source: next, misplaced } = restoreHidden(JSON.parse(JSON.stringify(entry.change.source)), current);
+    if (misplaced.length) {
+      toast.error(t('agent.change.hiddenMoved'), { description: misplaced.map((m) => m.where).join(', ') });
+      return;
+    }
+    if (source.apply(next) === 'code') {
+      toast.error(t('agent.change.codeOpen'));
+      return;
+    }
+    entry.change.state = 'applied';
+  }
+
+  function discardChange(id: string) {
+    const change = turn(id)?.change;
+    if (change && !change.state) change.state = 'discarded';
+  }
+
+  /** Asks again for a change that went stale, from the workflow as it is now. */
+  function retryChange(id: string) {
+    const entry = turn(id);
+    if (!entry?.change?.stale || busyThinking.value) return;
+    entry.change.state = 'discarded';
+    return submit(entry.prompt);
+  }
+
+  /** A failed run to fix, waiting for its page to give its context. */
+  const fixWhenOpen = ref<string | null>(null);
+
+  /**
+   * "Fix with Assistant": opens the panel on the run and asks for a change to its workflow
+   * that fixes it. From elsewhere (Needs you) it goes to the run's page first.
+   */
+  async function fixRun(run: { taskIdentifier: string; pipelineIdentifier: string }) {
+    if (busyThinking.value) return;
+    sidebarOpen.value = true;
+    fixWhenOpen.value = run.pipelineIdentifier;
+    if (context.value?.runIdentifier === run.pipelineIdentifier) return askForFix();
+    await router.push({
+      name: 'PipelineDetail',
+      params: { tid: run.taskIdentifier, pipelineId: run.pipelineIdentifier },
+    });
+  }
+
+  async function askForFix() {
+    fixWhenOpen.value = null;
+    contextOff.value = false;
+    await submit(t('agent.change.fixPrompt'));
+  }
+
+  watch(context, (now) => {
+    if (fixWhenOpen.value && now?.runIdentifier === fixWhenOpen.value) void askForFix();
+    const waiting = applyWhenOpen.value ? turn(applyWhenOpen.value) : null;
+    if (waiting && now?.identifier === waiting.context?.identifier && contextSource.value?.apply) void applyChange(waiting.id);
+  });
+  // Went elsewhere before the page was ready: don't act on it later.
+  watch(
+    () => router.currentRoute.value.fullPath,
+    () => {
+      const { params, name } = router.currentRoute.value;
+      if (fixWhenOpen.value && params.pipelineId !== fixWhenOpen.value) fixWhenOpen.value = null;
+      const waiting = applyWhenOpen.value ? turn(applyWhenOpen.value) : null;
+      if (!waiting || name !== 'TaskEdit' || params.tid !== waiting.context?.identifier) applyWhenOpen.value = null;
+    }
+  );
 
   /**
    * From a planned node of a project map: opens the sidebar on a draft offer built from the
@@ -918,6 +1064,10 @@ export const useAgentStore = defineStore('agent', () => {
     clearContextStep: () => contextSource.value?.clearStep?.(),
     submit,
     ask,
+    applyChange,
+    discardChange,
+    retryChange,
+    fixRun,
     runProposal,
     scheduleProposal,
     dismissProposal,

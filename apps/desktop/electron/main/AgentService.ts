@@ -10,6 +10,7 @@ import {
   summarizeRun,
   type AgentInstructions,
   type ChoiceMemory,
+  type PendingChange,
   type ProviderName,
   type ReusedWorkflow,
   type TokenUsage,
@@ -39,7 +40,8 @@ import { CoreService } from './utils/CoreService';
  *
  * 4. AGENT_ASK_WORKFLOW — a question about the workflow on the user's page, with
  *    that page's context (the builder's workflow, the picked step, the last run).
- *    Read-only: it answers in text (`answer`), nothing is changed.
+ *    It answers in text (`answer`), or proposes an edited workflow that Core has
+ *    checked (`change`). Nothing is saved: the user applies it in the builder.
  *
  * Every step reports the tokens it used to the history (added up per request).
  *
@@ -85,8 +87,8 @@ export class AgentService {
   }
 
   /**
-   * AGENT_ASK_WORKFLOW — answers a question about the workflow on the user's page. The
-   * page built the context (secrets masked); the model only reads.
+   * AGENT_ASK_WORKFLOW — answers a question about the workflow on the user's page, or
+   * proposes a change to it. The page built the context (secrets masked); nothing is saved.
    */
   private async askWorkflow(correlationId: string, payload: AgentAskWorkflowPayload) {
     const send = (msg: Record<string, any>) => this.send(`agent:${correlationId}`, msg);
@@ -95,7 +97,7 @@ export class AgentService {
     try {
       const { mcpClient, provider, providerLabel } = this.connect(payload);
       send({ phase: 'thinking' });
-      const { text } = await askAboutWorkflow(
+      const { text, change, failed } = await askAboutWorkflow(
         {
           toolClient: mcpClient,
           provider,
@@ -103,13 +105,27 @@ export class AgentService {
           instructions: payload.instructions,
           onUsage: meter.onUsage,
           onToolCall: (call: ToolCall) => send({ phase: 'reading', tool: call.name }),
+          newIdentifier: generateIdentifier,
         },
         payload.prompt,
         payload.context,
-        payload.history ?? []
+        payload.history ?? [],
+        payload.pending
       );
-      send({ phase: 'answer', text });
-      void this.record(CORE.AGENT_RUN_COMPLETE, { correlationId, answer: text, usage: meter.total() });
+      if (failed) {
+        send({ phase: 'error', error: text });
+        void this.record(CORE.AGENT_RUN_FAIL, { correlationId, error: text, usage: meter.total() });
+      } else if (change) {
+        send({ phase: 'change', text, change });
+        void this.record(CORE.AGENT_RUN_COMPLETE, {
+          correlationId,
+          answer: `Proposed a change: ${change.summary}`,
+          usage: meter.total(),
+        });
+      } else {
+        send({ phase: 'answer', text });
+        void this.record(CORE.AGENT_RUN_COMPLETE, { correlationId, answer: text, usage: meter.total() });
+      }
     } catch (error: any) {
       const message = error.message ?? String(error);
       send({ phase: 'error', error: message });
@@ -347,6 +363,8 @@ interface AgentAskWorkflowPayload extends AgentConnection {
   context: WorkflowContext;
   /** Earlier questions in this chat that had a context, with their answers. */
   history?: WorkflowAskTurn[];
+  /** A change proposed earlier and not applied yet: a follow-up builds on it. */
+  pending?: PendingChange;
   /** Global instructions plus those of the workflow's project. */
   instructions?: AgentInstructions;
 }
