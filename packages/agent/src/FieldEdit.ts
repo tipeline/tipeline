@@ -121,15 +121,24 @@ export function fieldEditSystemPrompt(request: FieldEditRequest, actionDocs: str
   ].join('\n');
 }
 
+/** The text of the first `<tag>…</tag>`. No regex: one gets slow on a long reply with unclosed tags. */
+function tagText(text: string, tag: string): string | undefined {
+  const open = text.indexOf(`<${tag}>`);
+  if (open === -1) return undefined;
+  const start = open + tag.length + 2;
+  const close = text.indexOf(`</${tag}>`, start);
+  return close === -1 ? undefined : text.slice(start, close).trim();
+}
+
 /** The new value and note in a reply. `value` is undefined when there is none, or it was cut off. */
 export function parseFieldEdit(text: string): { value?: string; note: string; context?: string } {
   const open = text.indexOf('<value>');
   const close = text.lastIndexOf('</value>');
   const found = open !== -1 && close > open;
   const rest = found ? text.slice(0, open) + text.slice(close + '</value>'.length) : open === -1 ? text : '';
-  const note = rest.match(/<note>([\s\S]*?)<\/note>/)?.[1].trim() ?? '';
+  const note = tagText(rest, 'note') ?? '';
   if (!found) return { note };
-  const context = rest.match(/<context>([\s\S]*?)<\/context>/)?.[1].trim();
+  const context = tagText(rest, 'context');
   const value = text
     .slice(open + '<value>'.length, close)
     .replace(/^[ \t]*\r?\n/, '')
