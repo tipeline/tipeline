@@ -6,6 +6,10 @@ Everything ships on one version: Desktop 0.4.0 contains Core 0.4.0, and CLI 0.4.
 
 `main` only takes pull requests: no direct pushes or force pushes, and every commit must be signed. That holds for admins too.
 
+Every release follows these steps, with no exceptions. First, check whether it changes the database:
+`git diff --name-only origin/main..dev | grep migrations`. If it does, do what
+[Database migrations](#database-migrations) says before step 1.
+
 1. Branch `release/v0.4.0` from `dev` and set the version: `npm run version:set -- 0.4.0`, then commit it and push the branch.
 2. Open a pull request from `release/v0.4.0` into `main` and merge it with **Create a merge commit**. Then pull `main`, tag the merge commit `v0.4.0` and push the tag. The workflow refuses a commit that isn't tagged with its own version.
 3. Publish it, one of two ways:
@@ -101,6 +105,18 @@ Before shipping either, decide and do one of:
 ## Database migrations
 
 CLI and Desktop share one Core and one database, and either may be older than the other. A Core refuses a database that has migrations newer than its own, and users then have to update whichever install is behind.
+
+When a version has a new migration:
+
+- **Say what stops working, and get an OK, before anyone runs or releases it.** That includes test
+  builds and `npm run test-desktop`: they use the same data as the installed app, which then can't
+  open it until it's updated.
+- **Open the previous release with the upgraded data** before releasing, with a temporary `HOME`, to
+  see what people will see.
+- **Put it in the release notes:** older versions can't open the data afterwards, and people who use
+  both should update Desktop first, then the CLI.
+
+For the migrations themselves:
 
 - Prefer additive migrations: new tables and new nullable columns.
 - Don't rewrite old migrations, and always name new ones with a later timestamp than the newest one.
