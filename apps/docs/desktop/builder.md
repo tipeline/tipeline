@@ -15,7 +15,7 @@ The builder has three columns:
 
 **Actions** (left): the action library, grouped by kind (AI, Browser, Database, File, …) with a count for each group. Search it with ⌘F.
 
-**Steps** (middle): the workflow's steps in the order they run. Each row shows the step's group and name, and under it the one setting that tells it apart from similar steps: the first line of a query or script, the file or URL, or the sub-workflow it runs. Steps inside an **If** or a loop are indented under it. Drag a row by its handle to move it. Click a row to edit its settings. The **⋮** menu on each row can also **Edit**, **Duplicate**, **Disable** or **Delete** the step.
+**Steps** (middle): the workflow's steps in the order they run. Each row shows the step's group and name, and under it the one setting that tells it apart from similar steps: the first line of a query or script, the file or URL, or the sub-workflow it runs. A step you've given a **Name** (at the top of its settings) shows that name instead, with its group and action on the line under it. Steps inside an **If** or a loop are indented under it. Drag a row by its handle to move it. Click a row to edit its settings. The **⋮** menu on each row can also **Edit**, **Duplicate**, **Disable** or **Delete** the step.
 
 **Variables** (right): the workflow's variables, each with its type and how many steps use it, and the global variables below them. Click **+** to add a variable.
 

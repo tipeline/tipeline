@@ -3315,6 +3315,8 @@
     "moreInPlugins": "{count} more in Plugins: show all | {count} more in Plugins: show all"
   },
   "actionEdit": {
+    "name": "Name",
+    "nameHint": "Shown on the step's row instead of the action's name. Leave it empty to keep the action's name.",
     "comment": "Comment",
     "commentPlaceholder": "Add a note about this action…",
     "destination": "Destination variable",

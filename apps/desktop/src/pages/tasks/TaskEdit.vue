@@ -803,7 +803,8 @@ const { recordRecentAction } = useRecentActions();
 function onAddAction(item: any) {
   const pipeline = parsedSource.value?.pipeline;
   if (!pipeline) return;
-  const { type: _type, justDropped: _justDropped, ...step } = JSON.parse(JSON.stringify(item));
+  // The library's label is the action's name, not a name of the step's own.
+  const { type: _type, justDropped: _justDropped, label: _label, ...step } = JSON.parse(JSON.stringify(item));
   step.identifier = generateIdentifier();
   recordRecentAction(step);
   pipeline.actions = [...(pipeline.actions ?? []), step];

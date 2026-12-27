@@ -39,6 +39,7 @@ pipeline:                       # required
   actions:                      # required
     - group: string             # action category (e.g. browser, string)
       name: string              # specific action (e.g. goTo, replace)
+      label: string             # optional: the step's name, shown on its row in the builder
       params:                   # action-specific parameters (see each action's docs)
         key: value
       destination: string       # optional: variable to store the result in (_global.name for a global)
