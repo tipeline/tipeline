@@ -85,4 +85,45 @@ describe('AppUpdater', () => {
     });
     expect(autoUpdater.quitAndInstall).toHaveBeenCalledOnce();
   });
+
+  describe('for the screen that needs the update', () => {
+    const fire = (event: string, payload?: unknown) =>
+      autoUpdater.on.mock.calls.find(([name]) => name === event)![1](payload);
+
+    it('checks right away and reports the download', async () => {
+      const send = vi.fn();
+      const { startAppUpdater, checkForAppUpdate } = await load();
+      await startAppUpdater(() => ({ webContents: { send } }) as any, true);
+      expect(checkForAppUpdate()).toEqual({ state: 'checking' });
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+
+      fire('update-available');
+      fire('download-progress', { percent: 41.7 });
+      expect(send).toHaveBeenLastCalledWith('app-update:status', { state: 'downloading', percent: 41 });
+      // Neither another click nor the background check starts it again.
+      checkForAppUpdate();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+
+      finishDownload('0.3.0');
+      expect(checkForAppUpdate()).toEqual({ state: 'ready' });
+    });
+
+    it('says when there is no update or the check failed, and can try again', async () => {
+      const { startAppUpdater, checkForAppUpdate } = await load();
+      await startAppUpdater(() => null, true);
+      autoUpdater.checkForUpdates.mockRejectedValueOnce(new Error('offline'));
+      checkForAppUpdate();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(checkForAppUpdate()).toEqual({ state: 'checking' });
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(2);
+    });
+
+    it('is off in development builds', async () => {
+      const { startAppUpdater, checkForAppUpdate } = await load();
+      await startAppUpdater(() => null, false);
+      expect(checkForAppUpdate()).toEqual({ state: 'off' });
+      expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+    });
+  });
 });

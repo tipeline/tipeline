@@ -16,6 +16,15 @@ export interface DesktopOutdatedNotice {
   bundled?: string;
 }
 
+/** How the app's own update is going (see electron/main/utils/AppUpdater.ts). */
+export interface AppUpdateStatus {
+  state: 'off' | 'checking' | 'downloading' | 'ready' | 'none' | 'failed';
+  percent?: number;
+}
+
+/** A newer Tipeline used this data: only updating the app helps. */
+export const DATABASE_NEWER = 'loader.databaseNewer';
+
 export function useAppInit() {
   const ready = ref(false);
   const statusKey = ref('');
@@ -99,7 +108,7 @@ export function useAppInit() {
     if (databaseNewer) {
       coreStatus.value = 'error';
       await minDisplay;
-      errorText.value = 'loader.databaseNewer';
+      errorText.value = DATABASE_NEWER;
       return;
     }
 

@@ -126,6 +126,7 @@ export const SEND = {
   AUTO_START_SET: 'autoStartSet',
   APP_VERSION: 'appVersion',
   APP_UPDATE_STATE: 'appUpdateState',
+  APP_UPDATE_CHECK: 'appUpdateCheck',
   APP_UPDATE_INSTALL: 'appUpdateInstall',
   STATUS: 'status',
   STOP: 'stop',

@@ -12,13 +12,43 @@ const AUTO_UPDATE_ENABLED = true;
 const FIRST_CHECK_DELAY_MS = 30_000;
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
+/** `off`: this copy can't update itself (a development build). `none`: nothing newer is out. */
+export interface AppUpdateStatus {
+  state: 'off' | 'checking' | 'downloading' | 'ready' | 'none' | 'failed';
+  percent?: number;
+}
+
 let updater: AppUpdater | null = null;
+let status: AppUpdateStatus = { state: 'off' };
 let readyVersion: string | null = null;
 let windowOf: () => BrowserWindow | null = () => null;
 
 /** Left by the copy that quits to install, removed by the one that opens after it. */
 export function updateMarkerFile(): string {
   return path.join(app.getPath('userData'), 'update-relaunch.json');
+}
+
+function setStatus(next: AppUpdateStatus): void {
+  status = next;
+  windowOf()?.webContents.send('app-update:status', next);
+}
+
+/** Checks now, unless a check or download is already going or a version is waiting to be installed. */
+async function check(): Promise<void> {
+  if (!updater || readyVersion || status.state === 'checking' || status.state === 'downloading') return;
+  setStatus({ state: 'checking' });
+  try {
+    await updater.checkForUpdates();
+  } catch (err) {
+    console.warn('[AppUpdater]', (err as Error)?.message ?? err);
+    setStatus({ state: 'failed' });
+  }
+}
+
+/** For the screen that can't go on without an update: it shouldn't wait for the next check. */
+export function checkForAppUpdate(): AppUpdateStatus {
+  void check();
+  return status;
 }
 
 /** Checks GitHub releases and downloads in the background; installing waits for the user. */
@@ -36,15 +66,21 @@ export async function startAppUpdater(
   // Installing replaces the files a running Core uses, so quitting alone must not do it.
   autoUpdater.autoInstallOnAppQuit = false;
 
+  autoUpdater.on('update-available', () => setStatus({ state: 'downloading', percent: 0 }));
+  autoUpdater.on('download-progress', ({ percent }) => setStatus({ state: 'downloading', percent: Math.floor(percent) }));
+  autoUpdater.on('update-not-available', () => setStatus({ state: 'none' }));
   autoUpdater.on('update-downloaded', ({ version }) => {
     readyVersion = version;
+    setStatus({ state: 'ready' });
     getWindow()?.webContents.send('app-update:ready', version);
   });
   // No network or a broken release shouldn't bother anyone: the next check tries again.
-  autoUpdater.on('error', (err) => console.warn('[AppUpdater]', err?.message ?? err));
+  autoUpdater.on('error', (err) => {
+    console.warn('[AppUpdater]', err?.message ?? err);
+    if (!readyVersion) setStatus({ state: 'failed' });
+  });
+  status = { state: 'none' };
 
-  const check = () =>
-    autoUpdater.checkForUpdates().catch((err) => console.warn('[AppUpdater]', err?.message ?? err));
   setTimeout(check, FIRST_CHECK_DELAY_MS);
   setInterval(check, CHECK_INTERVAL_MS);
 }

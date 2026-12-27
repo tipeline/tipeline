@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useColorMode } from '@vueuse/core';
 import { animate } from 'animejs';
+import { Button } from '@/components/ui/button';
+import { DATABASE_NEWER, type AppUpdateStatus } from '@/composables/useAppInit';
 
 const props = defineProps<{
   statusKey: string;
@@ -10,6 +12,7 @@ const props = defineProps<{
   ready: boolean;
   // A downloaded update, which may be the only way past the error on this screen.
   updateVersion?: string | null;
+  updateStatus?: AppUpdateStatus | null;
 }>();
 
 const emit = defineEmits<{
@@ -26,6 +29,23 @@ const rectTop = ref<SVGRectElement | null>(null);
 const rectMid = ref<SVGRectElement | null>(null);
 const rectBot = ref<SVGRectElement | null>(null);
 const isDone = ref(false);
+
+const DOWNLOAD_PAGE = 'https://github.com/tipeline/tipeline/releases/latest';
+
+const updateText = computed(() => {
+  if (props.updateVersion) return t('loader.updateReady', { version: props.updateVersion });
+  const { state, percent } = props.updateStatus ?? { state: 'checking' };
+  if (state === 'downloading') return t('loader.updateDownloading', { percent: percent ?? 0 });
+  if (state === 'checking' || state === 'ready') return t('loader.updateChecking');
+  return t('loader.updateByHand');
+});
+const updateStuck = computed(
+  () => !props.updateVersion && ['off', 'none', 'failed'].includes(props.updateStatus?.state ?? '')
+);
+
+function openDownloadPage() {
+  void window.ipcRenderer.invoke('app:open-url', { url: DOWNLOAD_PAGE });
+}
 
 // One continuous clock drives all bars: each reads the same pulse curve shifted
 // by a phase offset, so the light flows through the logo as a wave instead of
@@ -189,7 +209,25 @@ watch(() => props.ready, async (val) => {
       />
     </svg>
 
-    <template v-if="errorText">
+    <div
+      v-if="errorText === DATABASE_NEWER"
+      class="flex max-w-md flex-col items-center gap-4 px-6 text-center"
+    >
+      <h1 class="text-lg font-semibold">{{ t('loader.databaseNewerTitle') }}</h1>
+      <p class="text-sm text-muted-foreground">{{ t('loader.databaseNewer') }}</p>
+      <p class="text-sm" role="status">{{ updateText }}</p>
+      <Button v-if="updateVersion" @click="emit('installUpdate')">{{ t('loader.updateInstall') }}</Button>
+      <template v-else>
+        <Button v-if="updateStuck" @click="openDownloadPage">{{ t('loader.updateDownload') }}</Button>
+        <button
+          class="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors"
+          @click="updateStuck ? emit('retry') : openDownloadPage()"
+        >
+          {{ updateStuck ? t('loader.retry') : t('loader.updateDownload') }}
+        </button>
+      </template>
+    </div>
+    <template v-else-if="errorText">
       <p class="text-sm text-foreground/70">{{ t(errorText) }}</p>
       <button
         class="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors"
