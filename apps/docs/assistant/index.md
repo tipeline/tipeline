@@ -181,13 +181,32 @@ This also works when the assistant asks which of several workflows you mean: the
 
 If a suggested workflow has a step that isn't set up (for example a step dropped into the builder but never filled in), the card says *This workflow can't run yet* and names the step. **Run** stays off; click **Open in builder** to finish it.
 
+## Asking about a workflow
+
+Open the Assistant in the workflow builder or on a run's page and a bar at the top shows what it can see:
+
+- the workflow, as it is in the builder now, including edits not saved yet
+- the step you opened or picked last (click **×** next to it to stop pointing at it)
+- the last run (in the builder) or the run on the page: its status, the step that failed and its error, and the final values
+
+Ask what the workflow does, why a run failed, which inputs it needs, or whether there's an action for something. Buttons under the bar start the common questions; after a failed run, **Why did it fail?** comes first. Each answer is labelled with the workflow it was about, and a follow-up such as *and step 5?* builds on the earlier answers.
+
+The chat stays when you open another workflow or run. A **Now looking at …** line then marks where the earlier messages end. To start over, click **New chat** at the top of the panel.
+
+The Assistant only reads here: it can't change, save or run the workflow. When you ask for a change, it says what to change so you can do it in the builder.
+
+- **Don't use** sends your next question without the workflow, for example to run something else.
+- Secret values never reach the AI provider: secret and connection variables, credentials typed into a step and hidden run values all show as `[hidden]`.
+- A very long workflow or run is cut to fit; the bar then says **trimmed**.
+- On a Server workspace the bar doesn't appear yet.
+
 ## The Assistant page
 
 The **Assistant** page in the sidebar has four tabs:
 
 | Tab | What it shows |
 |-----|---------------|
-| History | Every request: what you asked, whether it was answered, proposed, run or failed, which workflow it used, and a link to the run |
+| History | Every request: what you asked, whether it was answered, proposed, run or failed, which workflow it used, the tokens it used (when your provider reports them), and a link to the run |
 | Drafts | Workflows the assistant drafted that you haven't marked ready, with **Open in builder** and **Mark as ready** |
 | Remembered picks | Your answers to "Which one do you mean?", e.g. *deploy* → Deploy website. **Forget** one to be asked again, or **Forget all** |
 | Search tips | Workflows that would be easier to find, and why: no description, a name that doesn't say what it does, no tags, inputs without a label or description, or still a draft. How to fix each one: [Writing workflows the assistant can find](/assistant/findable-workflows) |

@@ -2237,9 +2237,10 @@ export default class Core {
     correlationId: string,
     taskIdentifier: string | null,
     answer: string,
-    taskName?: string | null
+    taskName?: string | null,
+    usage?: { inputTokens?: number; outputTokens?: number } | null
   ) {
-    return await AgentRunService.markProposed(correlationId, taskIdentifier, answer, taskName);
+    return await AgentRunService.markProposed(correlationId, taskIdentifier, answer, taskName, usage);
   }
 
   static async agentRunMarkTaskRunning(correlationId: string, taskIdentifier: string) {
@@ -2250,12 +2251,12 @@ export default class Core {
     await AgentRunService.setPipeline(correlationId, pipelineIdentifier);
   }
 
-  static async agentRunComplete(correlationId: string, answer: string) {
-    await AgentRunService.complete(correlationId, answer);
+  static async agentRunComplete(correlationId: string, answer: string, usage?: { inputTokens?: number; outputTokens?: number } | null) {
+    await AgentRunService.complete(correlationId, answer, usage);
   }
 
-  static async agentRunFail(correlationId: string, error: string) {
-    await AgentRunService.fail(correlationId, error);
+  static async agentRunFail(correlationId: string, error: string, usage?: { inputTokens?: number; outputTokens?: number } | null) {
+    await AgentRunService.fail(correlationId, error, usage);
   }
 
   static async agentRunList() {

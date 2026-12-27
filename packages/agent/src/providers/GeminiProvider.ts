@@ -47,6 +47,15 @@ export class GeminiProvider implements LLMProvider {
     return {
       text: response.text,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      ...(response.usageMetadata
+        ? {
+            usage: {
+              inputTokens: response.usageMetadata.promptTokenCount ?? 0,
+              outputTokens:
+                (response.usageMetadata.candidatesTokenCount ?? 0) + (response.usageMetadata.thoughtsTokenCount ?? 0),
+            },
+          }
+        : {}),
     };
   }
 }

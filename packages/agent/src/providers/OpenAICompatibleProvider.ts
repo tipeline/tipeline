@@ -27,8 +27,11 @@ export class OpenAICompatibleProvider implements LLMProvider {
       tools: tools.length > 0 ? tools.map(toOpenAITool) : undefined,
     });
 
+    const usage = response.usage
+      ? { inputTokens: response.usage.prompt_tokens ?? 0, outputTokens: response.usage.completion_tokens ?? 0 }
+      : undefined;
     const message = response.choices[0]?.message;
-    if (!message) return {};
+    if (!message) return usage ? { usage } : {};
 
     const toolCalls: ToolCall[] = (message.tool_calls ?? [])
       .filter((tc): tc is OpenAI.Chat.ChatCompletionMessageFunctionToolCall => tc.type === 'function')
@@ -41,6 +44,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     return {
       text: message.content ?? undefined,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      ...(usage ? { usage } : {}),
     };
   }
 }

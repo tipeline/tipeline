@@ -3,8 +3,9 @@ import type { ColumnDef } from '@tanstack/vue-table';
 import type { Router } from 'vue-router';
 import { formatDistanceToNow } from 'date-fns';
 import type { AgentRunRecord } from '@/store/agentStore';
+import { tokenLine } from '@/utils/tokens';
 
-export function createColumns(t: (key: string) => string, router: Router): ColumnDef<AgentRunRecord>[] {
+export function createColumns(t: (key: string, values?: Record<string, unknown>) => string, router: Router): ColumnDef<AgentRunRecord>[] {
   const STATUS_CONFIG: Record<string, { label: string; class: string }> = {
     running: { label: t('agent.history.running'), class: 'bg-blue-500/10 text-blue-500 border border-blue-500/20' },
     proposed: { label: t('agent.history.proposed'), class: 'bg-amber-500/10 text-amber-600 border border-amber-500/20' },
@@ -55,6 +56,14 @@ export function createColumns(t: (key: string) => string, router: Router): Colum
         const text = row.status === 'error' ? row.error : row.answer;
         if (!text) return h('span', { class: 'text-muted-foreground text-sm' }, '—');
         return h('span', { class: 'text-sm text-muted-foreground truncate max-w-[320px] block', title: text }, text);
+      },
+    },
+    {
+      id: 'tokens',
+      header: () => t('agent.history.tokens'),
+      cell: (info) => {
+        const line = tokenLine(info.row.original, t);
+        return h('span', { class: 'text-xs text-muted-foreground whitespace-nowrap tabular-nums' }, line || '—');
       },
     },
     {

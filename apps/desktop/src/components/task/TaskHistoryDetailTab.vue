@@ -32,6 +32,7 @@ import { invokeCore } from '@/utils/invoke';
 import { useAlertsStore, type AlertItem } from '@/store/alertsStore';
 import { useAlertActions } from '@/composables/useAlertActions';
 import CancelRunButton from '@/components/CancelRunButton.vue';
+import { useRunAssistantContext } from '@/composables/useAssistantContext';
 
 const route = useRoute();
 const router = useRouter();
@@ -48,6 +49,9 @@ const { data: result, isLoading, refetch } = useQuery(SEND.PIPELINE_DETAIL, {
   pipelineIdentifier: pipelineId,
 });
 const { events, hasEnded, lastStartOrEnd } = useStreamListenerPipeline(pipelineId);
+// The Assistant sees this run (status, steps, the failed one, final values with secrets
+// hidden) and its workflow.
+useRunAssistantContext({ taskIdentifier: computed(() => route.params.tid as string), pipeline: result });
 // The runs its sub-workflow steps started, listed under those steps.
 useChildRuns(pipelineId, result, timelineActions);
 const openRun = useOpenRun();

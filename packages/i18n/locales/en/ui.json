@@ -2248,7 +2248,9 @@
     "status": {
       "thinking": "Looking for the right workflow…",
       "taskRunning": "Running {name}…",
-      "searching": "Searching for “{query}”…"
+      "searching": "Searching for “{query}”…",
+      "readingWorkflow": "Reading the workflow…",
+      "readingDocs": "Checking the details…"
     },
     "history": {
       "title": "Assistant",
@@ -2265,7 +2267,9 @@
       "done": "Done",
       "error": "Error",
       "detailTitle": "Assistant request",
-      "proposed": "Proposed"
+      "proposed": "Proposed",
+      "tokens": "Tokens",
+      "tokenLine": "{input} in · {output} out"
     },
     "sidebar": {
       "title": "Assistant",
@@ -2435,6 +2439,43 @@
     "remote": {
       "noDrafts": "Writing new workflows with the Assistant works on a local workspace for now.",
       "historyNote": "Your requests on this server. Admins set up the Assistant in Settings → Assistant."
+    },
+    "context": {
+      "kind": {
+        "workflow": "workflow",
+        "run": "run"
+      },
+      "step": "Step {row} · {action}",
+      "clearStep": "Stop pointing at this step",
+      "lastRun": "Last run",
+      "thisRun": "This run",
+      "runFailed": "failed",
+      "runCompleted": "completed",
+      "runRunning": "running",
+      "runOther": "{status}",
+      "unsaved": "unsaved",
+      "unsavedTitle": "The Assistant sees your edits, also the ones not saved yet",
+      "trimmed": "trimmed",
+      "trimmedTitle": "The workflow or its run was too long, so long values were cut",
+      "dontUse": "Don't use",
+      "dontUseTitle": "Send the next question without this workflow",
+      "use": "Use",
+      "useTitle": "Send the next question with this workflow again",
+      "offNote": "Your next question goes without it.",
+      "placeholder": "Ask about this workflow…",
+      "placeholderRun": "Ask about this run…",
+      "emptyTitle": "Ask about this workflow",
+      "emptyDescription": "What it does, why a run failed, what to change. I can read it but not change it.",
+      "unavailable": "Couldn't read the workflow on this page. Try again once it has loaded.",
+      "nowLooking": "Now looking at {name} · {kind}",
+      "chips": {
+        "whyFailed": "Why did it fail?",
+        "explain": "Explain this workflow",
+        "explainRun": "Explain this run",
+        "step": "What does step {row} do?",
+        "inputs": "Which inputs does it need?",
+        "action": "Is there an action that"
+      }
     }
   },
   "jsonEditor": {

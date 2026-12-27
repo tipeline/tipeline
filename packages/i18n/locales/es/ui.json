@@ -2248,7 +2248,9 @@
     "status": {
       "thinking": "Buscando el flujo de trabajo adecuado…",
       "taskRunning": "Ejecutando {name}…",
-      "searching": "Buscando “{query}”…"
+      "searching": "Buscando “{query}”…",
+      "readingWorkflow": "Leyendo el flujo de trabajo…",
+      "readingDocs": "Revisando los detalles…"
     },
     "history": {
       "title": "Asistente",
@@ -2265,7 +2267,9 @@
       "done": "Completado",
       "error": "Error",
       "detailTitle": "Solicitud al asistente",
-      "proposed": "Propuesta"
+      "proposed": "Propuesta",
+      "tokens": "Tokens",
+      "tokenLine": "{input} de entrada · {output} de salida"
     },
     "sidebar": {
       "title": "Asistente",
@@ -2435,6 +2439,43 @@
     "remote": {
       "noDrafts": "Por ahora, crear flujos nuevos con el Asistente funciona en un espacio de trabajo local.",
       "historyNote": "Tus solicitudes en este servidor. Los administradores configuran el Asistente en Ajustes → Asistente."
+    },
+    "context": {
+      "kind": {
+        "workflow": "flujo de trabajo",
+        "run": "ejecución"
+      },
+      "step": "Paso {row} · {action}",
+      "clearStep": "Dejar de señalar este paso",
+      "lastRun": "Última ejecución",
+      "thisRun": "Esta ejecución",
+      "runFailed": "falló",
+      "runCompleted": "completada",
+      "runRunning": "en curso",
+      "runOther": "{status}",
+      "unsaved": "sin guardar",
+      "unsavedTitle": "El Asistente ve tus cambios, también los que aún no se han guardado",
+      "trimmed": "recortado",
+      "trimmedTitle": "El flujo de trabajo o su ejecución era demasiado largo, así que se recortaron los valores largos",
+      "dontUse": "No usar",
+      "dontUseTitle": "Enviar la próxima pregunta sin este flujo de trabajo",
+      "use": "Usar",
+      "useTitle": "Volver a enviar la próxima pregunta con este flujo de trabajo",
+      "offNote": "Tu próxima pregunta va sin él.",
+      "placeholder": "Pregunta sobre este flujo de trabajo…",
+      "placeholderRun": "Pregunta sobre esta ejecución…",
+      "emptyTitle": "Pregunta sobre este flujo de trabajo",
+      "emptyDescription": "Qué hace, por qué falló una ejecución, qué cambiar. Puedo leerlo, pero no cambiarlo.",
+      "unavailable": "No se pudo leer el flujo de trabajo de esta página. Inténtalo de nuevo cuando haya cargado.",
+      "nowLooking": "Ahora viendo {name} · {kind}",
+      "chips": {
+        "whyFailed": "¿Por qué falló?",
+        "explain": "Explica este flujo de trabajo",
+        "explainRun": "Explica esta ejecución",
+        "step": "¿Qué hace el paso {row}?",
+        "inputs": "¿Qué entradas necesita?",
+        "action": "¿Hay una acción que"
+      }
     }
   },
   "jsonEditor": {

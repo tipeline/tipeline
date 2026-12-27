@@ -78,6 +78,7 @@ import { hasFlowOrderingErrors, hasFlowFieldErrors } from '@/utils/flowValidatio
 import { globalVariableWrites } from '@/utils/variableUsage';
 import { GLOBAL_VARIABLE_CATALOG } from '@/utils/globalVariableCatalog';
 import AssistantButton from '@/components/agent/AssistantButton.vue';
+import { useWorkflowAssistantContext } from '@/composables/useAssistantContext';
 
 const { getIconComponent } = useIcon();
 const { tGroup, tAction, tActionDescription, pluginSource } = useActionT();
@@ -489,6 +490,22 @@ const actionsLibraryRef = ref<{ focusSearch: () => void } | null>(null);
 const canEditVisualMode = computed(() => !isDebug.value && viewMode.value === 'visual');
 const canEditCodeMode = computed(() => !isDebug.value && viewMode.value === 'code');
 const { isDirty, markDirty } = useSaveTask();
+
+// The Assistant sees this workflow as the builder holds it, the step opened or picked
+// last (in the debugger too), and the last run.
+const assistantSelectedStep = ref<string | null>(null);
+provide('assistantSelectedStep', assistantSelectedStep);
+watch(debugSelection, (selection) => {
+  if (selection?.track === MAIN_TRACK && selection.identifier) assistantSelectedStep.value = selection.identifier;
+});
+useWorkflowAssistantContext({
+  identifier,
+  task,
+  source: parsedSource,
+  unsaved: isDirty,
+  selectedStep: assistantSelectedStep,
+  running: isRunning,
+});
 
 // "Go to Row" (Ctrl/Cmd+G): jumps straight to a row by its number in the
 // canvas's flattened gutter, the same way clicking it would — opens its

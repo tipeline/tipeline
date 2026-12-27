@@ -140,6 +140,8 @@ export const SEND = {
   AGENT_PROMPT: 'agentPrompt',
   AGENT_RUN: 'agentRun',
   AGENT_DRAFT: 'agentDraft',
+  // A question about the workflow on the page (builder or run page), with that page's context.
+  AGENT_ASK_WORKFLOW: 'agentAskWorkflow',
   AGENT_RUN_LIST: 'agentRunList',
   ASSISTANT_FINDABILITY: 'assistantFindability',
   // On a Server workspace: the Server's own Assistant (ask/run stream on `agent:<correlationId>`)

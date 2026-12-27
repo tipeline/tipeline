@@ -6,6 +6,7 @@ import type {
   DraftOptions,
   DraftOutcome,
   LLMProvider,
+  TokenUsage,
   ToolCall,
   ToolDefinition,
   WorkflowSummary,
@@ -85,6 +86,8 @@ export interface DraftLoopConfig {
   onProgress?: (step: DraftProgress) => void;
   /** What the user told the assistant once: general and for the project the request comes from. */
   instructions?: AgentInstructions;
+  /** Called with the tokens of each model call, when the provider reports them. */
+  onUsage?: (usage: TokenUsage) => void;
 }
 
 export function draftSystemPrompt(guide: string): string {
@@ -262,6 +265,7 @@ export async function draftWorkflow(
     const result = await provider.chat(messages, tools).catch((error) => {
       throw explainModelError(error, label);
     });
+    if (result.usage) config.onUsage?.(result.usage);
 
     if (!result.toolCalls || result.toolCalls.length === 0) {
       // The model stopped without handing anything in: ask once more, plainly.

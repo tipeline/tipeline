@@ -40,6 +40,14 @@ export interface ChatResult {
   toolCalls?: ToolCall[];
   /** See ChatMessage.raw. */
   raw?: unknown;
+  /** Tokens this one call used, when the provider reports them. */
+  usage?: TokenUsage;
+}
+
+/** Tokens a request used. Input counts cached input too, so it reads as what was sent. */
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
 }
 
 export interface LLMProvider {

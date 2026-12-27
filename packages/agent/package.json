@@ -23,6 +23,10 @@
     "./instructions": {
       "types": "./dist/instructions.d.ts",
       "default": "./dist/instructions.js"
+    },
+    "./workflow-context": {
+      "types": "./dist/workflowContext.d.ts",
+      "default": "./dist/workflowContext.js"
     }
   },
   "scripts": {

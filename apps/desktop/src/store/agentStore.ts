@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { generateIdentifier } from '@tipeline/utils';
 import { PROVIDERS, PROVIDER_LABELS, type ProviderName } from '@tipeline/agent/provider-names';
 import type { ChoiceOption, DraftOutcome, ReusedWorkflow, RunProposal, RunResult } from '@tipeline/agent';
@@ -10,6 +10,7 @@ import {
   rememberChoice,
 } from '@tipeline/agent/choices';
 import { INSTRUCTIONS_SETTING, type AgentInstructions } from '@tipeline/agent/instructions';
+import type { AssistantContextSource, AssistantContextSummary } from '@/utils/assistantContext';
 import { SEND } from '@/ipc-channels';
 import { useRecentItemsStore } from '@/store/recentItems';
 import { invokeCore } from '@/utils/invoke';
@@ -96,6 +97,17 @@ export interface AgentTurn {
   instructions?: AgentInstructions;
   /** Drafted from a planned node of a project map: the draft joins the project and becomes that node. */
   mapLink?: { projectIdentifier: string; nodeId: string };
+  /** Asked with the page's context: what it was about, shown as the answer's label. */
+  context?: {
+    kind: 'workflow' | 'run';
+    identifier: string;
+    name: string;
+    trimmed?: boolean;
+    /** The run the answer was about: the last run in the builder, or the run page's run. */
+    run?: { identifier: string; startedAt?: string | null };
+  };
+  /** While thinking with a context: the model is reading something (action docs, other workflows). */
+  reading?: boolean;
 }
 
 /** The project the user is in (its page, or one of its workflows or apps). */
@@ -116,6 +128,9 @@ export interface AgentRunRecord {
   task_name: string | null;
   pipeline_identifier: string | null;
   error: string | null;
+  /** Tokens the request used, when the provider reported them. */
+  input_tokens?: number | null;
+  output_tokens?: number | null;
   created_at: string;
   finished_at: string | null;
 }
@@ -294,6 +309,9 @@ export const useAgentStore = defineStore('agent', () => {
       case 'searching':
         entry.searching = response.query || '';
         break;
+      case 'reading':
+        entry.reading = true;
+        break;
       case 'answer':
         entry.phase = 'answer';
         entry.text = response.text;
@@ -422,6 +440,34 @@ export const useAgentStore = defineStore('agent', () => {
    */
   const remote = computed(() => useConnectionStore().isRemote);
 
+  /**
+   * Pages that give the Assistant their context (the builder, a run page), newest last: the
+   * newest open one is used. Not on a Server workspace: its Assistant takes no context yet.
+   */
+  const contextSources = shallowRef<AssistantContextSource[]>([]);
+  const contextSource = computed(() => (remote.value ? null : (contextSources.value.at(-1) ?? null)));
+  /** What the context bar shows; null when the page gives no context. */
+  const context = computed<AssistantContextSummary | null>(() => contextSource.value?.summary() ?? null);
+  /** "Don't use": the next question goes without the context. */
+  const contextOff = ref(false);
+  /** The last context sent was cut to fit. */
+  const contextTrimmed = ref(false);
+  watch(
+    () => context.value?.identifier,
+    () => {
+      contextOff.value = false;
+      contextTrimmed.value = false;
+    }
+  );
+
+  /** A page starts giving its context; call the returned function when it closes. */
+  function registerContext(source: AssistantContextSource): () => void {
+    contextSources.value = [...contextSources.value, source];
+    return () => {
+      contextSources.value = contextSources.value.filter((entry) => entry !== source);
+    };
+  }
+
   /** The chosen provider has a key: the Assistant can answer. */
   const configured = computed(() => {
     if (remote.value) return true;
@@ -490,6 +536,11 @@ export const useAgentStore = defineStore('agent', () => {
       return true;
     }
 
+    const source = contextSource.value;
+    const withContext = !!source?.summary() && !contextOff.value;
+    contextOff.value = false;
+    if (withContext) return askWithContext(text, source!);
+
     const config = await connection();
     if (!config) return false;
     pendingPrompt.value = '';
@@ -505,6 +556,60 @@ export const useAgentStore = defineStore('agent', () => {
       correlationId: id,
       payload: JSON.parse(JSON.stringify({ ...config, prompt: text, rememberedChoices, instructions })),
     });
+    return true;
+  }
+
+  /**
+   * A question about the page's workflow or run: goes with its context (the workflow as the
+   * builder holds it, the picked step, the last run) and the earlier context questions of
+   * this chat. Read-only: the answer is text.
+   */
+  async function askWithContext(text: string, source: AssistantContextSource) {
+    const config = await connection();
+    if (!config) return false;
+    pendingPrompt.value = '';
+    const summary = source.summary()!;
+
+    const id = generateIdentifier();
+    // Earlier answers about a workflow come along, so "and step 5?" makes sense. Each says
+    // which run it was about, so an answer about another run isn't taken for this one.
+    const history = turns.value
+      .filter((entry) => entry.context && entry.phase === 'answer' && entry.text)
+      .map((entry) => ({
+        prompt: entry.prompt,
+        answer: entry.text!,
+        workflowName: entry.context!.name,
+        ...(entry.context!.run
+          ? { runIdentifier: entry.context!.run.identifier, runStartedAt: entry.context!.run.startedAt ?? null }
+          : {}),
+      }));
+    turns.value.push({
+      id,
+      prompt: text,
+      phase: 'thinking',
+      context: { kind: summary.kind, identifier: summary.identifier, name: summary.name },
+    });
+    listen(id);
+
+    try {
+      const [built, instructions] = await Promise.all([source.build(), currentInstructions()]);
+      if (!built) throw new Error(t('agent.context.unavailable'));
+      contextTrimmed.value = !!built.trimmed;
+      const entry = turn(id);
+      if (entry) {
+        entry.instructions = instructions;
+        if (entry.context && built.trimmed) entry.context.trimmed = true;
+        if (entry.context && built.run) {
+          entry.context.run = { identifier: built.run.pipelineIdentifier, startedAt: built.run.startedAt ?? null };
+        }
+      }
+      window.ipcRenderer.send(SEND.AGENT_ASK_WORKFLOW, {
+        correlationId: id,
+        payload: JSON.parse(JSON.stringify({ ...config, prompt: text, context: built, history, instructions })),
+      });
+    } catch (error: any) {
+      onPhase(id, { phase: 'error', error: error?.message ?? String(error) });
+    }
     return true;
   }
 
@@ -806,6 +911,11 @@ export const useAgentStore = defineStore('agent', () => {
     pendingPrompt,
     activeProject,
     refreshActiveProject,
+    context,
+    contextOff,
+    contextTrimmed,
+    registerContext,
+    clearContextStep: () => contextSource.value?.clearStep?.(),
     submit,
     ask,
     runProposal,

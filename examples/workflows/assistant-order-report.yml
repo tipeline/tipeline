@@ -1,0 +1,161 @@
+version: 1.0.0
+name: Assistant test - Nightly order report
+description: |
+  A small made-up order report for trying out the Assistant in the workflow builder. It runs without a network or any setup.
+
+  It fetches a region's orders, keeps the raw response, adds up the totals, flags big orders and, if asked, uploads the report. Use the inputs to make a run go the way you want:
+
+  - **Fail at**: `none` completes. `fetch` fails at the first step ("Orders API returned 503…"). `upload` fails at the upload step (the server doesn't exist).
+  - **Raw response size**: how many characters of raw response the run keeps. Set it to `30000` and the run's values become too big to send in full, so the Assistant bar shows **Trimmed**.
+
+  There's an API key (a secret variable) and a password written into the upload step, so you can check that the Assistant never sees either one.
+author: Tipeline
+tags: [example, assistant]
+
+pipeline:
+  variables:
+    - type: string
+      name: region
+      label: Region
+      description: 'eu, us or apac'
+      value: eu
+      visibility: public
+
+    - type: string
+      name: failAt
+      label: Fail at
+      description: 'none, fetch or upload'
+      value: none
+      visibility: public
+
+    - type: number
+      name: rawSize
+      label: Raw response size
+      description: Characters of raw response to keep. 30000 makes the Assistant context get trimmed.
+      value: 500
+      visibility: public
+
+    - type: string
+      name: apiKey
+      label: Orders API key
+      value: sk-demo-ORDERS-7f3a9c21
+      secret: true
+
+    - type: array
+      name: orders
+      label: Orders
+      value: []
+
+    - type: string
+      name: rawResponse
+      label: Raw response
+      value: ''
+
+    - type: object
+      name: totals
+      label: Totals
+      value: {}
+
+    - type: string
+      name: report
+      label: Report
+      description: One line about the night's orders.
+      value: ''
+      visibility: public
+      output: true
+
+  actions:
+    - group: script
+      name: runScript
+      label: Fetch orders
+      description: Pretends to call the orders API for the region.
+      params:
+        code: |
+          if (failAt === 'fetch') {
+            throw new Error(`Orders API returned 503 Service Unavailable for region "${region}"`);
+          }
+          if (!apiKey) throw new Error('No API key');
+          const prices = { eu: [120, 89.5, 640, 42, 310, 75], us: [999, 15, 230, 480], apac: [60, 60, 61] };
+          const list = prices[region];
+          if (!list) throw new Error(`Unknown region "${region}": use eu, us or apac`);
+          return list.map((amount, i) => ({ id: `${region.toUpperCase()}-${1001 + i}`, amount, currency: 'EUR' }));
+        context:
+          region: '{{ region }}'
+          failAt: '{{ failAt }}'
+          apiKey: '{{ apiKey }}'
+      destination: orders
+
+    - group: script
+      name: runScript
+      label: Keep the raw response
+      params:
+        code: |
+          const line = JSON.stringify(orders) + '\n';
+          let text = '';
+          while (text.length < size) text += line;
+          return text.slice(0, size);
+        context:
+          orders: '{= orders =}'
+          size: '{= rawSize =}'
+      destination: rawResponse
+
+    - group: script
+      name: runScript
+      label: Add up totals
+      params:
+        code: |
+          const revenue = orders.reduce((sum, order) => sum + order.amount, 0);
+          const biggest = orders.reduce((top, order) => (order.amount > top.amount ? order : top), orders[0]);
+          return { count: orders.length, revenue: Math.round(revenue * 100) / 100, biggest, currency: 'EUR' };
+        context:
+          orders: '{= orders =}'
+      destination: totals
+
+    - group: flow
+      name: ifConditional
+      label: Any big orders?
+      params:
+        firstOperand: '{= totals.biggest.amount =}'
+        compareAs: number
+        operator: gt
+        secondOperand: 400
+        actions:
+          - group: system
+            name: message
+            label: Flag the big order
+            params:
+              text: 'Big order: {{ totals.biggest.id }} for {{ totals.biggest.amount }} EUR'
+
+    - group: variable
+      name: set
+      label: Write the report
+      params:
+        name: report
+        value: '{{ totals.count }} orders in {{ region }}, {{ totals.revenue }} EUR in total.'
+
+    - group: flow
+      name: ifConditional
+      label: Upload the report?
+      params:
+        firstOperand: '{{ failAt }}'
+        compareAs: string
+        operator: eq
+        secondOperand: upload
+        actions:
+          - group: http
+            name: request
+            label: Upload to the reports server
+            params:
+              url: https://reports.example.invalid/upload
+              method: post
+              data:
+                report: '{{ report }}'
+              auth:
+                username: reports
+                password: Winter-2026-demo
+              timeout: 5000
+
+    - group: system
+      name: message
+      params:
+        text: '{{ report }}'

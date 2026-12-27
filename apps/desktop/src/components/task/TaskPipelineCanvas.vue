@@ -103,6 +103,12 @@ const navigateToSubtaskDirect = inject('navigateToSubtaskDirect', () => {});
 // A sub-workflow step may now point at a workflow the name list hasn't seen.
 const refreshWorkflowNames = inject('refreshWorkflowNames', () => {});
 
+// The step whose settings were opened last is the one the Assistant's "this step" means.
+const assistantSelectedStep = inject('assistantSelectedStep', null);
+watch([isDialogOpen, actionParams], ([open, params]) => {
+  if (open && params?.identifier && assistantSelectedStep) assistantSelectedStep.value = params.identifier;
+});
+
 function tryReopenPendingAction() {
   if (!pendingOpenActionId?.value) return;
   const match = localItems.value.find((item) => item.identifier === pendingOpenActionId.value);
