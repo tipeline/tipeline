@@ -22,7 +22,7 @@ import NewTaskDialog from '@/components/NewTaskDialog.vue';
 import NewAppDialog from '@/components/NewAppDialog.vue';
 import { SEND } from '@/ipc-channels';
 import { whenCoreIdle } from '@/composables/useWhenCoreIdle';
-import { useAppInit, type CoreUpdateOffer } from '@/composables/useAppInit';
+import { useAppInit, DATABASE_NEWER, type AppUpdateStatus, type CoreUpdateOffer } from '@/composables/useAppInit';
 import { useSettingsStore } from '@/store/settingsStore';
 import { applyLocaleFromStorage, applyStoredLocale } from '@/composables/useLocale';
 import { applyStoredTimezone } from '@/composables/useTimezone';
@@ -57,6 +57,17 @@ const welcomeVisible = computed(
 // after the render, since a toast sent before the Toaster mounts is lost.
 const pendingWorkspaceUnavailable = ref(false);
 const pendingAppUpdate = ref<string | null>(null);
+const appUpdateStatus = ref<AppUpdateStatus | null>(null);
+
+function onAppUpdateStatus(_: unknown, status: AppUpdateStatus) {
+  appUpdateStatus.value = status;
+}
+
+// Nothing works until the app is updated, so look for the update now, and again on each retry.
+watch(errorText, async (text) => {
+  if (text !== DATABASE_NEWER) return;
+  appUpdateStatus.value = await window.ipcRenderer.invoke(SEND.APP_UPDATE_CHECK);
+});
 
 function onWorkspaceUnavailable() {
   pendingWorkspaceUnavailable.value = true;
@@ -239,6 +250,7 @@ onMounted(async () => {
   window.ipcRenderer.on('core:reconnected', handleCoreBack);
   window.ipcRenderer.on('workspace-unavailable', onWorkspaceUnavailable);
   window.ipcRenderer.on('app-update:ready', onAppUpdateReady);
+  window.ipcRenderer.on('app-update:status', onAppUpdateStatus);
   window.ipcRenderer.on('app:navigate', onNavigate);
   window.ipcRenderer.on('app:assistant', onOpenAssistant);
   window.addEventListener('focus', onWindowFocus);
@@ -258,6 +270,7 @@ onUnmounted(() => {
   window.ipcRenderer.off('core:reconnected', handleCoreBack);
   window.ipcRenderer.off('workspace-unavailable', onWorkspaceUnavailable);
   window.ipcRenderer.off('app-update:ready', onAppUpdateReady);
+  window.ipcRenderer.off('app-update:status', onAppUpdateStatus);
   window.ipcRenderer.off('app:navigate', onNavigate);
   window.ipcRenderer.off('app:assistant', onOpenAssistant);
   window.removeEventListener('focus', onWindowFocus);
@@ -279,7 +292,7 @@ const currentLayout = computed(() => {
 </script>
 
 <template>
-  <Loader v-if="!appVisible || installingUpdate" :status-key="installingUpdate ? 'loader.updateInstalling' : statusKey" :error-text="installingUpdate ? '' : errorText" :ready="ready && !installingUpdate" :update-version="pendingAppUpdate" @done="appVisible = true" @retry="init()" @install-update="installAppUpdate" />
+  <Loader v-if="!appVisible || installingUpdate" :status-key="installingUpdate ? 'loader.updateInstalling' : statusKey" :error-text="installingUpdate ? '' : errorText" :ready="ready && !installingUpdate" :update-version="pendingAppUpdate" :update-status="appUpdateStatus" @done="appVisible = true" @retry="init()" @install-update="installAppUpdate" />
   <template v-if="appVisible">
     <!-- inert: Tab and screen readers stay on the welcome screen while it covers the app. -->
     <component :is="currentLayout" :inert="welcomeVisible || undefined">

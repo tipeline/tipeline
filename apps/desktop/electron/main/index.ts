@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { execFile, spawn } from 'node:child_process';
 import { MessageManager } from './MessageManager';
 import { AgentService } from './AgentService';
-import { installAppUpdate, pendingUpdateVersion, startAppUpdater, updateMarkerFile } from './utils/AppUpdater';
+import { checkForAppUpdate, installAppUpdate, pendingUpdateVersion, startAppUpdater, updateMarkerFile } from './utils/AppUpdater';
 import { endInstallingPanel, installedByShipIt, macShipItRelaunchDeps, openedAfterUpdate } from './utils/updateRelaunch';
 import { checkCoreVersion, getAutoStart, launchIfNeeded, restartCore, setAutoStart } from './utils/CoreLauncher';
 import { SEND } from './utils/ipc-channels';
@@ -137,6 +137,7 @@ ipcMain.handle(SEND.AUTO_START_GET, () => getAutoStart());
 ipcMain.handle(SEND.AUTO_START_SET, (_, enabled: boolean) => setAutoStart(enabled));
 ipcMain.handle(SEND.APP_VERSION, () => app.getVersion());
 ipcMain.handle(SEND.APP_UPDATE_STATE, () => pendingUpdateVersion());
+ipcMain.handle(SEND.APP_UPDATE_CHECK, () => checkForAppUpdate());
 ipcMain.handle(SEND.APP_UPDATE_INSTALL, (_, interrupt?: boolean) => installAppUpdate(interrupt === true));
 
 let win: BrowserWindow | null = null;

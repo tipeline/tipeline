@@ -30,6 +30,7 @@ const LISTEN_CHANNELS = new Set<string>([
   'core:disconnected',
   'core:reconnected',
   'app-update:ready',
+  'app-update:status', // how far the check or download is, for the screen that needs the update
   'stream:broadcast',
   'workspace-changed',
   'workspace-unavailable',
