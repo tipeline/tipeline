@@ -5,6 +5,8 @@ export interface OpenAICompatibleProviderConfig {
   apiKey: string;
   model: string;
   baseURL?: string;
+  /** Fields this provider needs besides the usual ones on a request that has tools. */
+  withTools?: Record<string, unknown>;
 }
 
 /**
@@ -14,10 +16,12 @@ export interface OpenAICompatibleProviderConfig {
 export class OpenAICompatibleProvider implements LLMProvider {
   private client: OpenAI;
   private model: string;
+  private withTools: Record<string, unknown>;
 
   constructor(config: OpenAICompatibleProviderConfig) {
     this.client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL });
     this.model = config.model;
+    this.withTools = config.withTools ?? {};
   }
 
   async chat(messages: ChatMessage[], tools: ToolDefinition[]): Promise<ChatResult> {
@@ -25,6 +29,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
       model: this.model,
       messages: messages.map(toOpenAIMessage),
       tools: tools.length > 0 ? tools.map(toOpenAITool) : undefined,
+      ...(tools.length > 0 ? this.withTools : {}),
     });
 
     const usage = response.usage

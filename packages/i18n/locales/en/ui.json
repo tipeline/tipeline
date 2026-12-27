@@ -1611,7 +1611,7 @@
       "openaiBaseUrl": "Base URL",
       "openaiBaseUrlHint": "Leave blank for api.openai.com, or point at an OpenAI-compatible proxy such as LiteLLM.",
       "openaiModel": "Model",
-      "openaiModelHint": "Leave blank for gpt-4o-mini, or use the model name your proxy expects.",
+      "openaiModelHint": "Leave blank for gpt-6-luna, or use the model name your proxy expects.",
       "mcpSectionTitle": "MCP Connection",
       "mcpToken": "MCP token",
       "mcpTokenHint": "Defaults to this Core's own API token. Only change this if the assistant should connect to a different Tipeline Core.",
