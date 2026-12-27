@@ -10,7 +10,7 @@ export { OpenAIProvider } from '@/providers/OpenAIProvider';
 export type { OpenAIProviderConfig } from '@/providers/OpenAIProvider';
 export { createProvider } from '@/createProvider';
 export type { CreateProviderConfig } from '@/createProvider';
-export { PROVIDERS, PROVIDER_LABELS } from '@/providerNames';
+export { FIELD_EDIT_MODELS, PROVIDERS, PROVIDER_LABELS } from '@/providerNames';
 export type { ProviderName } from '@/providerNames';
 export {
   runAgent,
@@ -47,6 +47,34 @@ export {
   CANNOT_DO_TOOL,
 } from '@/DraftLoop';
 export type { DraftLoopConfig, DraftProgress } from '@/DraftLoop';
+export { askAboutWorkflow, workflowAskSystemPrompt, ASK_MCP_TOOLS, PROPOSE_CHANGE_TOOL } from '@/WorkflowAsk';
+export type {
+  EarlierChangeState,
+  PendingChange,
+  WorkflowAskConfig,
+  WorkflowAskResult,
+  WorkflowAskTurn,
+  WorkflowChange,
+} from '@/WorkflowAsk';
+export { editField, fieldEditSystemPrompt, parseFieldEdit } from '@/FieldEdit';
+export type { FieldEditConfig, FieldEditRequest, FieldEditResult } from '@/FieldEdit';
+export { FIELD_EDIT_MAX_CHARS, fieldEditText, fieldEditValue } from '@/fieldValue';
+export type { FieldEditKind } from '@/fieldValue';
+export { changedSettings, compareWorkflows, keepUntouchedText, restoreHidden, sameWorkflow, withStepIdentifiers, workflowDetails } from '@/workflowChange';
+export type { MisplacedSecret, SettingChanges, StepChange, WorkflowComparison } from '@/workflowChange';
+export {
+  capWorkflowContext,
+  maskWorkflowSource,
+  workflowContextSection,
+  WORKFLOW_CONTEXT_MAX_CHARS,
+} from '@/workflowContext';
+export type {
+  WorkflowContext,
+  WorkflowContextRun,
+  WorkflowContextRunStep,
+  WorkflowContextOutlineStep,
+  WorkflowContextStep,
+} from '@/workflowContext';
 export { explainCoreError, explainModelError, networkFailure } from '@/errors';
 export { compactOutputs, missingInputs, parseRunResult, summarizeRun, OUTPUT_CHAR_BUDGET } from '@/runResults';
 export type {
@@ -61,6 +89,7 @@ export type {
   ReusedWorkflow,
   RunProposal,
   RunResult,
+  TokenUsage,
   ToolCall,
   ToolClient,
   ToolDefinition,

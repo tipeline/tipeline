@@ -5,6 +5,8 @@ export interface OpenAICompatibleProviderConfig {
   apiKey: string;
   model: string;
   baseURL?: string;
+  /** Fields this provider needs besides the usual ones on a request that has tools. */
+  withTools?: Record<string, unknown>;
 }
 
 /**
@@ -14,10 +16,12 @@ export interface OpenAICompatibleProviderConfig {
 export class OpenAICompatibleProvider implements LLMProvider {
   private client: OpenAI;
   private model: string;
+  private withTools: Record<string, unknown>;
 
   constructor(config: OpenAICompatibleProviderConfig) {
     this.client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL });
     this.model = config.model;
+    this.withTools = config.withTools ?? {};
   }
 
   async chat(messages: ChatMessage[], tools: ToolDefinition[]): Promise<ChatResult> {
@@ -25,10 +29,14 @@ export class OpenAICompatibleProvider implements LLMProvider {
       model: this.model,
       messages: messages.map(toOpenAIMessage),
       tools: tools.length > 0 ? tools.map(toOpenAITool) : undefined,
+      ...(tools.length > 0 ? this.withTools : {}),
     });
 
+    const usage = response.usage
+      ? { inputTokens: response.usage.prompt_tokens ?? 0, outputTokens: response.usage.completion_tokens ?? 0 }
+      : undefined;
     const message = response.choices[0]?.message;
-    if (!message) return {};
+    if (!message) return usage ? { usage } : {};
 
     const toolCalls: ToolCall[] = (message.tool_calls ?? [])
       .filter((tc): tc is OpenAI.Chat.ChatCompletionMessageFunctionToolCall => tc.type === 'function')
@@ -41,6 +49,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     return {
       text: message.content ?? undefined,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      ...(usage ? { usage } : {}),
     };
   }
 }

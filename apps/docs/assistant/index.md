@@ -30,9 +30,11 @@ Open **Settings → Assistant** and pick a provider. Tipeline doesn't include an
 | Provider | What to enter | Default model |
 |----------|---------------|---------------|
 | Anthropic | An API key from console.anthropic.com | `claude-opus-5-5` |
-| DeepSeek | An API key from platform.deepseek.com | `deepseek-chat` |
-| Gemini | An API key from aistudio.google.com | `gemini-2.5-flash` |
-| OpenAI | An API key, and optionally a base URL and model for an OpenAI-compatible proxy such as LiteLLM | `gpt-4o-mini` |
+| DeepSeek | An API key from platform.deepseek.com | `deepseek-flash` |
+| Gemini | An API key from aistudio.google.com | `gemini-3.8-flash` |
+| OpenAI | An API key, and optionally a base URL and model for an OpenAI-compatible proxy such as LiteLLM | `gpt-6-luna` |
+
+**Model for single fields** is the model behind the [sparkle on a step's fields](#editing-one-field). Leave it blank for the provider's small one: `claude-haiku-5-5`, `deepseek-flash`, `gemini-3.5-flash-lite` or `gpt-6-luna`. With an OpenAI base URL, blank means the model you set above it.
 
 The **MCP connection** fields only matter if the assistant should talk to a different
 Tipeline Core. They default to this Core: `http://127.0.0.1:4002/mcp`, with Core's own API
@@ -181,13 +183,75 @@ This also works when the assistant asks which of several workflows you mean: the
 
 If a suggested workflow has a step that isn't set up (for example a step dropped into the builder but never filled in), the card says *This workflow can't run yet* and names the step. **Run** stays off; click **Open in builder** to finish it.
 
+## Asking about a workflow
+
+Open the Assistant in the workflow builder or on a run's page and a bar at the top shows what it can see:
+
+- the workflow, as it is in the builder now, including edits not saved yet
+- the step you opened or picked last (click **×** next to it to stop pointing at it)
+- the last run (in the builder) or the run on the page: its status, the step that failed and its error, and the final values
+
+Ask what the workflow does, why a run failed, which inputs it needs, or whether there's an action for something. Buttons under the bar start the common questions; after a failed run, **Why did it fail?** comes first. Each answer is labelled with the workflow it was about, and a follow-up such as *and step 5?* builds on the earlier answers.
+
+The chat stays when you open another workflow or run. A **Now looking at …** line then marks where the earlier messages end. To start over, click **New chat** at the top of the panel.
+
+- **Don't use** sends your next question without the workflow, for example to run something else.
+- Secret values never reach the AI provider: secret and connection variables, credentials typed into a step and hidden run values all show as `[hidden]`.
+- A very long workflow or run is cut to fit; the bar then says **trimmed**.
+- On a Server workspace the bar doesn't appear yet.
+
+### Changing the workflow
+
+Ask for a change, such as *make the timeout 60 seconds* or *add a step that logs the result*, and the Assistant answers with a card: what the change does, each step it adds, removes, moves or edits, and the lines that differ. Nothing changes until you click **Apply**.
+
+- **Apply** puts the change in the builder as one undo step, so **⌘Z** (Ctrl+Z) takes all of it back. The builder scrolls to the steps that changed and outlines them for a few seconds, then saves as usual, and the [Versions](/desktop/builder#versions) tab keeps the previous copy. From a run's page, **Apply** opens the workflow's builder first.
+- **Discard** leaves the workflow as it is.
+- Before you see a change, Core checks it the way a real run would. Problems the workflow already had don't block it. After three failed tries you get the problems instead of a change.
+- When the change touches a step, a variable or the workflow's name or description and you didn't ask for it, the card says so: **Also changes Step 2 · Send email, which you didn't ask for.**
+- A follow-up such as *also log the result* builds on a change you haven't applied yet. The new card replaces the earlier one.
+- If you edit the workflow after a change was proposed, **Apply** refuses it. Click **Ask again** to start from the workflow as it is now.
+- Hidden values stay where they are. The Assistant can't copy a password to another step; it uses a variable instead.
+- A workflow too long to send whole can be asked about but not changed; the Assistant says what to edit.
+
+### Editing one field
+
+In a step's settings, the sparkle button in a code or text field rewrites just that field. It comes first among the field's buttons, which sit above an editor and at the end of a one-line field. A request body has it in its header. Click it, say what to change, such as *turn the object into an array*, and press **Enter**.
+
+| Field | Where |
+|-------|-------|
+| Code | [Run Script](/actions/script) |
+| Templates and messages | Fields with a template editor, such as the text of [System · Message](/actions/system), and the URL of an API or HTTP request |
+| SQL | [Database](/actions/database) queries |
+| Request bodies | The body of an API or HTTP request |
+| Regular expressions | The pattern of the text actions that take one |
+| Switch expression | [Switch](/actions/flow) |
+
+The answer shows under the field as the lines that differ:
+
+- **Apply** puts it in the field, and **Undo** takes it back. Nothing is saved until you save the step.
+- **Discard** leaves the field as it is. Or type another request to build on the change you see.
+- **Open in Assistant** closes the step's settings and goes on in the Assistant, with the rewrite waiting there as a change to the workflow. It isn't there for a step you haven't saved yet.
+- The full-size editor has the sparkle too, at the top. It shows the same request and change, so you can switch between the two.
+- When a script needs a variable that isn't in the step's **Context**, the **Key** and **Value** it needs show under the change. **Apply** adds them together with the code, and **Undo** takes both back.
+- When the field alone can't do what you ask, you get a note that says what to do instead.
+
+The rewrite is checked before you see it: its syntax, the step's settings, and for a script that it only uses what [a script can reach](/actions/script). After three failed tries you get the problems instead.
+
+Only that field, a few related settings of the step, and the names and types of your variables go to the AI provider, never the variables' values. Passwords and keys in named settings show as `[hidden]`. It uses a smaller, faster model than the rest of the Assistant; change it in **Settings → Assistant**, under **Model for single fields**.
+
+The sparkle appears once a provider is set up. Steps from plugins and Server workspaces don't have it yet.
+
+### Fixing a failed run
+
+Click **Fix with Assistant** by the failed step on a run's page, or next to a failed workflow in **Needs you** on Home. The Assistant opens on that run and proposes a change to the workflow. When the cause is outside the workflow, such as a server that's down, it says that instead. The run itself never changes: apply the fix, then run the workflow again.
+
 ## The Assistant page
 
 The **Assistant** page in the sidebar has four tabs:
 
 | Tab | What it shows |
 |-----|---------------|
-| History | Every request: what you asked, whether it was answered, proposed, run or failed, which workflow it used, and a link to the run |
+| History | Every request: what you asked, whether it was answered, proposed, run or failed, which workflow it used, the tokens it used (when your provider reports them), and a link to the run |
 | Drafts | Workflows the assistant drafted that you haven't marked ready, with **Open in builder** and **Mark as ready** |
 | Remembered picks | Your answers to "Which one do you mean?", e.g. *deploy* → Deploy website. **Forget** one to be asked again, or **Forget all** |
 | Search tips | Workflows that would be easier to find, and why: no description, a name that doesn't say what it does, no tags, inputs without a label or description, or still a draft. How to fix each one: [Writing workflows the assistant can find](/assistant/findable-workflows) |

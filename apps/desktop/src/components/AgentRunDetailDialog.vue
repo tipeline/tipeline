@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { AgentRunRecord } from '@/store/agentStore';
+import { tokenLine } from '@/utils/tokens';
 
 const props = defineProps<{ open: boolean; run: AgentRunRecord | null }>();
 const emit = defineEmits<{ 'update:open': [value: boolean] }>();
@@ -68,6 +69,10 @@ function goToRun() {
           <div class="text-xs font-medium text-muted-foreground mb-1">{{ t('agent.history.result') }}</div>
           <p class="whitespace-pre-wrap text-muted-foreground">{{ resultText }}</p>
         </div>
+
+        <p v-if="tokenLine(run, t)" class="text-xs text-muted-foreground tabular-nums">
+          {{ t('agent.history.tokens') }}: {{ tokenLine(run, t) }}
+        </p>
 
         <button v-if="run.task_identifier" class="text-xs text-primary hover:underline" @click="goToRun">
           {{ run.pipeline_identifier ? t('agent.viewLiveRun') : t('agent.viewTaskHistory') }}

@@ -20,7 +20,7 @@
           },
           "model": {
             "label": "Modelo",
-            "description": "Identificador del modelo (p. ej. gpt-4o, claude-3-5-sonnet). Por defecto, el del proveedor."
+            "description": "Identificador del modelo (p. ej. gpt-6-luna, claude-sonnet-5-5). Por defecto, el del proveedor."
           },
           "systemMessage": {
             "label": "Mensaje del Sistema",
@@ -28,7 +28,7 @@
           },
           "temperature": {
             "label": "Temperatura",
-            "description": "Temperatura de muestreo (0–2). Valores más altos producen respuestas más aleatorias."
+            "description": "Temperatura de muestreo (0–2). Valores más altos producen respuestas más aleatorias. No todos los modelos la aceptan."
           },
           "maxTokens": {
             "label": "Máx. Tokens",
@@ -37,10 +37,6 @@
           "topP": {
             "label": "Top P",
             "description": "Corte del muestreo por núcleo (0–1). Alternativa a la temperatura."
-          },
-          "stream": {
-            "label": "Streaming",
-            "description": "Si se transmite la respuesta token a token."
           },
           "frequencyPenalty": {
             "label": "Penalización de Frecuencia",

@@ -78,6 +78,8 @@ import { hasFlowOrderingErrors, hasFlowFieldErrors } from '@/utils/flowValidatio
 import { globalVariableWrites } from '@/utils/variableUsage';
 import { GLOBAL_VARIABLE_CATALOG } from '@/utils/globalVariableCatalog';
 import AssistantButton from '@/components/agent/AssistantButton.vue';
+import { useWorkflowAssistantContext } from '@/composables/useAssistantContext';
+import { useChangedSteps } from '@/composables/useChangedSteps';
 
 const { getIconComponent } = useIcon();
 const { tGroup, tAction, tActionDescription, pluginSource } = useActionT();
@@ -113,6 +115,7 @@ const {
   canRedo,
   onUndo,
   onRedo,
+  applySource,
   onRun,
   onNext,
   onPause,
@@ -490,6 +493,34 @@ const canEditVisualMode = computed(() => !isDebug.value && viewMode.value === 'v
 const canEditCodeMode = computed(() => !isDebug.value && viewMode.value === 'code');
 const { isDirty, markDirty } = useSaveTask();
 
+// The Assistant sees this workflow as the builder holds it, the step opened or picked
+// last (in the debugger too), and the last run.
+const assistantSelectedStep = ref<string | null>(null);
+provide('assistantSelectedStep', assistantSelectedStep);
+watch(debugSelection, (selection) => {
+  if (selection?.track === MAIN_TRACK && selection.identifier) assistantSelectedStep.value = selection.identifier;
+});
+useWorkflowAssistantContext({
+  identifier,
+  task,
+  source: parsedSource,
+  unsaved: isDirty,
+  selectedStep: assistantSelectedStep,
+  running: isRunning,
+  apply: applyFromAssistant,
+});
+
+// A change applied from the Assistant lands all at once: go to the steps it touched and
+// mark them for a moment, so it's clear what happened.
+const { changedSteps, showChanges } = useChangedSteps();
+provide('changedSteps', changedSteps);
+function applyFromAssistant(next: any) {
+  const before = parsedSource.value;
+  const outcome = applySource(next);
+  if (outcome === 'applied') void showChanges(before, next);
+  return outcome;
+}
+
 // "Go to Row" (Ctrl/Cmd+G): jumps straight to a row by its number in the
 // canvas's flattened gutter, the same way clicking it would — opens its
 // action modal and scrolls it to the top of the canvas viewport.
@@ -803,7 +834,8 @@ const { recordRecentAction } = useRecentActions();
 function onAddAction(item: any) {
   const pipeline = parsedSource.value?.pipeline;
   if (!pipeline) return;
-  const { type: _type, justDropped: _justDropped, ...step } = JSON.parse(JSON.stringify(item));
+  // The library's label is the action's name, not a name of the step's own.
+  const { type: _type, justDropped: _justDropped, label: _label, ...step } = JSON.parse(JSON.stringify(item));
   step.identifier = generateIdentifier();
   recordRecentAction(step);
   pipeline.actions = [...(pipeline.actions ?? []), step];

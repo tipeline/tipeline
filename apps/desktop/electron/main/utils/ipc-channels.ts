@@ -171,6 +171,10 @@ export const SEND = {
   AGENT_PROMPT: 'agentPrompt',
   AGENT_RUN: 'agentRun',
   AGENT_DRAFT: 'agentDraft',
+  // A question about the workflow on the page (builder or run page), with that page's context.
+  AGENT_ASK_WORKFLOW: 'agentAskWorkflow',
+  // Rewrites one field of a step (the sparkle in a step's settings).
+  AGENT_EDIT_FIELD: 'agentEditField',
   // Agent run history — persisted in Core's DB. CREATE/MARK_TASK_RUNNING/COMPLETE/FAIL
   // are only ever called from main (AgentService), never exposed to the renderer.
   // SET_PIPELINE and LIST are renderer-facing: only the renderer ever learns the

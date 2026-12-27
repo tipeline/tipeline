@@ -14,6 +14,8 @@ import {
 } from '@/utils/templateReferences'
 import { coreValidations } from '@tipeline/schemas'
 import GlobalVariableDialog from '@/components/variable/GlobalVariableDialog.vue'
+import FieldAssistButton from '@/components/agent/FieldAssistButton.vue'
+import { FIELD_ASSIST_PANEL } from '@/utils/fieldAssist'
 import Dialog from '@/components/Dialog.vue'
 import NewVariableForm from '@/components/forms/NewVariableForm.vue'
 import { Button } from '@/components/ui/button'
@@ -37,6 +39,8 @@ const props = withDefaults(
     disabled?: boolean
     placeholder?: string
     valueField?: boolean
+    /** The step field itself, not a part of one: gets the Assistant's sparkle when it has one. */
+    assist?: boolean
     /** Only variables of this type are offered by the `{}` menu and autocomplete. */
     variableType?: string | string[]
   }>(),
@@ -82,6 +86,7 @@ function useRawReference() {
 // reads as empty at runtime, like any other unknown name. Inside the workflow builder the
 // field offers to create it on the spot. Outside it nothing is provided and nothing is checked.
 const globalCatalog = inject(GLOBAL_VARIABLE_CATALOG, null)
+const assistPanel = inject(FIELD_ASSIST_PANEL, null)
 
 function missingGlobals(value: string) {
   const known = globalCatalog?.knownNames.value
@@ -193,7 +198,11 @@ const analyze = computed<ExpressionAnalyzer>(() => {
       :value-field="valueField"
       field-class="font-mono"
       @update:model-value="onInput"
-    />
+    >
+      <template v-if="assist && assistPanel?.available.value" #actions>
+        <FieldAssistButton class="size-6" :icon-size="14" />
+      </template>
+    </ExpressionInput>
     <p v-if="wrapped && !disabled" class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-amber-600 dark:text-amber-400">
       <span>{{ t('expressionInput.valueAsTextHint', { type: wrapped.type }) }}</span>
       <button type="button" class="font-medium underline underline-offset-2 hover:no-underline" @click="useRawReference">

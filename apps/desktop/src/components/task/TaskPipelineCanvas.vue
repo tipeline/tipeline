@@ -103,6 +103,15 @@ const navigateToSubtaskDirect = inject('navigateToSubtaskDirect', () => {});
 // A sub-workflow step may now point at a workflow the name list hasn't seen.
 const refreshWorkflowNames = inject('refreshWorkflowNames', () => {});
 
+// The step whose settings were opened last is the one the Assistant's "this step" means.
+const assistantSelectedStep = inject('assistantSelectedStep', null);
+watch([isDialogOpen, actionParams], ([open, params]) => {
+  if (open && params?.identifier && assistantSelectedStep) assistantSelectedStep.value = params.identifier;
+});
+
+// Steps a change applied from the Assistant just touched, marked for a moment.
+const changedSteps = inject('changedSteps', null);
+
 function tryReopenPendingAction() {
   if (!pendingOpenActionId?.value) return;
   const match = localItems.value.find((item) => item.identifier === pendingOpenActionId.value);
@@ -141,6 +150,8 @@ const [parentRef, items] = useDragAndDrop(localItems, {
       if (freshDrop) {
         if (!freshDrop.identifier) freshDrop.identifier = generateIdentifier(11);
         recordRecentAction(freshDrop);
+        // The library's label is the action's name, not a name of the step's own.
+        delete freshDrop.label;
         delete freshDrop.justDropped;
         delete freshDrop.type;
         actionParams.value = freshDrop;
@@ -206,7 +217,10 @@ watch(
       for (const item of newItems) {
         if (!item.identifier && item.group && item.name) {
           item.identifier = generateIdentifier(11);
-          if (item.justDropped) recordRecentAction(item);
+          if (item.justDropped) {
+            recordRecentAction(item);
+            delete item.label;
+          }
           delete item.justDropped;
           delete item.type;
           markDirty();
@@ -318,7 +332,10 @@ function identifyNewSteps() {
     for (const item of list) {
       if (!item.identifier && item.group && item.name) {
         item.identifier = generateIdentifier(11);
-        if (item.justDropped) recordRecentAction(item);
+        if (item.justDropped) {
+          recordRecentAction(item);
+          delete item.label;
+        }
         delete item.justDropped;
         delete item.type;
         changed = true;
@@ -413,6 +430,7 @@ function finishEndDrop({ isNew, copy }) {
     delete step[END_DROP_MARK];
     if (isNew) {
       recordRecentAction(step);
+      delete step.label;
       delete step.justDropped;
       delete step.type;
     }
@@ -634,6 +652,7 @@ function onOpenSubtaskBuilder(item) {
         :class="{
           relative: isNested,
           'drop-preview': isPreview(item),
+          'step-changed': changedSteps?.has(item.identifier),
           hidden: endZoneBox && isPreview(item),
         }"
       >
@@ -738,6 +757,28 @@ function onOpenSubtaskBuilder(item) {
   outline: 1px dashed var(--primary);
   outline-offset: 2px;
   border-radius: var(--radius);
+}
+
+/* A step a change from the Assistant just touched: outlined, then fading out
+   (as long as useChangedSteps keeps it marked). */
+.draggable-item.step-changed > .relative > :deep([data-slot='card']) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  animation: step-changed 4s ease-in forwards;
+}
+@keyframes step-changed {
+  0%,
+  60% {
+    outline-color: var(--primary);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draggable-item.step-changed > .relative > :deep([data-slot='card']) {
+    animation: none;
+  }
 }
 
 .nested-children {

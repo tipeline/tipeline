@@ -1611,7 +1611,7 @@
       "openaiBaseUrl": "Base URL",
       "openaiBaseUrlHint": "Leave blank for api.openai.com, or point at an OpenAI-compatible proxy such as LiteLLM.",
       "openaiModel": "Model",
-      "openaiModelHint": "Leave blank for gpt-4o-mini, or use the model name your proxy expects.",
+      "openaiModelHint": "Leave blank for gpt-6-luna, or use the model name your proxy expects.",
       "mcpSectionTitle": "MCP Connection",
       "mcpToken": "MCP token",
       "mcpTokenHint": "Defaults to this Core's own API token. Only change this if the assistant should connect to a different Tipeline Core.",
@@ -1621,6 +1621,10 @@
       "anthropicApiKeyHint": "Get a key from console.anthropic.com.",
       "anthropicModel": "Model",
       "anthropicModelHint": "Leave blank for claude-opus-5-5.",
+      "fieldModel": "Model for single fields",
+      "fieldModelHint": "Used by the sparkle on a step's code and text fields. A small, fast model is enough.",
+      "fieldModelDefault": "Leave blank for {model}.",
+      "fieldModelProxy": "Leave blank to use the model above.",
       "instructionsSectionTitle": "Instructions",
       "instructions": "Global instructions",
       "instructionsHint": "Facts the assistant should always know: which server is prod, who gets reports, what you mean by a name. They go with every request. Projects can add their own.",
@@ -2248,7 +2252,9 @@
     "status": {
       "thinking": "Looking for the right workflow…",
       "taskRunning": "Running {name}…",
-      "searching": "Searching for “{query}”…"
+      "searching": "Searching for “{query}”…",
+      "readingWorkflow": "Reading the workflow…",
+      "readingDocs": "Checking the details…"
     },
     "history": {
       "title": "Assistant",
@@ -2265,7 +2271,9 @@
       "done": "Done",
       "error": "Error",
       "detailTitle": "Assistant request",
-      "proposed": "Proposed"
+      "proposed": "Proposed",
+      "tokens": "Tokens",
+      "tokenLine": "{input} in · {output} out"
     },
     "sidebar": {
       "title": "Assistant",
@@ -2435,6 +2443,100 @@
     "remote": {
       "noDrafts": "Writing new workflows with the Assistant works on a local workspace for now.",
       "historyNote": "Your requests on this server. Admins set up the Assistant in Settings → Assistant."
+    },
+    "context": {
+      "kind": {
+        "workflow": "workflow",
+        "run": "run"
+      },
+      "step": "Step {row} · {action}",
+      "clearStep": "Stop pointing at this step",
+      "lastRun": "Last run",
+      "thisRun": "This run",
+      "runFailed": "failed",
+      "runCompleted": "completed",
+      "runRunning": "running",
+      "runOther": "{status}",
+      "unsaved": "unsaved",
+      "unsavedTitle": "The Assistant sees your edits, also the ones not saved yet",
+      "trimmed": "trimmed",
+      "trimmedTitle": "The workflow or its run was too long, so long values were cut",
+      "dontUse": "Don't use",
+      "dontUseTitle": "Send the next question without this workflow",
+      "use": "Use",
+      "useTitle": "Send the next question with this workflow again",
+      "offNote": "Your next question goes without it.",
+      "placeholder": "Ask about this workflow…",
+      "placeholderRun": "Ask about this run…",
+      "emptyTitle": "Ask about this workflow",
+      "emptyDescription": "What it does, why a run failed, or what to change. You review every change before it's applied.",
+      "unavailable": "Couldn't read the workflow on this page. Try again once it has loaded.",
+      "nowLooking": "Now looking at {name} · {kind}",
+      "chips": {
+        "whyFailed": "Why did it fail?",
+        "explain": "Explain this workflow",
+        "explainRun": "Explain this run",
+        "step": "What does step {row} do?",
+        "inputs": "Which inputs does it need?",
+        "action": "Is there an action that",
+        "addStep": "Add a step that"
+      }
+    },
+    "field": {
+      "open": "Edit with the Assistant",
+      "openFor": "Edit {field} with the Assistant",
+      "placeholder": {
+        "script": "Say what to change, e.g. turn the object into an array",
+        "template": "Say what to change, e.g. add the date at the end",
+        "sql": "Say what to change, e.g. only the last 30 days",
+        "json": "Say what to change, e.g. add the customer's email",
+        "text": "Say what to change",
+        "regex": "Say what it should match, e.g. dates like 2026-01-31",
+        "expression": "Say what to change, e.g. use the order's status"
+      },
+      "followUp": "Ask for another change",
+      "send": "Send",
+      "thinking": "Working on it…",
+      "unchanged": "The field already does that, so there's nothing to change.",
+      "stale": "You edited the field since this was written, so it can't be applied. Ask again to start from how it is now.",
+      "applied": "Applied to the field. Save the step to keep it.",
+      "undo": "Undo",
+      "openInAssistant": "Open in Assistant",
+      "addsToContext": "Apply also adds this to Context, so the script can use it:",
+      "addToContext": "The script needs this too, but Context holds a variable, so add it there yourself:",
+      "appliedWithContext": "Applied to the field and to Context. Save the step to keep it.",
+      "contextKey": "Key",
+      "contextValue": "Value",
+      "handOffPrompt": "Step {row}, {field}: {prompt}"
+    },
+    "change": {
+      "title": "Change to {name}",
+      "step": "Step {row} · {title}",
+      "section": {
+        "variables": "Variables",
+        "details": "Name and details"
+      },
+      "kind": {
+        "added": "added",
+        "removed": "removed",
+        "changed": "changed",
+        "moved": "moved"
+      },
+      "movedNote": "Same settings, another place in the workflow.",
+      "unrelated": "Also changes {steps}, which you didn't ask for.",
+      "apply": "Apply",
+      "discard": "Discard",
+      "askAgain": "Ask again",
+      "stale": "The workflow changed since this was proposed, so it can't be applied. Ask again to start from how it is now.",
+      "state": {
+        "applied": "Applied. Undo in the builder takes it back.",
+        "discarded": "Discarded",
+        "replaced": "Replaced by a newer change below"
+      },
+      "hiddenMoved": "Couldn't apply the change: a hidden value isn't where it was",
+      "codeOpen": "Save or discard your YAML edits first, then apply the change.",
+      "fix": "Fix with Assistant",
+      "fixPrompt": "Fix the step that failed"
     }
   },
   "jsonEditor": {
@@ -3315,12 +3417,16 @@
     "moreInPlugins": "{count} more in Plugins: show all | {count} more in Plugins: show all"
   },
   "actionEdit": {
+    "name": "Name",
+    "nameHint": "Shown on the step's row instead of the action's name. Leave it empty to keep the action's name.",
     "comment": "Comment",
     "commentPlaceholder": "Add a note about this action…",
     "destination": "Destination variable",
     "destinationNone": "None (discard result)",
     "createNewVariable": "Create new variable",
     "newVariableNamePlaceholder": "e.g. browserInstance",
+    "newVariableType": "Type of the new variable",
+    "newVariableTypeHint": "This action can return any type. Pick the one it returns here: the step fails if the result does not fit.",
     "newVariableInvalidName": "Variable name must use only letters, numbers, and underscores.",
     "newVariableDuplicateName": "A variable with that name already exists.",
     "onError": "On error",

@@ -53,6 +53,7 @@ import DateStringInput from '@/components/ui/auto-form/DateStringInput.vue';
 import AutoFormCodeMirrorEditor from '@/components/ui/auto-form/AutoFormCodeMirrorEditor.vue';
 import { getValidation, coreValidations, isCacheableAction } from '@tipeline/schemas';
 import StepCacheField from '@/components/task/StepCacheField.vue';
+import StepDestinationField from '@/components/task/StepDestinationField.vue';
 import type { Dependency } from '@/components/ui/auto-form/interface';
 import { preprocessParams, pluginActionHasErrors } from '@/utils/flowValidation';
 import {
@@ -61,8 +62,13 @@ import {
   operatorAfterTypeChange,
 } from '@/utils/conditionForm';
 import { usePluginStore } from '@/store/pluginStore';
+import { stepName } from '@/utils/stepName';
+import { suggestVariableName } from '@/utils/suggestVariableName';
 import type { PluginParamDef } from '@/store/pluginStore';
 import { useTaskStore } from '@/store/task';
+import { useAgentStore } from '@/store/agentStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { assistVariables, FIELD_ASSIST, type FieldHandOff } from '@/utils/fieldAssist';
 import { toast } from '@/components/ui/sonner';
 
 const pluginStore = usePluginStore();
@@ -99,7 +105,11 @@ const builtinDescription = ref<string>('');
 const destination = ref<string>('');
 const createNewVariable = ref(false);
 const newVariableName = ref<string>('');
+// Asked for only when the action can return anything ('any').
+const newVariableType = ref<string>('string');
 const comment = ref<string>('');
+// The step's own name ('' = none: the row shows the action's name).
+const stepNameValue = ref<string>('');
 const onError = ref<'throw' | 'continue'>('throw');
 // The step's cache TTL ('' = off). Only offered for steps that can be cached.
 const cacheTtl = ref<string>('');
@@ -246,29 +256,6 @@ function onSubtaskCreated(newTaskIdentifier: string) {
 
 provide('onSubtaskCreated', onSubtaskCreated);
 
-const destinationVariables = computed(() =>
-  returns.value && returns.value !== 'any'
-    ? variableOptions.value.filter((v) => v.type === returns.value)
-    : variableOptions.value
-);
-
-// Lowest unused "<type><n>" name (e.g. "browser", then "browser1", "browser2"…)
-// scoped to task variables only — the pool a newly created variable joins.
-function suggestVariableName(type: string, existing: { name: string }[]): string {
-  const taken = new Set(existing.map((v) => v.name));
-  if (!taken.has(type)) return type;
-  let n = 1;
-  while (taken.has(`${type}${n}`)) n++;
-  return `${type}${n}`;
-}
-
-function onToggleCreateNewVariable(checked: boolean | 'indeterminate') {
-  createNewVariable.value = checked === true;
-  if (createNewVariable.value && returns.value && returns.value !== 'any') {
-    newVariableName.value = suggestVariableName(returns.value, props.variables as any[]);
-  }
-}
-
 // Lets `variable-select` AutoForm fields (e.g. a loop's indexVariable/currentItem)
 // offer an inline "create new variable" checkbox, mirroring the destination
 // flow above: creation is deferred to handleSubmit so cancelling the dialog
@@ -323,11 +310,12 @@ watch(
 
 // The dialog's own autofocus skips the text fields (they're contenteditable, see
 // ExpressionInput) and lands on the first field's `{}` button: put focus in the first
-// field instead, so typing and Escape work right away.
+// field instead, so typing and Escape work right away. The step's Name, above the fields,
+// is skipped: opening a step is mostly to change what it does.
 function focusFirstField(event: Event) {
   const content = event.target as HTMLElement | null;
   const field = content?.querySelector<HTMLElement>(
-    'form [contenteditable="plaintext-only"], form [contenteditable="true"], form input:not([type="hidden"]):not([disabled]), form textarea, form select'
+    'form [contenteditable="plaintext-only"], form [contenteditable="true"], form input:not([type="hidden"]):not([disabled]):not([data-step-name]), form textarea, form select'
   );
   if (!field) return;
   event.preventDefault();
@@ -349,9 +337,11 @@ function stableJson(value: unknown): string {
 const extraFieldsJson = () =>
   stableJson({
     comment: comment.value,
+    stepName: stepNameValue.value,
     destination: destination.value,
     createNewVariable: createNewVariable.value,
     newVariableName: newVariableName.value,
+    newVariableType: newVariableType.value,
     onError: onError.value,
     cacheTtl: cacheTtl.value,
     plugin: isPluginAction.value ? pluginParamValues.value : null,
@@ -407,8 +397,14 @@ const hasUnsavedChanges = computed(() => {
 
 const confirmDiscardOpen = ref(false);
 
+// A field's rewrite on its way to the Assistant panel, once this window (modal, in front of
+// it) has closed.
+let handOff: FieldHandOff | null = null;
+
 function closeWithoutSaving() {
   confirmDiscardOpen.value = false;
+  if (handOff) void agentStore.takeOverField(handOff);
+  handOff = null;
   if (props.isNew) {
     // A step that was just added and never saved: closing means "don't add it" — the
     // same for Cancel, X, Escape and a click outside.
@@ -428,6 +424,11 @@ function handleOpenChange(newOpen: boolean) {
     emit('update:open', true);
     return;
   }
+  requestClose(null);
+}
+
+function requestClose(next: FieldHandOff | null) {
+  handOff = next;
   if (hasUnsavedChanges.value) {
     confirmDiscardOpen.value = true;
     return;
@@ -474,6 +475,30 @@ const variableValues = computed(() => {
 });
 provide('taskVariableValues', variableValues);
 provide('taskIdentifier', props.taskIdentifier);
+
+// The sparkle on this step's code and text fields.
+const agentStore = useAgentStore();
+const settingsStore = useSettingsStore();
+watch(
+  () => props.open,
+  (isOpen) => {
+    // Whether the Assistant is set up is in the settings; they may not have been read yet.
+    if (isOpen && !Object.keys(settingsStore.settings).length) settingsStore.load().catch(() => {});
+  },
+  { immediate: true }
+);
+provide(FIELD_ASSIST, {
+  step: computed(() => {
+    const step = props.actionParams;
+    if (!step || isPluginAction.value) return null;
+    return { identifier: step.identifier ?? 'step', group: step.group, name: step.name };
+  }),
+  variables: computed(() => assistVariables(variableOptions.value, variableValues.value)),
+  canOpenInAssistant: computed(
+    () => !props.isNew && !!props.actionParams?.identifier && agentStore.canTakeOverField
+  ),
+  openInAssistant: requestClose,
+});
 
 const pluginHasErrors = computed(() => {
   if (!props.actionParams) return false;
@@ -522,7 +547,7 @@ const handleSubmit = (data: any) => {
     return;
   }
 
-  if (createNewVariable.value && returns.value && returns.value !== 'any') {
+  if (createNewVariable.value && returns.value) {
     const trimmedName = newVariableName.value.trim();
     if (!coreValidations.varObject.variableNameSchema.safeParse(trimmedName).success) {
       toast.error(t('actionEdit.newVariableInvalidName'));
@@ -534,7 +559,7 @@ const handleSubmit = (data: any) => {
     }
     (props.variables as any[]).push({
       name: trimmedName,
-      type: returns.value,
+      type: returns.value === 'any' ? newVariableType.value : returns.value,
       secret: false,
       readonly: false,
       visibility: 'private',
@@ -570,6 +595,8 @@ const handleSubmit = (data: any) => {
     props.actionParams.params = { ...toRaw(props.actionParams.params), ...data };
     props.actionParams.destination = (returns.value === undefined || destination.value === '__none__') ? '' : destination.value;
     props.actionParams.comment = comment.value.trim() || undefined;
+    if (stepNameValue.value.trim()) props.actionParams.label = stepNameValue.value.trim();
+    else delete props.actionParams.label;
     props.actionParams.onError = onError.value === 'throw' ? undefined : onError.value;
     // Keeps a `key` written in YAML; the TTL is all the builder edits.
     props.actionParams.cache =
@@ -672,7 +699,9 @@ watch(
       destination.value = rawValue?.destination || '';
       createNewVariable.value = false;
       newVariableName.value = '';
+      newVariableType.value = 'string';
       comment.value = rawValue?.comment || '';
+      stepNameValue.value = rawValue ? stepName(rawValue, tAction(rawValue.group, rawValue.name)) : '';
       onError.value = rawValue?.onError === 'continue' ? 'continue' : 'throw';
       cacheTtl.value = rawValue?.cache?.ttl != null ? String(rawValue.cache.ttl) : '';
       extraFieldsBaseline.value = null;
@@ -794,6 +823,12 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
             />
             <ConditionTypeBridge v-if="conditionCompareTo" />
             <FormDirtyBridge />
+            <div class="space-y-2">
+              <Label for="stepNameBuiltin">{{ t('actionEdit.name') }} <span class="text-muted-foreground font-normal">{{ t('common.optional') }}</span></Label>
+              <Input id="stepNameBuiltin" v-model="stepNameValue" :placeholder="dialogTitle" data-testid="step-name-input" data-step-name />
+              <p class="text-xs text-muted-foreground">{{ t('actionEdit.nameHint') }}</p>
+            </div>
+
             <DialogDescription>{{ dialogDescription }}</DialogDescription>
 
             <AutoFormField
@@ -809,38 +844,16 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
               <Textarea v-model="comment" :placeholder="t('actionEdit.commentPlaceholder')" rows="2" class="resize-none" />
             </div>
 
-            <div v-if="returns !== undefined" class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <Label>{{ t('actionEdit.destination') }}</Label>
-                <div v-if="returns !== 'any'" class="flex items-center gap-2">
-                  <Checkbox
-                    id="createNewVariableBuiltin"
-                    :model-value="createNewVariable"
-                    @update:model-value="onToggleCreateNewVariable"
-                  />
-                  <Label for="createNewVariableBuiltin" class="font-normal text-xs text-muted-foreground">
-                    {{ t('actionEdit.createNewVariable') }}
-                  </Label>
-                </div>
-              </div>
-              <Input
-                v-if="createNewVariable"
-                v-model="newVariableName"
-                :placeholder="t('actionEdit.newVariableNamePlaceholder')"
-              />
-              <Select v-else v-model="destination">
-                <SelectTrigger class="w-full">
-                  <SelectValue :placeholder="t('actionEdit.destinationNone')" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">{{ t('actionEdit.destinationNone') }}</SelectItem>
-                  <SelectItem v-for="v in destinationVariables" :key="v.name" :value="v.name">
-                    {{ v.name }}
-                    <span class="ml-1 text-xs text-muted-foreground">({{ v.type }})</span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <StepDestinationField
+              v-if="returns !== undefined"
+              v-model:destination="destination"
+              v-model:create-new="createNewVariable"
+              v-model:new-name="newVariableName"
+              v-model:new-type="newVariableType"
+              :returns="returns"
+              :options="variableOptions"
+              :taken="(props.variables as any[])"
+            />
 
             <div class="space-y-2">
               <Label>{{ t('actionEdit.onError') }}</Label>
@@ -886,6 +899,12 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
       <!-- Plugin action -->
       <div v-else class="flex flex-col flex-1 min-h-0">
         <div class="overflow-y-auto flex-1 min-h-0 py-4 -mx-1 px-1 space-y-4">
+          <div class="space-y-2">
+            <Label for="stepNamePlugin">{{ t('actionEdit.name') }} <span class="text-muted-foreground font-normal">{{ t('common.optional') }}</span></Label>
+            <Input id="stepNamePlugin" v-model="stepNameValue" :placeholder="dialogTitle" data-testid="step-name-input" data-step-name />
+            <p class="text-xs text-muted-foreground">{{ t('actionEdit.nameHint') }}</p>
+          </div>
+
           <DialogDescription>{{ dialogDescription }}</DialogDescription>
           <pre
             v-if="pluginActionDocs?.example"
@@ -984,38 +1003,16 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
             <Textarea v-model="comment" :placeholder="t('actionEdit.commentPlaceholder')" rows="2" class="resize-none" />
           </div>
 
-          <div v-if="returns !== undefined" class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <Label>{{ t('actionEdit.destination') }}</Label>
-              <div v-if="returns !== 'any'" class="flex items-center gap-2">
-                <Checkbox
-                  id="createNewVariablePlugin"
-                  :model-value="createNewVariable"
-                  @update:model-value="onToggleCreateNewVariable"
-                />
-                <Label for="createNewVariablePlugin" class="font-normal text-xs text-muted-foreground">
-                  {{ t('actionEdit.createNewVariable') }}
-                </Label>
-              </div>
-            </div>
-            <Input
-              v-if="createNewVariable"
-              v-model="newVariableName"
-              :placeholder="t('actionEdit.newVariableNamePlaceholder')"
-            />
-            <Select v-else v-model="destination">
-              <SelectTrigger class="w-full">
-                <SelectValue :placeholder="t('actionEdit.destinationNone')" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">{{ t('actionEdit.destinationNone') }}</SelectItem>
-                <SelectItem v-for="v in destinationVariables" :key="v.name" :value="v.name">
-                  {{ v.name }}
-                  <span class="ml-1 text-xs text-muted-foreground">({{ v.type }})</span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <StepDestinationField
+            v-if="returns !== undefined"
+            v-model:destination="destination"
+            v-model:create-new="createNewVariable"
+            v-model:new-name="newVariableName"
+            v-model:new-type="newVariableType"
+            :returns="returns"
+            :options="variableOptions"
+            :taken="(props.variables as any[])"
+          />
 
           <div class="space-y-2">
             <Label>{{ t('actionEdit.onError') }}</Label>

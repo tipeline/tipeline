@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Input } from '@/components/ui/input';
 import {
@@ -13,7 +13,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useAgentStore } from '@/store/agentStore';
 import { useAutoSave } from '@/composables/useAutoSave';
 import SaveStatus from '@/components/SaveStatus.vue';
-import { PROVIDERS, PROVIDER_LABELS, type ProviderName } from '@tipeline/agent/provider-names';
+import { FIELD_EDIT_MODELS, PROVIDERS, PROVIDER_LABELS, type ProviderName } from '@tipeline/agent/provider-names';
 import { INSTRUCTIONS_SETTING } from '@tipeline/agent/instructions';
 import InstructionsTextarea from '@/components/agent/InstructionsTextarea.vue';
 
@@ -36,6 +36,11 @@ const openaiModel = ref('');
 const mcpToken = ref('');
 const mcpUrl = ref('');
 const instructions = ref('');
+// The model for the sparkle on single fields, kept per provider.
+const fieldModel = ref('');
+const fieldModelKey = computed(() => `agent_${provider.value}_field_model`);
+const usesProxy = computed(() => provider.value === 'openai' && !!openaiBaseUrl.value.trim());
+watch(provider, () => (fieldModel.value = store.get(fieldModelKey.value)));
 
 // Fill the fields when settings (re)load. Not deep: saving a field changes one key, and
 // copying it back would undo whatever was typed while the save was on its way.
@@ -53,6 +58,7 @@ watch(
     mcpToken.value = store.get('agent_mcp_token');
     mcpUrl.value = store.get('agent_mcp_url', DEFAULT_MCP_URL);
     instructions.value = store.get(INSTRUCTIONS_SETTING);
+    fieldModel.value = store.get(fieldModelKey.value);
   },
   { immediate: true }
 );
@@ -216,7 +222,7 @@ onMounted(async () => {
         </div>
         <Input
           v-model="openaiModel"
-          placeholder="gpt-4o-mini"
+          placeholder="gpt-6-luna"
           class="max-w-sm"
           @update:model-value="queueSave('agent_openai_model', String($event))"
           @blur="autoSave.flush('agent_openai_model')"
@@ -224,6 +230,25 @@ onMounted(async () => {
         <p class="text-xs text-muted-foreground">{{ t('settings.agent.openaiModelHint') }}</p>
       </div>
     </template>
+
+    <div v-if="provider" class="space-y-1.5">
+      <div class="flex items-center justify-between gap-3 max-w-sm">
+        <div class="text-sm font-medium">{{ t('settings.agent.fieldModel') }}</div>
+        <SaveStatus v-bind="autoSave.status(fieldModelKey)" />
+      </div>
+      <Input
+        v-model="fieldModel"
+        :placeholder="usesProxy ? openaiModel : FIELD_EDIT_MODELS[provider]"
+        class="max-w-sm"
+        data-testid="field-model"
+        @update:model-value="queueSave(fieldModelKey, String($event))"
+        @blur="autoSave.flush(fieldModelKey)"
+      />
+      <p class="text-xs text-muted-foreground max-w-xl">
+        {{ t('settings.agent.fieldModelHint') }}
+        {{ usesProxy ? t('settings.agent.fieldModelProxy') : t('settings.agent.fieldModelDefault', { model: FIELD_EDIT_MODELS[provider] }) }}
+      </p>
+    </div>
 
     <div class="text-xs font-medium text-muted-foreground uppercase tracking-wide pt-2">
       {{ t('settings.agent.instructionsSectionTitle') }}

@@ -11,8 +11,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { FormDescription, FormItem, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import FieldAssistButton from '@/components/agent/FieldAssistButton.vue'
+import IconTooltip from '@/components/IconTooltip.vue'
 import TemplateField from './TemplateField.vue'
-import { LayoutListIcon, Code2Icon, Link2Icon, PlusIcon, TrashIcon } from 'lucide-vue-next'
+import { LayoutListIcon, Code2Icon, Link2Icon, Maximize2Icon, PlusIcon, TrashIcon } from 'lucide-vue-next'
 import { javascript } from '@codemirror/lang-javascript'
 import { EditorView } from '@codemirror/view'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -51,10 +53,17 @@ const valueEntries = computed(() =>
   anyJson.value || recordValueKind(props.schema) === 'any'
 )
 
-const { value, setValue } = useField<any>(props.fieldName)
+const { value, setValue: setFormValue } = useField<any>(props.fieldName)
+// What this field last wrote, to tell its own edits from a value set from outside.
+let written = JSON.stringify(value.value)
+const setValue = (next: any) => {
+  written = JSON.stringify(next)
+  setFormValue(next)
+}
 const { open, setOpen } = useOpenWhenFilled(value)
 
 const taskVariables = inject<Ref<{ name: string; type: string }[]> | null>('taskVariables', null)
+const rawEditor = ref<InstanceType<typeof AutoFormCodeMirrorEditor> | null>(null)
 const showModeToggle = computed(() => taskVariables !== null)
 
 const isPlainObject = (val: any) =>
@@ -119,7 +128,15 @@ const initPairs = (): Pair[] => {
 
 const pairs = ref<Pair[]>(initPairs())
 
+// The list was just filled from a value set from outside: writing it back would turn its
+// numbers and true/false into text.
+let filling = false
+
 watch(pairs, (newPairs) => {
+  if (filling) {
+    filling = false
+    return
+  }
   if (mode.value !== 'ui') return
   // An empty list over a binding is just the list being looked at (see listBinding).
   if (typeof value.value === 'string' && newPairs.length === 0) return
@@ -246,6 +263,28 @@ const setMode = async (newMode: Mode) => {
   }
 }
 
+// A value set from outside (the Assistant changed it) shows here too: a body as JSON or as its
+// variable, any other record in the view it is open in.
+watch(value, (v) => {
+  if (JSON.stringify(v) === written) return
+  written = JSON.stringify(v)
+  if (!anyJson.value) {
+    if (mode.value === 'ui') {
+      filling = true
+      pairs.value = initPairs()
+    } else if (mode.value === 'raw') {
+      rawText.value = toRawText(v)
+      jsonError.value = ''
+    }
+    return
+  }
+  rawText.value = toRawText(v)
+  jsonError.value = ''
+  sentAsText.value = typeof v === 'string' && v.trim() !== '' && !isVariableRef(v)
+  if (isVariableRef(v)) mode.value = mode.value === 'raw' ? 'raw' : 'variable'
+  else mode.value = 'raw'
+})
+
 const addPair = () => pairs.value.push({ key: '', value: '' })
 const removePair = (i: number) => pairs.value.splice(i, 1)
 </script>
@@ -261,12 +300,15 @@ const removePair = (i: number) => pairs.value.splice(i, 1)
     @update:model-value="(v) => setOpen(v === fieldName)"
   >
     <FormItem>
-      <AccordionItem :value="fieldName" class="border-none bg-muted/50 rounded-md px-2">
+      <AccordionItem :value="fieldName" class="relative border-none bg-muted/50 rounded-md px-2">
         <AccordionTrigger>
           <AutoFormLabel class="text-base" :required="required">
             {{ config?.label || beautifyObjectName(fieldName) }}
           </AutoFormLabel>
         </AccordionTrigger>
+        <!-- In the header, before the arrow, so it's there while the field is closed (an empty
+             body). Not inside the header's own button. -->
+        <FieldAssistButton class="absolute right-8 top-3 size-6" :icon-size="14" />
 
         <AccordionContent class="p-1 space-y-2">
           <!-- Mode toggle -->
@@ -296,6 +338,16 @@ const removePair = (i: number) => pairs.value.splice(i, 1)
             >
               <Link2Icon :size="13" />
             </Button>
+            <IconTooltip v-if="mode === 'raw'" label="Expand editor (⌘⇧E)">
+              <Button
+                type="button" size="icon" variant="ghost" class="h-6 w-6"
+                aria-label="Expand editor (⌘⇧E)"
+                :disabled="disabled"
+                @click="rawEditor?.expand()"
+              >
+                <Maximize2Icon :size="13" />
+              </Button>
+            </IconTooltip>
           </div>
 
           <!-- UI mode: key-value pairs -->
@@ -320,8 +372,10 @@ const removePair = (i: number) => pairs.value.splice(i, 1)
           <!-- Raw mode: JSON editor -->
           <div v-else-if="mode === 'raw'" class="space-y-1">
             <AutoFormCodeMirrorEditor
+              ref="rawEditor"
               :model-value="rawText"
               :extensions="extensions"
+              :toolbar="!showModeToggle"
               :disabled="disabled"
               :label="config?.label || beautifyObjectName(fieldName)"
               :height="anyJson ? '240px' : '180px'"

@@ -1,6 +1,6 @@
 {
   "name": "@tipeline/agent",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Tipeline agent — MCP client + LLM provider adapters that drive Tipeline from a natural-language prompt",
   "license": "Apache-2.0",
   "author": "José Daniel Estrada Guzmán",
@@ -23,6 +23,18 @@
     "./instructions": {
       "types": "./dist/instructions.d.ts",
       "default": "./dist/instructions.js"
+    },
+    "./workflow-context": {
+      "types": "./dist/workflowContext.d.ts",
+      "default": "./dist/workflowContext.js"
+    },
+    "./workflow-change": {
+      "types": "./dist/workflowChange.d.ts",
+      "default": "./dist/workflowChange.js"
+    },
+    "./field-value": {
+      "types": "./dist/fieldValue.d.ts",
+      "default": "./dist/fieldValue.js"
     }
   },
   "scripts": {
@@ -43,9 +55,11 @@
     "@anthropic-ai/sdk": "^0.135.0",
     "@google/genai": "^2.17.1",
     "@modelcontextprotocol/sdk": "^1.30.0",
+    "js-yaml": "^4.1.1",
     "openai": "^7.5.0"
   },
   "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.0.13",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",

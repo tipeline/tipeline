@@ -46,8 +46,8 @@ export const registerAgentHandlers = (transport: ITransport, tools: TipelineMcpS
   transport.on('agentRunMarkProposed', async (message: any, client: any) => {
     if (!client) return;
     try {
-      const { correlationId, taskIdentifier, answer, taskName } = message.payload;
-      await Core.agentRunMarkProposed(correlationId, taskIdentifier ?? null, answer ?? '', taskName);
+      const { correlationId, taskIdentifier, answer, taskName, usage } = message.payload;
+      await Core.agentRunMarkProposed(correlationId, taskIdentifier ?? null, answer ?? '', taskName, usage);
       transport.emit(client, 'onAgentRunMarkProposed', IPCMessage.success(null, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onAgentRunMarkProposed', IPCMessage.failure(error.message, message.correlationId));
@@ -77,7 +77,7 @@ export const registerAgentHandlers = (transport: ITransport, tools: TipelineMcpS
   transport.on('agentRunComplete', async (message: any, client: any) => {
     if (!client) return;
     try {
-      await Core.agentRunComplete(message.payload.correlationId, message.payload.answer);
+      await Core.agentRunComplete(message.payload.correlationId, message.payload.answer, message.payload.usage);
       transport.emit(client, 'onAgentRunComplete', IPCMessage.success(null, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onAgentRunComplete', IPCMessage.failure(error.message, message.correlationId));
@@ -87,7 +87,7 @@ export const registerAgentHandlers = (transport: ITransport, tools: TipelineMcpS
   transport.on('agentRunFail', async (message: any, client: any) => {
     if (!client) return;
     try {
-      await Core.agentRunFail(message.payload.correlationId, message.payload.error);
+      await Core.agentRunFail(message.payload.correlationId, message.payload.error, message.payload.usage);
       transport.emit(client, 'onAgentRunFail', IPCMessage.success(null, message.correlationId));
     } catch (error: any) {
       transport.emit(client, 'onAgentRunFail', IPCMessage.failure(error.message, message.correlationId));

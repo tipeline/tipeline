@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // A step's details on the run page: its error, input, output, loop iterations and the
 // runs it started. Shared by the Steps list (opened row) and the Timing chart (panel).
-import { computed, ref, watch } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CheckCheck, ChevronDown, ChevronUp, Copy, ExternalLink, ListTree, X } from 'lucide-vue-next';
+import { BotIcon, CheckCheck, ChevronDown, ChevronUp, Copy, ExternalLink, ListTree, X } from 'lucide-vue-next';
 import { safeStringify, exceedsDisplayThreshold } from '@/utils/truncateValue';
 import JsonTree from '@/components/run/JsonTree.vue';
+import { ASSISTANT_FIX } from '@/utils/assistantFix';
 import { useOpenRun } from '@/composables/useOpenRun';
 import type { ChildRun } from '@/utils/childRuns';
 import {
@@ -32,6 +33,8 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const openRun = useOpenRun();
+// Only on a run's page: "Fix with Assistant" by the error.
+const assistantFix = inject(ASSISTANT_FIX, null);
 
 const MAX_ITERATIONS_SHOWN = 300;
 
@@ -121,6 +124,17 @@ const runDotClass = (status: string) =>
         {{ t('runDetail.failedStep', { step: stepLabel(action) }) }}
       </span>
       <span class="font-mono whitespace-pre-wrap break-words text-foreground/90">{{ formatValue(action.error) }}</span>
+      <button
+        v-if="assistantFix?.canFix(action)"
+        type="button"
+        class="mt-1 flex items-center gap-1.5 self-start rounded-md border bg-background px-2 py-1 font-medium hover:bg-muted disabled:opacity-50"
+        :disabled="assistantFix.busy()"
+        data-testid="run-step-fix"
+        @click="assistantFix.fix()"
+      >
+        <BotIcon class="size-3.5" />
+        {{ t('agent.change.fix') }}
+      </button>
     </div>
 
     <div class="flex flex-col gap-1.5 min-w-0">

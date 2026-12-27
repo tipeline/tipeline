@@ -49,7 +49,10 @@ describe('PropertiesSidebar: field editors', () => {
     for (const label of ['Data', 'Columns']) {
       const block = fieldBlock(wrapper, label);
       expect(block.querySelector('.json-editor'), label).not.toBeNull();
-      expect(block.querySelector('button[title^="Expand editor"]'), label).not.toBeNull();
+      const expand = block.querySelector('button[aria-label^="Expand editor"]');
+      expect(expand, label).not.toBeNull();
+      // Above the text, not over it.
+      expect(expand!.closest('.json-editor'), label).toBeNull();
       expect(block.querySelector('[role="textbox"][aria-multiline="false"]'), label).toBeNull();
     }
     wrapper.unmount();

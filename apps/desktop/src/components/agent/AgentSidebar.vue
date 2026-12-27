@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import AgentTurnView from '@/components/agent/AgentTurnView.vue';
 import AgentSetupCard from '@/components/agent/AgentSetupCard.vue';
+import AgentContextBar from '@/components/agent/AgentContextBar.vue';
+import AgentContextBreak from '@/components/agent/AgentContextBreak.vue';
+import { contextBreaks } from '@/utils/assistantContext';
 import { useAgentStore, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH } from '@/store/agentStore';
 import { useSettingsStore } from '@/store/settingsStore';
 
@@ -75,9 +78,16 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+/** "Now looking at …" lines where the chat moves to another workflow or run. */
+const breaks = computed(() => {
+  const context = agentStore.context;
+  const current = context ? { kind: context.kind, identifier: context.identifier, name: context.name } : null;
+  return contextBreaks(agentStore.turns, current);
+});
+
 // Follow the conversation as turns are added and change phase.
 watch(
-  () => agentStore.turns.map((turn) => turn.phase).join() + String(needsSetup.value),
+  () => agentStore.turns.map((turn) => turn.phase).join() + String(needsSetup.value) + (breaks.value.after ? `${breaks.value.after.kind}:${breaks.value.after.identifier}` : ''),
   async () => {
     await nextTick();
     thread.value?.scrollTo({ top: thread.value.scrollHeight, behavior: 'smooth' });
@@ -104,6 +114,46 @@ function startResize(e: PointerEvent) {
 function newChat() {
   agentStore.newChat();
   focusComposer();
+}
+
+/** With the page's context on, the box and the empty state say what can be asked. */
+const contextOn = computed(() => !!agentStore.context && !agentStore.contextOff);
+const placeholder = computed(() => {
+  if (!contextOn.value) return t('agent.sidebar.placeholder');
+  return agentStore.context!.kind === 'run' ? t('agent.context.placeholderRun') : t('agent.context.placeholder');
+});
+
+/**
+ * Questions to start from, for the page's context. After a failed run "Why did it fail?" comes
+ * first. `fill` ones go in the box to finish; the others are sent as they are.
+ */
+const suggestions = computed<Array<{ text: string; fill?: boolean }>>(() => {
+  const context = agentStore.context;
+  if (!context || agentStore.contextOff) return [];
+  const list: Array<{ text: string; fill?: boolean }> = [];
+  if (context.runStatus === 'failed') {
+    list.push({ text: t('agent.context.chips.whyFailed') });
+    list.push({ text: t('agent.change.fixPrompt') });
+  }
+  list.push({ text: context.kind === 'run' ? t('agent.context.chips.explainRun') : t('agent.context.chips.explain') });
+  if (context.step?.row) list.push({ text: t('agent.context.chips.step', { row: context.step.row }) });
+  if (context.kind === 'workflow') {
+    list.push({ text: t('agent.context.chips.inputs') });
+    list.push({ text: t('agent.context.chips.addStep'), fill: true });
+  }
+  list.push({ text: t('agent.context.chips.action'), fill: true });
+  return list;
+});
+
+async function useSuggestion(suggestion: { text: string; fill?: boolean }) {
+  if (suggestion.fill) {
+    draft.value = `${suggestion.text} `;
+    await nextTick();
+    focusComposer();
+    return;
+  }
+  if (agentStore.busyThinking || needsSetup.value) return;
+  await agentStore.submit(suggestion.text);
 }
 </script>
 
@@ -155,13 +205,35 @@ function newChat() {
         </div>
       </div>
 
+      <div v-if="agentStore.context && !needsSetup" class="shrink-0 px-4 pt-3 space-y-2">
+        <AgentContextBar />
+        <div v-if="suggestions.length" class="flex flex-wrap gap-1.5" data-testid="agent-context-chips">
+          <button
+            v-for="suggestion in suggestions"
+            :key="suggestion.text"
+            type="button"
+            class="rounded-full border px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50"
+            :disabled="!suggestion.fill && agentStore.busyThinking"
+            @click="useSuggestion(suggestion)"
+          >
+            {{ suggestion.text }}
+          </button>
+        </div>
+      </div>
+
       <div ref="thread" class="flex-1 min-h-0 overflow-y-auto scroll-fade px-4 py-4 space-y-6">
         <div v-if="agentStore.turns.length === 0 && !needsSetup" class="h-full flex flex-col items-center justify-center text-center px-6">
           <BotIcon class="w-10 h-10 mb-3 text-muted-foreground/40" />
-          <p class="text-sm font-medium">{{ t('agent.sidebar.emptyTitle') }}</p>
-          <p class="text-xs text-muted-foreground mt-1 max-w-[30ch]">{{ t('agent.sidebar.emptyDescription') }}</p>
+          <p class="text-sm font-medium">{{ contextOn ? t('agent.context.emptyTitle') : t('agent.sidebar.emptyTitle') }}</p>
+          <p class="text-xs text-muted-foreground mt-1 max-w-[30ch]">
+            {{ contextOn ? t('agent.context.emptyDescription') : t('agent.sidebar.emptyDescription') }}
+          </p>
         </div>
-        <AgentTurnView v-for="turn in agentStore.turns" :key="turn.id" :turn="turn" />
+        <template v-for="turn in agentStore.turns" :key="turn.id">
+          <AgentContextBreak v-if="breaks.before.has(turn.id)" :context="breaks.before.get(turn.id)!" />
+          <AgentTurnView :turn="turn" />
+        </template>
+        <AgentContextBreak v-if="breaks.after && !needsSetup" :context="breaks.after" />
         <AgentSetupCard v-if="needsSetup" :request-kept="requestKept" />
       </div>
 
@@ -182,7 +254,7 @@ function newChat() {
         <Textarea
           ref="composer"
           v-model="draft"
-          :placeholder="t('agent.sidebar.placeholder')"
+          :placeholder="placeholder"
           class="min-h-24 max-h-60 resize-none text-sm"
           @keydown="onKeydown"
         />

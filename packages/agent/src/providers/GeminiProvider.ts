@@ -7,14 +7,15 @@ export interface GeminiProviderConfig {
   model?: string;
 }
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
 
 /**
  * Gemini's content roles are only 'user'/'model' (no 'system' or 'tool'), so the
  * system message is pulled out into systemInstruction and tool results are sent
  * back as a 'user'-role functionResponse part. FunctionResponse also needs the
  * original function *name*, which ChatMessage's 'tool' role doesn't carry — it's
- * recovered here from the preceding assistant message's toolCalls.
+ * recovered here from the preceding assistant message's toolCalls. Model turns are
+ * replayed from `raw`, so the thought signatures on their parts go back unchanged.
  */
 export class GeminiProvider implements LLMProvider {
   private client: GoogleGenAI;
@@ -46,7 +47,17 @@ export class GeminiProvider implements LLMProvider {
 
     return {
       text: response.text,
+      raw: response.candidates?.[0]?.content,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      ...(response.usageMetadata
+        ? {
+            usage: {
+              inputTokens: response.usageMetadata.promptTokenCount ?? 0,
+              outputTokens:
+                (response.usageMetadata.candidatesTokenCount ?? 0) + (response.usageMetadata.thoughtsTokenCount ?? 0),
+            },
+          }
+        : {}),
     };
   }
 }
@@ -61,12 +72,24 @@ function toFunctionDeclaration(tool: ToolDefinition) {
 
 function toGeminiContents(messages: ChatMessage[]): Content[] {
   const callNameById = new Map<string, string>();
+  const ownIds = new Set<string>();
   const contents: Content[] = [];
 
   for (const msg of messages) {
     if (msg.role === 'user') {
       contents.push({ role: 'user', parts: [{ text: msg.content }] });
     } else if (msg.role === 'assistant') {
+      const raw = msg.raw as Content | undefined;
+      if (raw?.parts?.length) {
+        const ids = new Set(raw.parts.map((part) => part.functionCall?.id));
+        for (const tc of msg.toolCalls ?? []) {
+          callNameById.set(tc.id, tc.name);
+          // Made up here because Gemini gave none: it wouldn't know it in the result.
+          if (!ids.has(tc.id)) ownIds.add(tc.id);
+        }
+        contents.push(raw);
+        continue;
+      }
       const parts: Part[] = [];
       if (msg.content) parts.push({ text: msg.content });
       for (const tc of msg.toolCalls ?? []) {
@@ -76,10 +99,12 @@ function toGeminiContents(messages: ChatMessage[]): Content[] {
       contents.push({ role: 'model', parts });
     } else if (msg.role === 'tool') {
       const name = callNameById.get(msg.toolCallId ?? '') ?? '';
-      contents.push({
-        role: 'user',
-        parts: [{ functionResponse: { id: msg.toolCallId, name, response: { output: msg.content } } }],
-      });
+      const id = ownIds.has(msg.toolCallId ?? '') ? undefined : msg.toolCallId;
+      const part: Part = { functionResponse: { ...(id ? { id } : {}), name, response: { output: msg.content } } };
+      // The results of one turn's calls go back together.
+      const last = contents[contents.length - 1];
+      if (last?.parts?.[0]?.functionResponse) last.parts.push(part);
+      else contents.push({ role: 'user', parts: [part] });
     }
   }
 

@@ -30,7 +30,8 @@ export interface ChatMessage {
   toolCalls?: ToolCall[];
   /**
    * The provider's own copy of an assistant turn, sent back unchanged on the next
-   * request. Anthropic needs this for thinking blocks; other providers ignore it.
+   * request. Anthropic needs this for thinking blocks and Gemini for thought signatures;
+   * other providers ignore it.
    */
   raw?: unknown;
 }
@@ -40,6 +41,14 @@ export interface ChatResult {
   toolCalls?: ToolCall[];
   /** See ChatMessage.raw. */
   raw?: unknown;
+  /** Tokens this one call used, when the provider reports them. */
+  usage?: TokenUsage;
+}
+
+/** Tokens a request used. Input counts cached input too, so it reads as what was sent. */
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
 }
 
 export interface LLMProvider {

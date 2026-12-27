@@ -154,3 +154,34 @@ describe('the sidebar before setup', () => {
     expect(sidebar.findAll('button').find((b) => b.text().includes('Send'))!.attributes('disabled')).toBeUndefined();
   });
 });
+
+describe('moving to another workflow mid-chat', () => {
+  it('draws a "Now looking at" line, gone after New chat', async () => {
+    settings = { agent_provider: 'anthropic', agent_anthropic_api_key: 'sk-test' };
+    await useSettingsStore().load();
+    const agent = useAgentStore();
+    const source = (identifier: string, name: string) => ({
+      summary: () => ({ kind: 'workflow' as const, identifier, name }),
+      build: async () => ({ kind: 'workflow' as const, workflow: { identifier, name, yaml: '' } }),
+    });
+    const leave = agent.registerContext(source('a', 'Backup DB'));
+    await agent.submit('Explain this workflow');
+
+    const sidebar = mount(AgentSidebar, { global: { plugins: [i18n, mountRouter()] } });
+    await flushPromises();
+    expect(sidebar.findAll('[data-testid="agent-context-break"]')).toHaveLength(0);
+
+    leave();
+    agent.registerContext(source('b', 'Nightly order report'));
+    await flushPromises();
+    const lines = sidebar.findAll('[data-testid="agent-context-break"]');
+    expect(lines).toHaveLength(1);
+    expect(lines[0].text()).toContain('Now looking at Nightly order report · workflow');
+
+    agent.newChat();
+    await flushPromises();
+    expect(agent.turns).toEqual([]);
+    expect(sidebar.findAll('[data-testid="agent-context-break"]')).toHaveLength(0);
+    sidebar.unmount();
+  });
+});

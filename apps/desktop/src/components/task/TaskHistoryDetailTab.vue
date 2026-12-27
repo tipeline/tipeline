@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useLocalStorage, useMediaQuery, useTimestamp } from '@vueuse/core';
 import RunStepList from '@/components/run/RunStepList.vue';
@@ -32,6 +32,10 @@ import { invokeCore } from '@/utils/invoke';
 import { useAlertsStore, type AlertItem } from '@/store/alertsStore';
 import { useAlertActions } from '@/composables/useAlertActions';
 import CancelRunButton from '@/components/CancelRunButton.vue';
+import { useRunAssistantContext } from '@/composables/useAssistantContext';
+import { useAgentStore } from '@/store/agentStore';
+import { useConnectionStore } from '@/store/connectionStore';
+import { ASSISTANT_FIX, isStepToFix } from '@/utils/assistantFix';
 
 const route = useRoute();
 const router = useRouter();
@@ -48,6 +52,22 @@ const { data: result, isLoading, refetch } = useQuery(SEND.PIPELINE_DETAIL, {
   pipelineIdentifier: pipelineId,
 });
 const { events, hasEnded, lastStartOrEnd } = useStreamListenerPipeline(pipelineId);
+// The Assistant sees this run (status, steps, the failed one, final values with secrets
+// hidden) and its workflow.
+useRunAssistantContext({ taskIdentifier: computed(() => route.params.tid as string), pipeline: result });
+// "Fix with Assistant" by the failed step. Not in a run's own window (no Assistant there) nor
+// on a Server workspace, whose Assistant takes no context yet.
+const agentStore = useAgentStore();
+const connectionStore = useConnectionStore();
+provide(ASSISTANT_FIX, {
+  canFix: (action) =>
+    !inWindow &&
+    !connectionStore.isRemote &&
+    (result.value as any)?.status === 'failed' &&
+    isStepToFix(action, timelineActions.value),
+  busy: () => agentStore.busyThinking,
+  fix: () => void agentStore.fixRun({ taskIdentifier: route.params.tid as string, pipelineIdentifier: pipelineId }),
+});
 // The runs its sub-workflow steps started, listed under those steps.
 useChildRuns(pipelineId, result, timelineActions);
 const openRun = useOpenRun();

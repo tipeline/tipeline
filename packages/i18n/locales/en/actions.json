@@ -20,7 +20,7 @@
           },
           "model": {
             "label": "Model",
-            "description": "Model identifier (e.g. gpt-4o, claude-3-5-sonnet). Defaults to provider default."
+            "description": "Model identifier (e.g. gpt-6-luna, claude-sonnet-5-5). Leave blank for the provider's default."
           },
           "systemMessage": {
             "label": "System Message",
@@ -28,7 +28,7 @@
           },
           "temperature": {
             "label": "Temperature",
-            "description": "Sampling temperature (0–2). Higher values produce more random output."
+            "description": "Sampling temperature (0–2). Higher values produce more random output. Not every model takes it."
           },
           "maxTokens": {
             "label": "Max Tokens",
@@ -37,10 +37,6 @@
           "topP": {
             "label": "Top P",
             "description": "Nucleus sampling cutoff (0–1). Alternative to temperature."
-          },
-          "stream": {
-            "label": "Stream",
-            "description": "Whether to stream the response token by token."
           },
           "frequencyPenalty": {
             "label": "Frequency Penalty",

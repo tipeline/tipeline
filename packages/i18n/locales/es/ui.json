@@ -1611,7 +1611,7 @@
       "openaiBaseUrl": "URL base",
       "openaiBaseUrlHint": "Déjalo en blanco para api.openai.com, o apunta a un proxy compatible con OpenAI como LiteLLM.",
       "openaiModel": "Modelo",
-      "openaiModelHint": "Déjalo en blanco para gpt-4o-mini, o usa el nombre de modelo que espera tu proxy.",
+      "openaiModelHint": "Déjalo en blanco para gpt-6-luna, o usa el nombre de modelo que espera tu proxy.",
       "mcpSectionTitle": "Conexión MCP",
       "mcpToken": "Token de MCP",
       "mcpTokenHint": "Usa por defecto el token de API de este Core. Cámbialo solo si el asistente debe conectarse a otro Tipeline Core.",
@@ -1621,6 +1621,10 @@
       "anthropicApiKeyHint": "Obtén una clave en console.anthropic.com.",
       "anthropicModel": "Modelo",
       "anthropicModelHint": "Déjalo en blanco para claude-opus-5-5.",
+      "fieldModel": "Modelo para campos sueltos",
+      "fieldModelHint": "Lo usa el botón de destellos en los campos de código y texto de un paso. Basta con un modelo pequeño y rápido.",
+      "fieldModelDefault": "Déjalo vacío para usar {model}.",
+      "fieldModelProxy": "Déjalo vacío para usar el modelo de arriba.",
       "instructionsSectionTitle": "Instrucciones",
       "instructions": "Instrucciones globales",
       "instructionsHint": "Datos que el asistente debe conocer siempre: qué servidor es producción, a quién van los informes, qué quieres decir con un nombre. Se envían con cada petición. Los proyectos pueden añadir las suyas.",
@@ -2248,7 +2252,9 @@
     "status": {
       "thinking": "Buscando el flujo de trabajo adecuado…",
       "taskRunning": "Ejecutando {name}…",
-      "searching": "Buscando “{query}”…"
+      "searching": "Buscando “{query}”…",
+      "readingWorkflow": "Leyendo el flujo de trabajo…",
+      "readingDocs": "Revisando los detalles…"
     },
     "history": {
       "title": "Asistente",
@@ -2265,7 +2271,9 @@
       "done": "Completado",
       "error": "Error",
       "detailTitle": "Solicitud al asistente",
-      "proposed": "Propuesta"
+      "proposed": "Propuesta",
+      "tokens": "Tokens",
+      "tokenLine": "{input} de entrada · {output} de salida"
     },
     "sidebar": {
       "title": "Asistente",
@@ -2435,6 +2443,100 @@
     "remote": {
       "noDrafts": "Por ahora, crear flujos nuevos con el Asistente funciona en un espacio de trabajo local.",
       "historyNote": "Tus solicitudes en este servidor. Los administradores configuran el Asistente en Ajustes → Asistente."
+    },
+    "context": {
+      "kind": {
+        "workflow": "flujo de trabajo",
+        "run": "ejecución"
+      },
+      "step": "Paso {row} · {action}",
+      "clearStep": "Dejar de señalar este paso",
+      "lastRun": "Última ejecución",
+      "thisRun": "Esta ejecución",
+      "runFailed": "falló",
+      "runCompleted": "completada",
+      "runRunning": "en curso",
+      "runOther": "{status}",
+      "unsaved": "sin guardar",
+      "unsavedTitle": "El Asistente ve tus cambios, también los que aún no se han guardado",
+      "trimmed": "recortado",
+      "trimmedTitle": "El flujo de trabajo o su ejecución era demasiado largo, así que se recortaron los valores largos",
+      "dontUse": "No usar",
+      "dontUseTitle": "Enviar la próxima pregunta sin este flujo de trabajo",
+      "use": "Usar",
+      "useTitle": "Volver a enviar la próxima pregunta con este flujo de trabajo",
+      "offNote": "Tu próxima pregunta va sin él.",
+      "placeholder": "Pregunta sobre este flujo de trabajo…",
+      "placeholderRun": "Pregunta sobre esta ejecución…",
+      "emptyTitle": "Pregunta sobre este flujo de trabajo",
+      "emptyDescription": "Qué hace, por qué falló una ejecución o qué cambiar. Revisas cada cambio antes de aplicarlo.",
+      "unavailable": "No se pudo leer el flujo de trabajo de esta página. Inténtalo de nuevo cuando haya cargado.",
+      "nowLooking": "Ahora viendo {name} · {kind}",
+      "chips": {
+        "whyFailed": "¿Por qué falló?",
+        "explain": "Explica este flujo de trabajo",
+        "explainRun": "Explica esta ejecución",
+        "step": "¿Qué hace el paso {row}?",
+        "inputs": "¿Qué entradas necesita?",
+        "action": "¿Hay una acción que",
+        "addStep": "Añade un paso que"
+      }
+    },
+    "field": {
+      "open": "Editar con el Asistente",
+      "openFor": "Editar {field} con el Asistente",
+      "placeholder": {
+        "script": "Di qué cambiar, p. ej. convierte el objeto en una lista",
+        "template": "Di qué cambiar, p. ej. agrega la fecha al final",
+        "sql": "Di qué cambiar, p. ej. solo los últimos 30 días",
+        "json": "Di qué cambiar, p. ej. agrega el correo del cliente",
+        "text": "Di qué cambiar",
+        "regex": "Di qué debe encontrar, p. ej. fechas como 2026-01-31",
+        "expression": "Di qué cambiar, p. ej. usa el estado del pedido"
+      },
+      "followUp": "Pide otro cambio",
+      "send": "Enviar",
+      "thinking": "Trabajando…",
+      "unchanged": "El campo ya hace eso, así que no hay nada que cambiar.",
+      "stale": "Editaste el campo después de esta propuesta, así que no se puede aplicar. Pregunta de nuevo para partir de cómo está ahora.",
+      "applied": "Aplicado al campo. Guarda el paso para conservarlo.",
+      "undo": "Deshacer",
+      "openInAssistant": "Abrir en el Asistente",
+      "addsToContext": "Aplicar también agrega esto a Contexto, para que el script pueda usarlo:",
+      "addToContext": "El script también necesita esto, pero Contexto contiene una variable, así que agrégalo ahí:",
+      "appliedWithContext": "Aplicado al campo y a Contexto. Guarda el paso para conservarlo.",
+      "contextKey": "Key",
+      "contextValue": "Value",
+      "handOffPrompt": "Paso {row}, {field}: {prompt}"
+    },
+    "change": {
+      "title": "Cambio en {name}",
+      "step": "Paso {row} · {title}",
+      "section": {
+        "variables": "Variables",
+        "details": "Nombre y detalles"
+      },
+      "kind": {
+        "added": "añadido",
+        "removed": "eliminado",
+        "changed": "cambiado",
+        "moved": "movido"
+      },
+      "movedNote": "Los mismos ajustes, en otro lugar del flujo de trabajo.",
+      "unrelated": "También cambia {steps}, que no pediste.",
+      "apply": "Aplicar",
+      "discard": "Descartar",
+      "askAgain": "Preguntar de nuevo",
+      "stale": "El flujo de trabajo cambió desde esta propuesta, así que no se puede aplicar. Pregunta de nuevo para partir de cómo está ahora.",
+      "state": {
+        "applied": "Aplicado. Deshacer en el editor lo revierte.",
+        "discarded": "Descartado",
+        "replaced": "Sustituido por un cambio más reciente abajo"
+      },
+      "hiddenMoved": "No se pudo aplicar el cambio: un valor oculto no está donde estaba",
+      "codeOpen": "Guarda o descarta primero tus cambios en el YAML y luego aplica el cambio.",
+      "fix": "Corregir con el Asistente",
+      "fixPrompt": "Corrige el paso que falló"
     }
   },
   "jsonEditor": {
@@ -3315,12 +3417,16 @@
     "moreInPlugins": "{count} más en Plugins: mostrar todo | {count} más en Plugins: mostrar todo"
   },
   "actionEdit": {
+    "name": "Nombre",
+    "nameHint": "Se muestra en la fila del paso en lugar del nombre de la acción. Déjalo vacío para mantener el nombre de la acción.",
     "comment": "Comentario",
     "commentPlaceholder": "Agrega una nota sobre esta acción…",
     "destination": "Variable de destino",
     "destinationNone": "Ninguna (descartar resultado)",
     "createNewVariable": "Crear nueva variable",
     "newVariableNamePlaceholder": "p. ej. browserInstance",
+    "newVariableType": "Tipo de la nueva variable",
+    "newVariableTypeHint": "Esta acción puede devolver cualquier tipo. Elige el que devuelve aquí: el paso falla si el resultado no encaja.",
     "newVariableInvalidName": "El nombre de la variable solo puede usar letras, números y guiones bajos.",
     "newVariableDuplicateName": "Ya existe una variable con ese nombre.",
     "onError": "Al ocurrir error",

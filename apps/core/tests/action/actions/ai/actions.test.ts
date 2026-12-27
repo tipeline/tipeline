@@ -37,18 +37,34 @@ describe('GroupAI', () => {
       const [url, body, config] = mockPost.mock.calls[0];
       expect(url).toBe('https://api.openai.com/v1/chat/completions');
       expect(body).toMatchObject({
-        model: 'gpt-4-turbo-preview',
+        model: 'gpt-6-luna',
         messages: [{ role: 'user', content: 'Say hello' }],
-        temperature: 0.7,
-        max_tokens: 1000,
-        top_p: 1,
-        stream: false,
+        max_completion_tokens: 1000,
+        reasoning_effort: 'none',
       });
+      // Newer models refuse sampling settings the user never chose, and the old token limit.
+      for (const key of ['temperature', 'top_p', 'max_tokens']) expect(body).not.toHaveProperty(key);
       expect(config.headers).toMatchObject({
         'Content-Type': 'application/json',
         Authorization: 'Bearer sk-test-key',
       });
     });
+
+    it.each(['openai', 'deepseek', 'anthropic'] as const)(
+      'ignores the removed `stream` param in a saved %s step',
+      async (provider) => {
+        mockPost.mockResolvedValueOnce({
+          data: {
+            choices: [{ message: { content: 'full answer' } }],
+            content: [{ type: 'text', text: 'full answer' }],
+          },
+        });
+
+        const saved = { provider, apiKey: 'sk-test-key', prompt: 'Hi', stream: true };
+        expect(await GroupAI.prompt(saved)).toBe('full answer');
+        expect(mockPost.mock.calls[0][1]).not.toHaveProperty('stream');
+      }
+    );
 
     it('includes a system message as the first message for OpenAI/DeepSeek-style providers', async () => {
       mockPost.mockResolvedValueOnce({
@@ -83,7 +99,7 @@ describe('GroupAI', () => {
       expect(result).toBe('Hello from DeepSeek');
       const [url, body, config] = mockPost.mock.calls[0];
       expect(url).toBe('https://api.deepseek.com/v1/chat/completions');
-      expect(body.model).toBe('deepseek-chat');
+      expect(body).toMatchObject({ model: 'deepseek-flash', max_tokens: 1000, thinking: { type: 'disabled' } });
       expect(body.messages).toEqual([{ role: 'user', content: 'Say hello' }]);
       expect(config.headers.Authorization).toBe('Bearer ds-test-key');
     });
@@ -104,11 +120,9 @@ describe('GroupAI', () => {
       const [url, body, config] = mockPost.mock.calls[0];
       expect(url).toBe('https://api.anthropic.com/v1/messages');
       expect(body).toMatchObject({
-        model: 'claude-3-5-sonnet-20241022',
+        model: 'claude-sonnet-5-5',
         max_tokens: 1000,
-        temperature: 0.7,
-        top_p: 1,
-        stream: false,
+        thinking: { type: 'between_tools' },
         system: 'Be concise.',
         messages: [{ role: 'user', content: 'Say hello' }],
       });
@@ -129,10 +143,38 @@ describe('GroupAI', () => {
         apiKey: 'sk-test-key',
         prompt: 'Say hello',
         model: 'gpt-4o',
+        temperature: 0.2,
       });
 
       const [, body] = mockPost.mock.calls[0];
-      expect(body.model).toBe('gpt-4o');
+      expect(body).toMatchObject({ model: 'gpt-4o', temperature: 0.2 });
+      expect(body).not.toHaveProperty('reasoning_effort');
+    });
+
+    it('leaves out sampling settings the default Anthropic model refuses, and sends them to a chosen one', async () => {
+      mockPost.mockResolvedValue({ data: { content: [{ text: 'x' }] } });
+      const step = { provider: 'anthropic', apiKey: 'k', prompt: 'hi', temperature: 0.3 } as const;
+      await GroupAI.prompt(step);
+      await GroupAI.prompt({ ...step, model: 'claude-haiku-4-5' });
+      expect(mockPost.mock.calls[0][1]).not.toHaveProperty('temperature');
+      expect(mockPost.mock.calls[1][1]).toMatchObject({ model: 'claude-haiku-4-5', temperature: 0.3 });
+      expect(mockPost.mock.calls[1][1]).not.toHaveProperty('thinking');
+      mockPost.mockReset();
+    });
+
+    it('returns the text that comes after a thinking block', async () => {
+      mockPost.mockResolvedValueOnce({
+        data: { content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'Answer' }] },
+      });
+      expect(await GroupAI.prompt({ provider: 'anthropic', apiKey: 'k', prompt: 'hi' })).toBe('Answer');
+    });
+
+    it('says why there is no text: out of tokens, or declined', async () => {
+      const step = { provider: 'deepseek', apiKey: 'k', prompt: 'hi', model: 'deepseek-v4-pro' } as const;
+      mockPost.mockResolvedValueOnce({ data: { choices: [{ finish_reason: 'length', message: { content: '' } }] } });
+      await expect(GroupAI.prompt(step)).rejects.toThrow('Raise Max Tokens');
+      mockPost.mockResolvedValueOnce({ data: { content: [], stop_reason: 'refusal' } });
+      await expect(GroupAI.prompt({ ...step, provider: 'anthropic' })).rejects.toThrow('declined');
     });
 
     it('passes frequencyPenalty/presencePenalty through for OpenAI when provided', async () => {

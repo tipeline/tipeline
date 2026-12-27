@@ -2,10 +2,11 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { CalendarCheckIcon, Loader2Icon } from 'lucide-vue-next';
+import { CalendarCheckIcon, DiamondIcon, Loader2Icon } from 'lucide-vue-next';
 import { renderMarkdown } from '@/utils/appMarkdown';
 import AgentProposalCard from '@/components/agent/AgentProposalCard.vue';
 import AgentHubProposalCard from '@/components/agent/AgentHubProposalCard.vue';
+import AgentChangeCard from '@/components/agent/AgentChangeCard.vue';
 import AgentChoiceCard from '@/components/agent/AgentChoiceCard.vue';
 import AgentNoMatchCard from '@/components/agent/AgentNoMatchCard.vue';
 import AgentDraftedCard from '@/components/agent/AgentDraftedCard.vue';
@@ -24,9 +25,10 @@ const answerHtml = computed(() => renderMarkdown(props.turn.answer ?? ''));
 
 const draftingLabel = computed(() => t(`agent.draft.step.${props.turn.draftStep ?? 'writing'}`));
 
-const thinkingLabel = computed(() =>
-  props.turn.searching ? t('agent.status.searching', { query: props.turn.searching }) : t('agent.status.thinking')
-);
+const thinkingLabel = computed(() => {
+  if (props.turn.context) return props.turn.reading ? t('agent.status.readingDocs') : t('agent.status.readingWorkflow');
+  return props.turn.searching ? t('agent.status.searching', { query: props.turn.searching }) : t('agent.status.thinking');
+});
 
 const { describe, formatTime } = useScheduleText();
 
@@ -44,12 +46,31 @@ function openLiveRun() {
       </p>
     </div>
 
+    <!-- Asked with the page's context: what the answer was based on. -->
+    <p
+      v-if="turn.context"
+      class="flex items-center gap-1 text-[11px] text-muted-foreground"
+      :title="turn.context.trimmed ? t('agent.context.trimmedTitle') : undefined"
+      data-testid="agent-turn-context"
+    >
+      <DiamondIcon class="w-2.5 h-2.5 text-primary" />
+      <span class="truncate">{{ turn.context.name }}</span>
+      <span v-if="turn.context.kind === 'run'">· {{ t('agent.context.kind.run') }}</span>
+      <span v-if="turn.context.trimmed">· {{ t('agent.context.trimmed') }}</span>
+    </p>
+
     <div v-if="turn.phase === 'thinking'" class="flex items-center gap-2 text-sm text-muted-foreground">
       <Loader2Icon class="w-4 h-4 animate-spin" /> {{ thinkingLabel }}
     </div>
 
     <!-- eslint-disable-next-line vue/no-v-html -- sanitized in renderMarkdown -->
     <div v-else-if="turn.phase === 'answer'" class="app-markdown text-sm" v-html="textHtml" />
+
+    <template v-else-if="turn.phase === 'change'">
+      <!-- eslint-disable-next-line vue/no-v-html -- sanitized in renderMarkdown -->
+      <div v-if="turn.text" class="app-markdown text-sm" v-html="textHtml" />
+      <AgentChangeCard :turn="turn" />
+    </template>
 
     <AgentChoiceCard v-else-if="turn.phase === 'choice'" :turn="turn" />
 

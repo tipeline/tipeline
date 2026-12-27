@@ -9,6 +9,7 @@ import type {
   LLMProvider,
   ReusedWorkflow,
   RunProposal,
+  TokenUsage,
   ToolCall,
   ToolDefinition,
   WorkflowSummary,
@@ -139,6 +140,8 @@ export interface AgentLoopConfig {
   rememberedChoices?: ChoiceMemory;
   /** What the user told the assistant once: general and for the project the request comes from. */
   instructions?: AgentInstructions;
+  /** Called with the tokens of each model call, when the provider reports them. */
+  onUsage?: (usage: TokenUsage) => void;
 }
 
 export function defaultSystemPrompt(now: Date): string {
@@ -213,6 +216,7 @@ export async function runAgent(config: AgentLoopConfig, prompt: string): Promise
     const result = await provider.chat(messages, tools).catch((error) => {
       throw explainModelError(error, config.providerLabel ?? 'The AI provider');
     });
+    if (result.usage) config.onUsage?.(result.usage);
 
     if (!result.toolCalls || result.toolCalls.length === 0) {
       return { kind: 'answer', text: result.text ?? '(no response)', requestKey: key };
