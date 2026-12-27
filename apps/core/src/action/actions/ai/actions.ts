@@ -17,7 +17,11 @@ export class GroupAI {
    * Sends a prompt to an AI provider and returns the generated response text.
    *
    * Supported providers: `deepseek`, `openai`, `anthropic`.
-   * `frequencyPenalty` and `presencePenalty` are only supported by OpenAI and DeepSeek.
+   * Default models: `deepseek-flash`, `gpt-6-luna` and `claude-sonnet-5-5`.
+   *
+   * `temperature`, `topP` and the penalties are sent only when set, and not every model takes them:
+   * the default Anthropic model runs without them, and some others refuse the request.
+   * `frequencyPenalty` and `presencePenalty` are never sent to Anthropic.
    *
    * @param params - The input parameters.
    * @returns The AI-generated response text.
@@ -49,12 +53,13 @@ export class GroupAI {
     const headers = providerConfig.headers(parsed.apiKey);
     const requestBody = GroupAI.buildRequestBody(parsed.provider, model, parsed);
 
+    let data: any;
     try {
-      const response = await axios.post(url, requestBody, { headers });
-      return GroupAI.extractResponse(parsed.provider, response.data);
+      data = (await axios.post(url, requestBody, { headers })).data;
     } catch (error: any) {
       throw new Error(`AI API Error: ${error.response?.data?.error?.message || error.message}`);
     }
+    return GroupAI.extractResponse(parsed.provider, data);
   }
 
   // --------------------------------------------------
@@ -75,14 +80,20 @@ export class GroupAI {
   }
 
   private static buildAnthropicRequest(model: string, params: PromptParams): any {
+    const { defaultModel, defaultModelBody } = aiConfig.providers.anthropic;
     const body: any = {
       model,
       max_tokens: params.maxTokens ?? aiConfig.defaults.maxTokens,
-      temperature: params.temperature ?? aiConfig.defaults.temperature,
-      top_p: params.topP ?? aiConfig.defaults.topP,
-      stream: params.stream ?? aiConfig.defaults.stream,
       messages: [{ role: 'user', content: params.prompt }],
     };
+
+    if (model === defaultModel) {
+      // It refuses temperature and top_p, so a step that sets them still runs without them.
+      Object.assign(body, defaultModelBody);
+    } else {
+      if (params.temperature !== undefined) body.temperature = params.temperature;
+      if (params.topP !== undefined) body.top_p = params.topP;
+    }
 
     if (params.systemMessage) {
       body.system = params.systemMessage;
@@ -91,7 +102,9 @@ export class GroupAI {
     return body;
   }
 
-  private static buildOpenAIRequest(model: string, params: PromptParams): any {
+  /** The body OpenAI and DeepSeek share, without the token limit: each names it its own way. */
+  private static buildChatRequest(provider: 'openai' | 'deepseek', model: string, params: PromptParams): any {
+    const { defaultModel, defaultModelBody } = aiConfig.providers[provider];
     const messages: any[] = [];
 
     if (params.systemMessage) {
@@ -103,32 +116,47 @@ export class GroupAI {
     const body: any = {
       model,
       messages,
-      temperature: params.temperature ?? aiConfig.defaults.temperature,
-      max_tokens: params.maxTokens ?? aiConfig.defaults.maxTokens,
-      top_p: params.topP ?? aiConfig.defaults.topP,
-      stream: params.stream ?? aiConfig.defaults.stream,
+      ...(model === defaultModel ? defaultModelBody : {}),
     };
 
-    if (params.frequencyPenalty !== undefined) {
-      body.frequency_penalty = params.frequencyPenalty;
-    }
-
-    if (params.presencePenalty !== undefined) {
-      body.presence_penalty = params.presencePenalty;
-    }
+    if (params.temperature !== undefined) body.temperature = params.temperature;
+    if (params.topP !== undefined) body.top_p = params.topP;
+    if (params.frequencyPenalty !== undefined) body.frequency_penalty = params.frequencyPenalty;
+    if (params.presencePenalty !== undefined) body.presence_penalty = params.presencePenalty;
 
     return body;
   }
 
-  // DeepSeek uses the same request format as OpenAI
+  private static buildOpenAIRequest(model: string, params: PromptParams): any {
+    return {
+      ...GroupAI.buildChatRequest('openai', model, params),
+      max_completion_tokens: params.maxTokens ?? aiConfig.defaults.maxTokens,
+    };
+  }
+
   private static buildDeepSeekRequest(model: string, params: PromptParams): any {
-    return GroupAI.buildOpenAIRequest(model, params);
+    return {
+      ...GroupAI.buildChatRequest('deepseek', model, params),
+      max_tokens: params.maxTokens ?? aiConfig.defaults.maxTokens,
+    };
   }
 
   private static extractResponse(provider: string, data: any): string {
-    if (provider === 'anthropic') {
-      return data.content?.[0]?.text || '';
+    const choice = data.choices?.[0];
+    // A model that thinks answers after its thinking, so the text isn't always the first block.
+    const text: string =
+      provider === 'anthropic'
+        ? (data.content ?? []).map((block: any) => block.text ?? '').join('')
+        : choice?.message?.content || '';
+    if (text) return text;
+
+    const reason = provider === 'anthropic' ? data.stop_reason : choice?.finish_reason;
+    if (reason === 'max_tokens' || reason === 'length') {
+      throw new Error('AI API Error: the model used all its tokens before it answered. Raise Max Tokens.');
     }
-    return data.choices?.[0]?.message?.content || '';
+    if (reason === 'refusal' || reason === 'content_filter') {
+      throw new Error('AI API Error: the model declined this request.');
+    }
+    return '';
   }
 }

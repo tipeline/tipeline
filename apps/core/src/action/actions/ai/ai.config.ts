@@ -1,9 +1,14 @@
+/**
+ * `defaultModelBody` goes only with the default model: it keeps its answer inside `maxTokens`,
+ * which would otherwise also pay for its thinking. Other models may not know these fields.
+ */
 export const aiConfig = {
   providers: {
     deepseek: {
       baseUrl: 'https://api.deepseek.com/v1',
       endpoint: '/chat/completions',
-      defaultModel: 'deepseek-chat',
+      defaultModel: 'deepseek-flash',
+      defaultModelBody: { thinking: { type: 'disabled' } },
       headers: (apiKey: string) => ({
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
@@ -12,7 +17,8 @@ export const aiConfig = {
     openai: {
       baseUrl: 'https://api.openai.com/v1',
       endpoint: '/chat/completions',
-      defaultModel: 'gpt-4-turbo-preview',
+      defaultModel: 'gpt-6-luna',
+      defaultModelBody: { reasoning_effort: 'none' },
       headers: (apiKey: string) => ({
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
@@ -21,7 +27,8 @@ export const aiConfig = {
     anthropic: {
       baseUrl: 'https://api.anthropic.com/v1',
       endpoint: '/messages',
-      defaultModel: 'claude-3-5-sonnet-20241022',
+      defaultModel: 'claude-sonnet-5-5',
+      defaultModelBody: { thinking: { type: 'between_tools' } },
       headers: (apiKey: string) => ({
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
@@ -29,10 +36,8 @@ export const aiConfig = {
       }),
     },
   },
+  // No temperature or topP: newer models refuse a request that sets them.
   defaults: {
-    temperature: 0.7,
     maxTokens: 1000,
-    topP: 1,
-    stream: false,
   },
 };
