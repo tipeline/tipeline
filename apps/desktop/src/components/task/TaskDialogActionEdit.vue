@@ -61,6 +61,7 @@ import {
   operatorAfterTypeChange,
 } from '@/utils/conditionForm';
 import { usePluginStore } from '@/store/pluginStore';
+import { stepName } from '@/utils/stepName';
 import type { PluginParamDef } from '@/store/pluginStore';
 import { useTaskStore } from '@/store/task';
 import { toast } from '@/components/ui/sonner';
@@ -100,6 +101,8 @@ const destination = ref<string>('');
 const createNewVariable = ref(false);
 const newVariableName = ref<string>('');
 const comment = ref<string>('');
+// The step's own name ('' = none: the row shows the action's name).
+const stepNameValue = ref<string>('');
 const onError = ref<'throw' | 'continue'>('throw');
 // The step's cache TTL ('' = off). Only offered for steps that can be cached.
 const cacheTtl = ref<string>('');
@@ -323,11 +326,12 @@ watch(
 
 // The dialog's own autofocus skips the text fields (they're contenteditable, see
 // ExpressionInput) and lands on the first field's `{}` button: put focus in the first
-// field instead, so typing and Escape work right away.
+// field instead, so typing and Escape work right away. The step's Name, above the fields,
+// is skipped: opening a step is mostly to change what it does.
 function focusFirstField(event: Event) {
   const content = event.target as HTMLElement | null;
   const field = content?.querySelector<HTMLElement>(
-    'form [contenteditable="plaintext-only"], form [contenteditable="true"], form input:not([type="hidden"]):not([disabled]), form textarea, form select'
+    'form [contenteditable="plaintext-only"], form [contenteditable="true"], form input:not([type="hidden"]):not([disabled]):not([data-step-name]), form textarea, form select'
   );
   if (!field) return;
   event.preventDefault();
@@ -349,6 +353,7 @@ function stableJson(value: unknown): string {
 const extraFieldsJson = () =>
   stableJson({
     comment: comment.value,
+    stepName: stepNameValue.value,
     destination: destination.value,
     createNewVariable: createNewVariable.value,
     newVariableName: newVariableName.value,
@@ -570,6 +575,8 @@ const handleSubmit = (data: any) => {
     props.actionParams.params = { ...toRaw(props.actionParams.params), ...data };
     props.actionParams.destination = (returns.value === undefined || destination.value === '__none__') ? '' : destination.value;
     props.actionParams.comment = comment.value.trim() || undefined;
+    if (stepNameValue.value.trim()) props.actionParams.label = stepNameValue.value.trim();
+    else delete props.actionParams.label;
     props.actionParams.onError = onError.value === 'throw' ? undefined : onError.value;
     // Keeps a `key` written in YAML; the TTL is all the builder edits.
     props.actionParams.cache =
@@ -673,6 +680,7 @@ watch(
       createNewVariable.value = false;
       newVariableName.value = '';
       comment.value = rawValue?.comment || '';
+      stepNameValue.value = rawValue ? stepName(rawValue, tAction(rawValue.group, rawValue.name)) : '';
       onError.value = rawValue?.onError === 'continue' ? 'continue' : 'throw';
       cacheTtl.value = rawValue?.cache?.ttl != null ? String(rawValue.cache.ttl) : '';
       extraFieldsBaseline.value = null;
@@ -794,6 +802,12 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
             />
             <ConditionTypeBridge v-if="conditionCompareTo" />
             <FormDirtyBridge />
+            <div class="space-y-2">
+              <Label for="stepNameBuiltin">{{ t('actionEdit.name') }} <span class="text-muted-foreground font-normal">{{ t('common.optional') }}</span></Label>
+              <Input id="stepNameBuiltin" v-model="stepNameValue" :placeholder="dialogTitle" data-testid="step-name-input" data-step-name />
+              <p class="text-xs text-muted-foreground">{{ t('actionEdit.nameHint') }}</p>
+            </div>
+
             <DialogDescription>{{ dialogDescription }}</DialogDescription>
 
             <AutoFormField
@@ -886,6 +900,12 @@ const formDependencies = computed<Dependency<any>[] | undefined>(() =>
       <!-- Plugin action -->
       <div v-else class="flex flex-col flex-1 min-h-0">
         <div class="overflow-y-auto flex-1 min-h-0 py-4 -mx-1 px-1 space-y-4">
+          <div class="space-y-2">
+            <Label for="stepNamePlugin">{{ t('actionEdit.name') }} <span class="text-muted-foreground font-normal">{{ t('common.optional') }}</span></Label>
+            <Input id="stepNamePlugin" v-model="stepNameValue" :placeholder="dialogTitle" data-testid="step-name-input" data-step-name />
+            <p class="text-xs text-muted-foreground">{{ t('actionEdit.nameHint') }}</p>
+          </div>
+
           <DialogDescription>{{ dialogDescription }}</DialogDescription>
           <pre
             v-if="pluginActionDocs?.example"

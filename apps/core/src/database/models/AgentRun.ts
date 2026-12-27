@@ -10,6 +10,8 @@ export class AgentRun extends Model {
   task_name?: string | null;
   pipeline_identifier?: string | null;
   error?: string | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
   created_at!: Date;
   finished_at?: Date | null;
 
@@ -31,6 +33,8 @@ export class AgentRun extends Model {
         task_name: { type: ['string', 'null'] },
         pipeline_identifier: { type: ['string', 'null'] },
         error: { type: ['string', 'null'] },
+        input_tokens: { type: ['integer', 'null'] },
+        output_tokens: { type: ['integer', 'null'] },
         created_at: { type: 'string', format: 'date-time' },
         finished_at: { type: ['string', 'null'], format: 'date-time' },
       },

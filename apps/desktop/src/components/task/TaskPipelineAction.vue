@@ -15,6 +15,7 @@ import {
 import Card from '@/components/Card.vue';
 import { usePluginStore } from '@/store/pluginStore';
 import { summarizeAction } from '@/utils/actionSummary';
+import { stepName } from '@/utils/stepName';
 
 const { getIconComponent } = useIcon();
 const { t } = useI18n();
@@ -62,7 +63,7 @@ const meta = computed(() => {
 const validator = computed(() => {
   if (props.item.source === 'plugin') {
     return {
-      label: props.item.label ?? props.item.name,
+      label: props.item.name,
       description: props.item.description ?? '',
       color: undefined,
     };
@@ -71,7 +72,7 @@ const validator = computed(() => {
     return getValidation(props.item.group, props.item.name, 'creation');
   } catch {
     return {
-      label: props.item.label ?? props.item.name,
+      label: props.item.name,
       description: props.item.description ?? '',
       color: undefined,
     };
@@ -79,6 +80,10 @@ const validator = computed(() => {
 });
 
 const actionLabel = computed(() => tAction(props.item.group, props.item.name) || validator.value.label);
+
+// The step's own name, when someone gave it one: it becomes the row's title, and the
+// action moves to the line under it.
+const name = computed(() => stepName(props.item, actionLabel.value));
 
 // Which group the step comes from (File, Flow, a plugin's name), shown before its
 // name on every row.
@@ -215,14 +220,16 @@ const cardClass = computed(() => {
         />
 
         <span class="item-title flex-1 min-w-0 font-medium text-foreground transition-colors duration-200 ease-in-out">
-          <div class="text-sm truncate">
+          <div v-if="name" class="text-sm truncate" data-testid="step-name">{{ name }}</div>
+          <div v-else class="text-sm truncate">
             <span v-if="groupLabel" class="font-normal text-muted-foreground">{{ groupLabel }} · </span>{{ actionLabel }}
           </div>
           <div
-            v-if="summary.length"
+            v-if="summary.length || name"
             class="text-xs font-normal text-foreground/75 truncate"
-            :title="summaryText"
+            :title="name ? [groupLabel, actionLabel, summaryText].filter(Boolean).join(' · ') : summaryText"
           >
+            <span v-if="name" class="text-muted-foreground">{{ groupLabel ? `${groupLabel} · ` : '' }}{{ actionLabel }}{{ summary.length ? ' · ' : '' }}</span>
             <template v-for="(part, i) in summary" :key="i">
               <code v-if="part.kind === 'var'" class="font-mono text-[11px] text-blue-700 dark:text-blue-400">{{ part.text }}</code>
               <span v-else-if="part.kind === 'name'" class="font-medium text-violet-700 dark:text-violet-400">{{ part.text }}</span>

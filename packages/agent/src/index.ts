@@ -47,6 +47,21 @@ export {
   CANNOT_DO_TOOL,
 } from '@/DraftLoop';
 export type { DraftLoopConfig, DraftProgress } from '@/DraftLoop';
+export { askAboutWorkflow, workflowAskSystemPrompt, ASK_MCP_TOOLS } from '@/WorkflowAsk';
+export type { WorkflowAskConfig, WorkflowAskTurn } from '@/WorkflowAsk';
+export {
+  capWorkflowContext,
+  maskWorkflowSource,
+  workflowContextSection,
+  WORKFLOW_CONTEXT_MAX_CHARS,
+} from '@/workflowContext';
+export type {
+  WorkflowContext,
+  WorkflowContextRun,
+  WorkflowContextRunStep,
+  WorkflowContextOutlineStep,
+  WorkflowContextStep,
+} from '@/workflowContext';
 export { explainCoreError, explainModelError, networkFailure } from '@/errors';
 export { compactOutputs, missingInputs, parseRunResult, summarizeRun, OUTPUT_CHAR_BUDGET } from '@/runResults';
 export type {
@@ -61,6 +76,7 @@ export type {
   ReusedWorkflow,
   RunProposal,
   RunResult,
+  TokenUsage,
   ToolCall,
   ToolClient,
   ToolDefinition,

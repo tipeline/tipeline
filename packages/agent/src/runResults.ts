@@ -1,4 +1,4 @@
-import type { LLMProvider, OutputDetail, RunResult, WorkflowInput } from '@/types';
+import type { LLMProvider, OutputDetail, RunResult, TokenUsage, WorkflowInput } from '@/types';
 import { explainModelError } from '@/errors';
 
 /** How much of a run's outputs the model gets to read when it writes the answer. */
@@ -68,7 +68,14 @@ const SUMMARY_SYSTEM_PROMPT = [
 /** Asks the model for a short answer to the original request, written from the run's outputs. */
 export async function summarizeRun(
   provider: LLMProvider,
-  input: { prompt: string; workflowName: string; result: RunResult; providerLabel?: string }
+  input: {
+    prompt: string;
+    workflowName: string;
+    result: RunResult;
+    providerLabel?: string;
+    /** Called with the tokens the summary used, when the provider reports them. */
+    onUsage?: (usage: TokenUsage) => void;
+  }
 ): Promise<string> {
   const { prompt, workflowName, result } = input;
   const report = {
@@ -92,6 +99,7 @@ export async function summarizeRun(
   ).catch((error) => {
     throw explainModelError(error, input.providerLabel ?? 'The AI provider');
   });
+  if (reply.usage) input.onUsage?.(reply.usage);
   return reply.text?.trim() ?? '';
 }
 

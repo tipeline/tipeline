@@ -103,6 +103,12 @@ const navigateToSubtaskDirect = inject('navigateToSubtaskDirect', () => {});
 // A sub-workflow step may now point at a workflow the name list hasn't seen.
 const refreshWorkflowNames = inject('refreshWorkflowNames', () => {});
 
+// The step whose settings were opened last is the one the Assistant's "this step" means.
+const assistantSelectedStep = inject('assistantSelectedStep', null);
+watch([isDialogOpen, actionParams], ([open, params]) => {
+  if (open && params?.identifier && assistantSelectedStep) assistantSelectedStep.value = params.identifier;
+});
+
 function tryReopenPendingAction() {
   if (!pendingOpenActionId?.value) return;
   const match = localItems.value.find((item) => item.identifier === pendingOpenActionId.value);
@@ -141,6 +147,8 @@ const [parentRef, items] = useDragAndDrop(localItems, {
       if (freshDrop) {
         if (!freshDrop.identifier) freshDrop.identifier = generateIdentifier(11);
         recordRecentAction(freshDrop);
+        // The library's label is the action's name, not a name of the step's own.
+        delete freshDrop.label;
         delete freshDrop.justDropped;
         delete freshDrop.type;
         actionParams.value = freshDrop;
@@ -206,7 +214,10 @@ watch(
       for (const item of newItems) {
         if (!item.identifier && item.group && item.name) {
           item.identifier = generateIdentifier(11);
-          if (item.justDropped) recordRecentAction(item);
+          if (item.justDropped) {
+            recordRecentAction(item);
+            delete item.label;
+          }
           delete item.justDropped;
           delete item.type;
           markDirty();
@@ -318,7 +329,10 @@ function identifyNewSteps() {
     for (const item of list) {
       if (!item.identifier && item.group && item.name) {
         item.identifier = generateIdentifier(11);
-        if (item.justDropped) recordRecentAction(item);
+        if (item.justDropped) {
+          recordRecentAction(item);
+          delete item.label;
+        }
         delete item.justDropped;
         delete item.type;
         changed = true;
@@ -413,6 +427,7 @@ function finishEndDrop({ isNew, copy }) {
     delete step[END_DROP_MARK];
     if (isNew) {
       recordRecentAction(step);
+      delete step.label;
       delete step.justDropped;
       delete step.type;
     }

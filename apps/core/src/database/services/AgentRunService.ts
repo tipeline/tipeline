@@ -3,6 +3,23 @@ import { TaskService } from '@database/services/TaskService';
 
 const HISTORY_LIMIT = 100;
 
+interface TokenUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+/** Whole, non-negative token counts, or nothing when none were reported. */
+function usageColumns(usage?: TokenUsage | null): { input_tokens?: number; output_tokens?: number } {
+  const count = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined;
+  const input = count(usage?.inputTokens);
+  const output = count(usage?.outputTokens);
+  return {
+    ...(input !== undefined ? { input_tokens: input } : {}),
+    ...(output !== undefined ? { output_tokens: output } : {}),
+  };
+}
+
 export class AgentRunService {
   static async create(correlationId: string, prompt: string) {
     return await AgentRunModel.query().insert({
@@ -21,7 +38,8 @@ export class AgentRunService {
     correlationId: string,
     taskIdentifier: string | null,
     answer: string,
-    taskName?: string | null
+    taskName?: string | null,
+    usage?: TokenUsage | null
   ) {
     const task = taskIdentifier ? await TaskService.getByIdentifier(taskIdentifier) : null;
     await AgentRunModel.query()
@@ -32,6 +50,7 @@ export class AgentRunService {
         answer,
       })
       .where({ correlation_id: correlationId });
+    await AgentRunService.addUsage(correlationId, usage);
   }
 
   static async markTaskRunning(correlationId: string, taskIdentifier: string) {
@@ -54,14 +73,33 @@ export class AgentRunService {
       .where({ correlation_id: correlationId });
   }
 
-  static async complete(correlationId: string, answer: string) {
+  static async complete(correlationId: string, answer: string, usage?: TokenUsage | null) {
     const patchData: Record<string, any> = { status: 'done', answer, finished_at: new Date().toISOString() };
     await AgentRunModel.query().patch(patchData).where({ correlation_id: correlationId });
+    await AgentRunService.addUsage(correlationId, usage);
   }
 
-  static async fail(correlationId: string, error: string) {
+  static async fail(correlationId: string, error: string, usage?: TokenUsage | null) {
     const patchData: Record<string, any> = { status: 'error', error, finished_at: new Date().toISOString() };
     await AgentRunModel.query().patch(patchData).where({ correlation_id: correlationId });
+    await AgentRunService.addUsage(correlationId, usage);
+  }
+
+  /**
+   * Adds tokens to a request: one request can be recorded in steps (a proposal, then its
+   * run's summary; a "nothing fits", then its draft), and each step adds what it used.
+   */
+  static async addUsage(correlationId: string, usage?: TokenUsage | null) {
+    const add = usageColumns(usage);
+    if (!add.input_tokens && !add.output_tokens) return;
+    const row = await AgentRunModel.query().findOne({ correlation_id: correlationId });
+    if (!row) return;
+    await AgentRunModel.query()
+      .patch({
+        input_tokens: (row.input_tokens ?? 0) + (add.input_tokens ?? 0),
+        output_tokens: (row.output_tokens ?? 0) + (add.output_tokens ?? 0),
+      })
+      .where({ correlation_id: correlationId });
   }
 
   static async list() {
