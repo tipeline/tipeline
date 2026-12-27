@@ -1,5 +1,4 @@
-import { MIN_SCHEDULE_INTERVAL_SECONDS, checkCron, nextIntervalRuns, parseSchedule } from '@tipeline/utils';
-import cronParser from 'cron-parser';
+import { MIN_SCHEDULE_INTERVAL_SECONDS, checkCron, nextIntervalRuns, parseSchedule, readCron } from '@tipeline/utils';
 import { nextRunAt } from '@engine/runner/nextRunAt.js';
 import type { ScheduleEntry } from '@engine/runner/IJobRunner.js';
 import type { Schedule } from '@database/models/Schedule.js';
@@ -124,7 +123,7 @@ export function missedRunAt(s: Schedule, from: Date = new Date()): string | null
   if (!s.cron || !s.enabled) return null;
   let due: Date;
   try {
-    due = cronParser.parseExpression(s.cron, { currentDate: from }).prev().toDate();
+    due = readCron(s.cron, from).prev().toDate();
   } catch {
     return null;
   }

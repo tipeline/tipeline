@@ -1,4 +1,4 @@
-import cronParser from 'cron-parser';
+import { readCron } from '@tipeline/utils';
 
 /**
  * When a schedule fires next, as an ISO string — null for a paused schedule or a cron
@@ -7,7 +7,7 @@ import cronParser from 'cron-parser';
 export function nextRunAt(cron: string, enabled: boolean, from: Date = new Date()): string | null {
   if (!enabled) return null;
   try {
-    return cronParser.parseExpression(cron, { currentDate: from }).next().toDate().toISOString();
+    return readCron(cron, from).next().toDate().toISOString();
   } catch {
     return null;
   }
