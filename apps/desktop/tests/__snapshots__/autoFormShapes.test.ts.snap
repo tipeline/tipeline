@@ -42,11 +42,6 @@ exports[`step editor fields > ai.prompt 1`] = `
     "required": true,
     "type": "ZodEnum",
   },
-  "stream": {
-    "input": "checkbox",
-    "required": false,
-    "type": "ZodBoolean",
-  },
   "systemMessage": {
     "input": "string",
     "required": false,

@@ -30,7 +30,8 @@ export interface ChatMessage {
   toolCalls?: ToolCall[];
   /**
    * The provider's own copy of an assistant turn, sent back unchanged on the next
-   * request. Anthropic needs this for thinking blocks; other providers ignore it.
+   * request. Anthropic needs this for thinking blocks and Gemini for thought signatures;
+   * other providers ignore it.
    */
   raw?: unknown;
 }

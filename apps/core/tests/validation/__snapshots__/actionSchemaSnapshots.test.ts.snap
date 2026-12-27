@@ -26872,7 +26872,7 @@ exports[`what the Assistant is told about each action > describe_actions for eve
         "type": "string",
       },
       {
-        "description": "Model identifier (e.g. gpt-4o, claude-3-5-sonnet). Defaults to provider default.",
+        "description": "Model identifier (e.g. gpt-6-luna, claude-sonnet-5-5). Leave blank for the provider's default.",
         "name": "model",
         "required": false,
         "type": "string",
@@ -26884,7 +26884,7 @@ exports[`what the Assistant is told about each action > describe_actions for eve
         "type": "string",
       },
       {
-        "description": "Sampling temperature (0–2). Higher values produce more random output.",
+        "description": "Sampling temperature (0–2). Higher values produce more random output. Not every model takes it.",
         "name": "temperature",
         "required": false,
         "type": "number",
@@ -26900,12 +26900,6 @@ exports[`what the Assistant is told about each action > describe_actions for eve
         "name": "topP",
         "required": false,
         "type": "number",
-      },
-      {
-        "description": "Whether to stream the response token by token.",
-        "name": "stream",
-        "required": false,
-        "type": "boolean",
       },
       {
         "description": "Penalty for token frequency (-2 to 2). Reduces repetition.",

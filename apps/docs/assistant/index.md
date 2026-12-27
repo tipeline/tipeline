@@ -30,9 +30,9 @@ Open **Settings → Assistant** and pick a provider. Tipeline doesn't include an
 | Provider | What to enter | Default model |
 |----------|---------------|---------------|
 | Anthropic | An API key from console.anthropic.com | `claude-opus-5-5` |
-| DeepSeek | An API key from platform.deepseek.com | `deepseek-chat` |
-| Gemini | An API key from aistudio.google.com | `gemini-2.5-flash` |
-| OpenAI | An API key, and optionally a base URL and model for an OpenAI-compatible proxy such as LiteLLM | `gpt-4o-mini` |
+| DeepSeek | An API key from platform.deepseek.com | `deepseek-flash` |
+| Gemini | An API key from aistudio.google.com | `gemini-3.8-flash` |
+| OpenAI | An API key, and optionally a base URL and model for an OpenAI-compatible proxy such as LiteLLM | `gpt-6-luna` |
 
 **Model for single fields** is the model behind the [sparkle on a step's fields](#editing-one-field). Leave it blank for the provider's small one: `claude-haiku-5-5`, `deepseek-flash`, `gemini-3.5-flash-lite` or `gpt-6-luna`. With an OpenAI base URL, blank means the model you set above it.
 

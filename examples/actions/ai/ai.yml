@@ -7,9 +7,9 @@ description: |
 
   **Providers**
 
-  - `deepseek` — OpenAI-compatible chat completions API; default model `deepseek-chat`
-  - `openai` — `api.openai.com/v1/chat/completions`; default model `gpt-4-turbo-preview`
-  - `anthropic` — `api.anthropic.com/v1/messages`; default model `claude-3-5-sonnet-20241022`
+  - `deepseek` — OpenAI-compatible chat completions API; default model `deepseek-flash`
+  - `openai` — `api.openai.com/v1/chat/completions`; default model `gpt-6-luna`
+  - `anthropic` — `api.anthropic.com/v1/messages`; default model `claude-sonnet-5-5`
 
   **Required parameters**
 
@@ -21,10 +21,9 @@ description: |
 
   - `model` — replaces the provider's default model
   - `systemMessage` — sets the model's behavior and tone
-  - `temperature` — randomness, 0–2 (default 0.7)
+  - `temperature` — randomness, 0–2; not every model takes it
   - `maxTokens` — longest response, in tokens (default 1000)
-  - `topP` — nucleus sampling, 0–1 (default 1)
-  - `stream` — stream the response (default false)
+  - `topP` — nucleus sampling, 0–1; not every model takes it
   - `frequencyPenalty` — penalizes repeated tokens, –2 to 2 (OpenAI and DeepSeek only)
   - `presencePenalty` — encourages new topics, –2 to 2 (OpenAI and DeepSeek only)
 
@@ -83,22 +82,20 @@ pipeline:
     #   params:
     #     provider: openai
     #     apiKey: '{{ openaiKey }}'
-    #     model: gpt-4o
+    #     model: gpt-6-luna
     #     prompt: 'Write a product description for an edge computing platform.'
     #     systemMessage: 'You are a persuasive copywriter. Keep it under 100 words.'
     #     temperature: 0.9
     #     maxTokens: 150
     #     frequencyPenalty: 0.5
 
-    # Anthropic — factual Q&A with low temperature for precision
+    # Anthropic — factual Q&A
     # - group: ai
     #   name: prompt
     #   params:
     #     provider: anthropic
     #     apiKey: '{{ anthropicKey }}'
-    #     model: claude-3-5-sonnet-20241022
+    #     model: claude-sonnet-5-5
     #     prompt: 'What are the main benefits of edge computing over cloud computing?'
     #     systemMessage: 'Answer concisely in plain text. Use bullet points.'
-    #     temperature: 0.3
     #     maxTokens: 400
-    #     topP: 0.9

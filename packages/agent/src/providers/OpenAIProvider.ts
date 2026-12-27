@@ -6,7 +6,7 @@ export interface OpenAIProviderConfig {
   baseURL?: string;
 }
 
-const DEFAULT_MODEL = 'gpt-4o-mini';
+const DEFAULT_MODEL = 'gpt-6-luna';
 
 /**
  * Plain OpenAI-compatible provider. With no `baseURL` it talks to api.openai.com;
@@ -15,10 +15,13 @@ const DEFAULT_MODEL = 'gpt-4o-mini';
  */
 export class OpenAIProvider extends OpenAICompatibleProvider {
   constructor(config: OpenAIProviderConfig) {
+    const model = config.model ?? DEFAULT_MODEL;
     super({
       apiKey: config.apiKey,
-      model: config.model ?? DEFAULT_MODEL,
+      model,
       baseURL: config.baseURL,
+      // On chat completions this model takes tools only with reasoning off. Others may not know the field.
+      withTools: model === DEFAULT_MODEL ? { reasoning_effort: 'none' } : undefined,
     });
   }
 }

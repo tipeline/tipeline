@@ -222,7 +222,7 @@ onMounted(async () => {
         </div>
         <Input
           v-model="openaiModel"
-          placeholder="gpt-4o-mini"
+          placeholder="gpt-6-luna"
           class="max-w-sm"
           @update:model-value="queueSave('agent_openai_model', String($event))"
           @blur="autoSave.flush('agent_openai_model')"
