@@ -1,4 +1,4 @@
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 # node:24 ships with npm 11, which correctly honours --ignore-scripts
 # for local workspace packages (npm 10 has a known bug that skips the flag)
 
@@ -27,7 +27,7 @@ RUN npm -w apps/core        run build
 # Runtime image — copy node_modules + built artifacts from builder.
 # No npm install in this stage, so no lifecycle scripts fire at all.
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runtime
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 
 WORKDIR /app
 
